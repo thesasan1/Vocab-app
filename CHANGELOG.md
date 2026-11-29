@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phase 4 AI-assisted Quick Add)
+- API: AI provider abstraction (labelled mock + OpenAI-compatible adapter), versioned prompts, `GET /ai/status`, `POST /ai/suggest-entry` (preview only; hybrid; field-level validation; timeout and one retry; per-user hourly limit; request, token and cost logging).
+- Web: "Suggest with AI" in Quick Add and edit, in English and Persian. A preview lets you pick fields; existing text is never replaced without an explicit tick; AI-filled fields stay highlighted until edited.
+
 ### Added — 2026-11-29 (Phase 2.8 settings)
 - Settings in English and Persian: profile name; learning preferences (daily goal, default Quick Add category, explanation language, time zone); appearance and language; install app; change password (signs out other devices); signed-in devices with per-device and all-others sign-out; permanent account deletion that needs your password and typing DELETE.
 

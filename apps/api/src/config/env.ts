@@ -29,6 +29,13 @@ export const envSchema = z
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     AI_PROVIDER: z.enum(['mock', 'openai']).default('mock'),
     OPENAI_API_KEY: z.string().optional(),
+    /** Model for the OpenAI adapter (any chat model that supports JSON output). */
+    AI_MODEL: z.string().default('gpt-4o-mini'),
+    /** Optional OpenAI-compatible endpoint (e.g. a proxy or Azure-style gateway). */
+    AI_BASE_URL: z.string().url().default('https://api.openai.com/v1'),
+    AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(20_000),
+    /** AI generations per user per hour (counted in the database, so it holds across instances). */
+    AI_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(60),
     VAPID_PUBLIC_KEY: z.string().optional(),
     VAPID_PRIVATE_KEY: z.string().optional(),
     VAPID_SUBJECT: z.string().optional(),

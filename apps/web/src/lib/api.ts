@@ -181,6 +181,12 @@ export function errorMessage(err: unknown, t: Dict): string {
         return e.tooManyRequests;
       case 'VALIDATION_ERROR':
         return e.validation;
+      case 'AI_UNAVAILABLE':
+        return t.ai.unavailable;
+      case 'AI_RATE_LIMITED':
+        return t.ai.rateLimited;
+      case 'AI_INVALID_RESPONSE':
+        return t.ai.invalid;
       case 'SERVICE_UNAVAILABLE':
         return e.unavailable;
       case 'NETWORK_ERROR':

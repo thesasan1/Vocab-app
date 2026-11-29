@@ -47,7 +47,7 @@ Statuses: Not Started · In Progress · Blocked · Completed
 | 3.6 Entry details + full history (`GET /vocabulary/:id/history`) | Completed |
 | 3.7 Web: notebook list, details page, Quick Add | Completed |
 
-## Phase 4 — AI assistant — Not Started
+## Phase 4 — AI assistant — In Progress (assisted Quick Add done; real provider needs a key)
 Provider abstraction (mock + OpenAI adapter), prompt templates with versions (AIPromptVersion), structured JSON output, field-level validation (`validateAiSuggestions`), hybrid mode with no-overwrite merge (`mergeSuggestions`), regenerate all/selected, usage + cost tracking, timeouts, retry limits, per-user rate limit.
 
 ## Phase 5 — Active learning engine (persistence + UI) — In Progress
