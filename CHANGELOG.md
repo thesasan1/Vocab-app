@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phase 8: analytics)
+- API: `GET /analytics/summary` (streak, entry counts by status and category, 30-day outcomes and recall rate, recall by category, hardest items, due today) and `GET /analytics/activity?days=` (reviews per day by outcome).
+- Analytics page in English and Persian: streak, 30-day reviews and recall, an accessible daily activity chart, recall by category, status breakdown and hardest items; empty state for new learners.
+- Dashboard streak card linking to Analytics.
+
 ### Added — 2026-11-29 (Phase 7: Web Push)
 - Push notifications for the daily reminder (VAPID): `GET /push/config`, `POST/DELETE /push/subscriptions`, `POST /push/test`; expired subscriptions are revoked automatically and every push is logged.
 - Service worker shows pushes and opens the app at the right page on tap.
