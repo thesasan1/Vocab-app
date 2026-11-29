@@ -170,3 +170,9 @@
   - *Spot the correct version:* Common Mistakes only. The correct sentence vs the original mistake. Needs 1 entry.
 - **Stateless checking:** the quiz isn't stored. `POST /practice/answer` recomputes the right answer from the entry itself, so questions don't carry answers to the client and can't be tampered with.
 - **Next:** sentence writing with AI feedback (D-024 provider), and practice stats in Analytics.
+
+## D-029 — Sentence-writing practice with AI feedback
+- **Date:** 2026-11-30
+- `POST /practice/sentence {entryId, sentence}`: the AI judges the learner's own sentence for the target term and returns `{verdict: correct|almost|incorrect, corrected, explanation, mock}`. The explanation is written in the user's **explanation language** setting (Persian or English).
+- Uses the D-024 provider and safeguards: versioned prompt `practice.sentence` v1, schema-validated output (anything else is `AI_INVALID_RESPONSE`), timeout and one retry, the shared per-user hourly AI limit, `AIRequest` logging. The mock gives `correct` when the sentence contains the term, else `incorrect`, labelled `[Mock]`.
+- Stored as a `PracticeAttempt` with mode `SENTENCE` (migration `20261130000600_practice_sentence` adds the enum value and `sentence` / `feedback` columns). `correct` is true only for the "correct" verdict. Like all practice, it never changes the review schedule (D-028).

@@ -5,12 +5,19 @@ import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { costMicroUsd } from './openai.provider';
-import { vocabularyPrompt, vocabularyUserMessage } from './prompts';
+import { z } from 'zod';
+import { sentencePrompt, sentenceUserMessage, vocabularyPrompt, vocabularyUserMessage } from './prompts';
 import { AI_PROVIDER, AiPermanentError, AiTransientError, type AiCompletion, type AiProvider } from './provider';
 
 /** Never generated: pronunciation must not be fabricated (§7.4); notes are the learner's own. */
 const NEVER_GENERATED = new Set(['pronunciation', 'notes']);
 const MAX_ATTEMPTS = 2;
+
+const feedbackSchema = z.object({
+  verdict: z.enum(['correct', 'almost', 'incorrect']),
+  corrected: z.string().trim().min(1).max(1000),
+  explanation: z.string().trim().min(1).max(1000),
+});
 
 export interface SuggestionResult {
   requestId: string;
@@ -94,6 +101,59 @@ export class AiService {
     });
     if (raw === null) throw new HttpException({ code: 'AI_INVALID_RESPONSE', message: 'The AI returned something unusable. Try again.' }, HttpStatus.BAD_GATEWAY);
     return { requestId: row.id, provider, suggestions: validated.suggestions, rejected: validated.rejected, ambiguity: validated.ambiguity ?? null, fields };
+  }
+
+  /**
+   * Feedback on a learner's practice sentence (D-029). Same safeguards as
+   * suggestions: rate limit, timeout, one retry, schema validation, logging.
+   */
+  async sentenceFeedback(userId: string, input: { term: string; category: string; sentence: string; explanationLanguage: string }, now = new Date()) {
+    await this.enforceRateLimit(userId, now);
+    const prompt = sentencePrompt();
+    const promptVersionId = await this.promptVersionId(prompt.key, prompt.version, prompt.system);
+    const started = Date.now();
+    let completion: AiCompletion | null = null;
+    let error: string | null = null;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS && !completion; attempt++) {
+      try {
+        completion = await this.provider.complete({ system: prompt.system, user: sentenceUserMessage(input.term, input.category, input.sentence, input.explanationLanguage), timeoutMs: this.env.AI_TIMEOUT_MS });
+      } catch (e) {
+        error = (e as Error).message;
+        if (!(e instanceof AiTransientError) || attempt === MAX_ATTEMPTS) break;
+      }
+    }
+    const base = { userId, promptVersionId, provider: this.provider.name, purpose: 'practice.sentence', input: input as Prisma.InputJsonValue, latencyMs: Date.now() - started };
+    if (!completion) {
+      await this.prisma.aIRequest.create({ data: { ...base, model: this.env.AI_PROVIDER === 'openai' ? this.env.AI_MODEL : 'mock-1', status: 'FAILED', error } });
+      throw new ServiceUnavailableException({ code: 'AI_UNAVAILABLE', message: 'The AI assistant is unavailable right now.' });
+    }
+    let parsed: z.infer<typeof feedbackSchema> | null = null;
+    try {
+      const r = feedbackSchema.safeParse(JSON.parse(completion.text));
+      parsed = r.success ? r.data : null;
+    } catch {
+      parsed = null;
+    }
+    await this.prisma.aIRequest.create({
+      data: {
+        ...base,
+        model: completion.model,
+        status: parsed ? 'SUCCEEDED' : 'FAILED',
+        output: ((): Prisma.InputJsonValue | typeof Prisma.JsonNull => {
+          try {
+            return JSON.parse(completion!.text) as Prisma.InputJsonValue;
+          } catch {
+            return Prisma.JsonNull;
+          }
+        })(),
+        error: parsed ? null : 'Response did not match the feedback schema',
+        inputTokens: completion.inputTokens ?? null,
+        outputTokens: completion.outputTokens ?? null,
+        costMicroUsd: costMicroUsd(completion.model, completion.inputTokens, completion.outputTokens),
+      },
+    });
+    if (!parsed) throw new HttpException({ code: 'AI_INVALID_RESPONSE', message: 'The AI returned something unusable. Try again.' }, HttpStatus.BAD_GATEWAY);
+    return { ...parsed, mock: this.provider.isMock };
   }
 
   private async enforceRateLimit(userId: string, now: Date) {

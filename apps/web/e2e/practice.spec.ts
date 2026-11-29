@@ -32,3 +32,26 @@ test('practice: modes unlock from the notebook, a quiz checks answers, and shows
   await page.goto('/review');
   await expect(main.getByRole('heading', { name: 'All caught up' })).toBeVisible();
 });
+
+test('practice: write a sentence and get (mock) AI feedback', async ({ page }) => {
+  await signUp(page);
+  await addEntry(page, 'put off', { explanationEn: 'postpone' }, 'Phrasal Verbs');
+  const main = page.getByRole('main');
+  await page.goto('/practice');
+  await main.getByTestId('mode-sentence').getByRole('button', { name: 'Start' }).click();
+  const card = main.getByTestId('sentence-practice');
+  await expect(card.getByRole('heading', { level: 2 })).toHaveText('put off');
+
+  await card.getByLabel('Your sentence').fill('We delayed the meeting.');
+  await card.getByRole('button', { name: 'Check my sentence' }).click();
+  const fb = card.getByTestId('feedback');
+  await expect(fb).toContainText('Not quite');
+  await expect(fb).toContainText('Suggested version');
+  await expect(fb).toContainText('Mock AI');
+
+  await card.getByRole('button', { name: 'Try again' }).click();
+  await card.getByLabel('Your sentence').fill('We put off the meeting until Friday.');
+  await card.getByRole('button', { name: 'Check my sentence' }).click();
+  await expect(fb).toContainText('Correct and natural');
+  await expect(fb).not.toContainText('Suggested version');
+});

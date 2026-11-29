@@ -40,6 +40,7 @@ describe('Practice (HTTP, PostgreSQL)', () => {
       { mode: 'meaning_choice', available: 4, minimum: 4 },
       { mode: 'complete_sentence', available: 4, minimum: 4 },
       { mode: 'correct_version', available: 1, minimum: 1 },
+      { mode: 'sentence', available: 5, minimum: 1 },
     ]);
 
     const quiz = (await call('get', '/practice/quiz?mode=meaning_choice&count=3').expect(200)).body;
@@ -73,5 +74,27 @@ describe('Practice (HTTP, PostgreSQL)', () => {
     await a.call('get', '/practice/quiz?mode=guess').expect(400);
     await a.call('get', '/practice/quiz?mode=meaning_choice&count=50').expect(400);
     expect((await a.call('get', '/practice/quiz?mode=meaning_choice').expect(200)).body.questions).toEqual([]);
+  });
+
+  it('gives AI feedback on the learner’s own sentence in their explanation language, and records it', async () => {
+    const { userId, call } = await signUp();
+    const entry = await vocabulary.create(userId, { category: 'phrasal_verbs', term: 'put off', data: {}, tags: [] });
+    const good = (await call('post', '/practice/sentence').send({ entryId: entry.id, sentence: 'We put off the trip until May.' }).expect(200)).body;
+    expect(good).toMatchObject({ verdict: 'correct', corrected: 'We put off the trip until May.', mock: true });
+
+    await prisma.userSettings.update({ where: { userId }, data: { explanationLanguage: 'fa' } });
+    const bad = (await call('post', '/practice/sentence').send({ entryId: entry.id, sentence: 'We delayed the trip.' }).expect(200)).body;
+    expect(bad.verdict).toBe('incorrect');
+    expect(bad.explanation).toMatch(/[\u0600-\u06FF]/);
+
+    const rows = await prisma.practiceAttempt.findMany({ where: { userId, mode: 'SENTENCE' }, orderBy: { createdAt: 'asc' } });
+    expect(rows.map((r) => r.correct)).toEqual([true, false]);
+    expect(rows[1]!.sentence).toBe('We delayed the trip.');
+    expect(await prisma.aIRequest.count({ where: { userId, purpose: 'practice.sentence', status: 'SUCCEEDED' } })).toBe(2);
+    expect(await prisma.reviewAttempt.count({ where: { userId } })).toBe(0);
+
+    await call('post', '/practice/sentence').send({ entryId: entry.id, sentence: 'x' }).expect(400);
+    const other = await signUp();
+    await other.call('post', '/practice/sentence').send({ entryId: entry.id, sentence: 'Hello there friend.' }).expect(404);
   });
 });

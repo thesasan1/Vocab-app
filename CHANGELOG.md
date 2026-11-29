@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (Phase 9: write a sentence)
+- Practice › Write a sentence: use a word from your notebook in your own sentence and get AI feedback (correct / almost / not quite, a suggested version, and an explanation in your explanation language), in English and Persian. Mock AI in development.
+- API: `POST /practice/sentence`; practice modes now include `sentence`.
+
 ### Added — 2026-11-30 (Phase 9: practice quizzes)
 - Practice page in English and Persian with three quiz modes built from your notebook: pick the meaning, complete the sentence, spot the correct version. Locked modes say how many more entries they need.
 - API: `GET /practice/modes`, `GET /practice/quiz`, `POST /practice/answer` (checked server-side). New `PracticeAttempt` table; practice never changes your review schedule.

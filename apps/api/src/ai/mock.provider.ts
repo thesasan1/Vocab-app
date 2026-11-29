@@ -10,8 +10,21 @@ export class MockAiProvider implements AiProvider {
   readonly isMock = true;
 
   async complete(req: AiCompletionRequest): Promise<AiCompletion> {
-    const payload = JSON.parse(/```json\n([\s\S]*?)\n```/.exec(req.user)?.[1] ?? '{}') as { term?: string; fields?: string[] };
+    const payload = JSON.parse(/```json\n([\s\S]*?)\n```/.exec(req.user)?.[1] ?? '{}') as { task?: string; term?: string; fields?: string[]; sentence?: string; explanationLanguage?: string };
     const term = payload.term ?? '';
+    if (payload.task === 'sentence') {
+      const s = payload.sentence ?? '';
+      const used = s.toLowerCase().includes(term.toLowerCase());
+      const fa = payload.explanationLanguage === 'Persian';
+      return {
+        text: JSON.stringify({
+          verdict: used ? 'correct' : 'incorrect',
+          corrected: used ? s : `[Mock] A sentence that uses "${term}".`,
+          explanation: fa ? (used ? '[Mock] «' + term + '» را درست به کار بردید.' : '[Mock] «' + term + '» در جمله نیامده است.') : used ? `[Mock] You used "${term}" correctly.` : `[Mock] Your sentence doesn't use "${term}".`,
+        }),
+        model: 'mock-1',
+      };
+    }
     const out: Record<string, unknown> = {};
     for (const f of payload.fields ?? []) {
       if (/^(additional|common|related|synonyms)/.test(f) || f === 'synonyms') out[f] = [`[Mock] ${f} 1 for "${term}"`, `[Mock] ${f} 2 for "${term}"`];
