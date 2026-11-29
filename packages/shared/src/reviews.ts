@@ -39,3 +39,14 @@ export const reviewHistoryQuerySchema = z
   })
   .strict();
 export type ReviewHistoryQuery = z.infer<typeof reviewHistoryQuerySchema>;
+
+/** A browser PushSubscription as sent by the web app (PushSubscription.toJSON()). */
+export const pushSubscriptionSchema = z
+  .object({
+    endpoint: z.string().url().max(2000).refine((u) => u.startsWith('https://'), 'Push endpoint must be https'),
+    keys: z.object({ p256dh: z.string().min(16).max(200), auth: z.string().min(8).max(100) }),
+  })
+  .passthrough();
+export type PushSubscriptionBody = z.infer<typeof pushSubscriptionSchema>;
+
+export const pushUnsubscribeSchema = z.object({ endpoint: z.string().url().max(2000) }).strict();

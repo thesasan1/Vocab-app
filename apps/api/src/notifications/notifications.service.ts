@@ -1,9 +1,10 @@
-import { Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { LearningService } from '../learning/learning.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PUSH_SENDER, type PushPayload, type PushSender } from './push';
 import { dailyReminderDue, dailyReminderText } from './reminders';
 
 const INTERVAL_MS = 60_000;
@@ -17,6 +18,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly learning: LearningService,
     @Inject(ENV) private readonly env: Env,
+    @Inject(PUSH_SENDER) private readonly push: PushSender,
   ) {}
 
   onModuleInit() {
@@ -32,12 +34,17 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   /**
    * One scheduler tick: creates today's review reminder for every user whose
    * local reminder time has passed (outside quiet hours) and who has items due.
-   * Safe to run on several instances at once: an advisory lock skips
-   * overlapping runs, and the (user, dedupeKey) unique index guarantees one per day.
+   * Safe to run on several instances at once: the (user, dedupeKey) unique
+   * index guarantees one reminder per day. (A session advisory lock is not
+   * used: with a connection pool, lock and unlock can land on different
+   * connections and leave the lock stuck. CI caught this.) Within one process,
+   * overlapping ticks are skipped.
    */
+  private running = false;
+
   async runReminders(now = new Date()): Promise<{ created: number }> {
-    const locked = await this.prisma.$queryRaw<{ ok: boolean }[]>`SELECT pg_try_advisory_lock(hashtext('reminders')) AS ok`;
-    if (!locked[0]?.ok) return { created: 0 };
+    if (this.running) return { created: 0 };
+    this.running = true;
     try {
       const candidates = await this.prisma.userSettings.findMany({
         where: { notificationsEnabled: true, dailyStudyTime: { not: null }, user: { deletedAt: null } },
@@ -53,18 +60,71 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         if (queue.counts.total === 0) continue;
         const text = dailyReminderText(s.interfaceLanguage, queue.counts.total);
         try {
-          await this.prisma.notification.create({
+          const n = await this.prisma.notification.create({
             data: { userId: s.userId, type: 'DAILY_REVIEW', ...text, link: '/review', dedupeKey, deliveries: { create: { channel: 'IN_APP', status: 'SENT' } } },
           });
           created++;
+          await this.deliverPush(s.userId, n.id, { ...text, link: '/review', tag: dedupeKey });
         } catch (e) {
           if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e; // another instance won the race
         }
       }
       return { created };
     } finally {
-      await this.prisma.$queryRaw`SELECT pg_advisory_unlock(hashtext('reminders'))`;
+      this.running = false;
     }
+  }
+
+  pushConfig() {
+    return { enabled: this.push.enabled, publicKey: this.push.publicKey };
+  }
+
+  /** Stores (or moves to this user) a browser's push subscription. One row per endpoint. */
+  async subscribe(userId: string, body: { endpoint: string; keys: { p256dh: string; auth: string } }, userAgent?: string) {
+    if (!this.push.enabled) throw new ConflictException({ code: 'PUSH_DISABLED', message: 'Push notifications are not configured on this server' });
+    const data = { userId, p256dh: body.keys.p256dh, auth: body.keys.auth, userAgent: userAgent?.slice(0, 300) ?? null, revokedAt: null };
+    const row = await this.prisma.pushSubscription.upsert({ where: { endpoint: body.endpoint }, create: { endpoint: body.endpoint, ...data }, update: data });
+    return { id: row.id };
+  }
+
+  async unsubscribe(userId: string, endpoint: string) {
+    await this.prisma.pushSubscription.updateMany({ where: { userId, endpoint, revokedAt: null }, data: { revokedAt: new Date() } });
+  }
+
+  async sendTestPush(userId: string) {
+    if (!this.push.enabled) throw new ConflictException({ code: 'PUSH_DISABLED', message: 'Push notifications are not configured on this server' });
+    const lang = (await this.prisma.userSettings.findUnique({ where: { userId }, select: { interfaceLanguage: true } }))?.interfaceLanguage;
+    const payload: PushPayload =
+      lang === 'fa'
+        ? { title: 'اعلان آزمایشی', body: 'اعلان‌های Vocab روی این دستگاه کار می‌کنند.', link: '/notifications', tag: 'test' }
+        : { title: 'Test notification', body: 'Vocab notifications work on this device.', link: '/notifications', tag: 'test' };
+    return { sent: await this.deliverPush(userId, null, payload) };
+  }
+
+  /**
+   * Pushes to every active subscription of the user. Gone subscriptions
+   * (404/410) are revoked; every attempt is logged when tied to a notification.
+   */
+  private async deliverPush(userId: string, notificationId: string | null, payload: PushPayload): Promise<number> {
+    if (!this.push.enabled) return 0;
+    const subs = await this.prisma.pushSubscription.findMany({ where: { userId, revokedAt: null } });
+    let sent = 0;
+    for (const sub of subs) {
+      let status: number;
+      let error: string | null = null;
+      try {
+        status = await this.push.send(sub, payload);
+      } catch (e) {
+        status = 0;
+        error = (e as Error).message.slice(0, 500);
+      }
+      const ok = status >= 200 && status < 300;
+      if (ok) sent++;
+      if (status === 404 || status === 410) await this.prisma.pushSubscription.update({ where: { id: sub.id }, data: { revokedAt: new Date() } });
+      else if (ok) await this.prisma.pushSubscription.update({ where: { id: sub.id }, data: { lastUsedAt: new Date() } });
+      if (notificationId) await this.prisma.notificationLog.create({ data: { notificationId, channel: 'PUSH', status: ok ? 'SENT' : 'FAILED', error: ok ? null : (error ?? `HTTP ${status}`) } });
+    }
+    return sent;
   }
 
   async list(userId: string, limit = 50) {

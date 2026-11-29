@@ -14,6 +14,7 @@ import { ApiError, errorMessage, type PublicUser } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { validate } from '@/lib/form';
 import { LOCALES, useI18n } from '@/lib/i18n';
+import { usePush } from '@/lib/use-push';
 import { describeUserAgent } from '@/lib/user-agent';
 import { cn } from '@/lib/utils';
 
@@ -451,6 +452,7 @@ export function RemindersSection() {
             <Field label={t.settings.quietEnd} name="quietHoursEnd" type="time" dir="ltr" defaultValue={s.quietHoursEnd ?? ''} error={errors.quietHoursEnd} />
           </div>
           <p className="text-xs text-muted-foreground">{t.settings.quietHint}</p>
+          <PushControl />
           {typeof status === 'object' && <Alert tone="error">{status.error}</Alert>}
           <div className="flex items-center gap-3">
             <Button type="submit" variant="secondary" loading={status === 'saving'}>
@@ -465,5 +467,61 @@ export function RemindersSection() {
         </form>
       )}
     </Section>
+  );
+}
+
+function PushControl() {
+  const { t } = useI18n();
+  const { state, enable, disable, test } = usePush();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+
+  const run = async (fn: () => Promise<unknown>, ok?: string) => {
+    setBusy(true);
+    setNote(null);
+    try {
+      await fn();
+      if (ok) setNote({ tone: 'success', text: ok });
+    } catch (e) {
+      setNote({ tone: 'error', text: errorMessage(e, t) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const hint =
+    state === 'unsupported' ? t.settings.pushUnsupported : state === 'not-configured' ? t.settings.pushNotConfigured : state === 'denied' ? t.settings.pushDenied : state === 'on' ? t.settings.pushEnabled : t.settings.pushHint;
+
+  return (
+    <div className="rounded-xl border bg-surface-2/50 p-4" data-testid="push">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 max-w-md">
+          <p className="text-sm font-medium">{t.settings.push}</p>
+          <p className="text-sm text-muted-foreground">{hint}</p>
+        </div>
+        <div className="flex gap-2">
+          {state === 'off' && (
+            <Button type="button" size="sm" onClick={() => run(enable)} loading={busy}>
+              {t.settings.pushOn}
+            </Button>
+          )}
+          {state === 'on' && (
+            <>
+              <Button type="button" size="sm" variant="secondary" onClick={() => run(test, t.settings.pushTestSent)} disabled={busy}>
+                {t.settings.pushTest}
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => run(disable)} disabled={busy}>
+                {t.settings.pushOff}
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+      {note && (
+        <Alert tone={note.tone} className="mt-3">
+          {note.text}
+        </Alert>
+      )}
+    </div>
   );
 }

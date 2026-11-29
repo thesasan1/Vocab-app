@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 15)_
+_Last updated: 2026-11-29 (session 16)_
 
 ## Current state
 Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. The web app foundation (1.4) and auth screens are in place; notebook and review screens are next.
@@ -33,12 +33,12 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Daily review reminders (Phase 7, D-025): reminder settings, a once-a-minute scheduler that respects time zone and quiet hours, and a bilingual in-app Notifications page with unread badges (PRs #16, #17).
+Web Push (Phase 7, D-026): VAPID-based push of the daily reminder, per-device opt-in in Settings, test push, service worker handlers, automatic cleanup of expired subscriptions; plus a fix to the reminder scheduler's lock (PR #18).
 
 ## Exact next recommended task
-1. **Web Push (Phase 7.x):** VAPID keys (env; generate with `web-push generate-vapid-keys`), `GET /push/public-key`, `POST/DELETE /push/subscriptions` (PushSubscription model exists), send the daily reminder via push too (NotificationLog channel PUSH, revoke on 404/410), service worker `push` and `notificationclick` handlers, a bilingual "Enable push on this device" toggle in Settings › Reminders. E2E: subscription round-trip with a fake push service.
-2. Then Phase 8 dashboard analytics, and Phase 9 Practice.
-3. **Waiting on user:** a real AI provider key and budget (optional; the mock works).
+1. **Phase 8 dashboard and analytics** (bilingual): streak (consecutive days with a completed review), reviews per day for the last 30 days, retention rate by category and stage, counts by status (learning, difficult, mastered, archived), and hardest items (most Forgotten/Difficult). Add API aggregates (`GET /analytics/summary`, `GET /analytics/activity?days=30`) with integration tests on seeded attempts. Show headline numbers on the Dashboard and the full charts on the Analytics page (accessible SVG charts, no heavy chart library), with E2E coverage.
+2. Then Phase 9 Practice (sentence writing with AI feedback, quizzes from the notebook).
+3. **Waiting on user:** AI provider key and budget (optional), and VAPID keys for production push (can be generated at deploy time).
 
 ## Latest test status (2026-11-29)
 | Package | Result |
@@ -46,7 +46,7 @@ Daily review reminders (Phase 7, D-025): reminder settings, a once-a-minute sche
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 16 passed |
 | api unit (Jest) | 17 passed |
-| api integration (Jest + PostgreSQL 16) | 59 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 7 AI, 3 notifications) |
+| api integration (Jest + PostgreSQL 16) | 62 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 7 AI, 6 notifications/push) |
 | web unit (Vitest) | 30 passed |
 | web E2E (Playwright, desktop + mobile) | 44 passed |
 | api typecheck, package typechecks | clean |

@@ -5,7 +5,7 @@
  * - Hashed build assets (/_next/static/*): cache first (they never change).
  * - Never caches /api/* or anything carrying user data.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const STATIC_CACHE = `vocab-static-${VERSION}`;
 const PAGES_CACHE = `vocab-pages-${VERSION}`;
 const OFFLINE_URL = '/offline';
@@ -36,6 +36,44 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'refresh-offline') {
     event.waitUntil(caches.open(PAGES_CACHE).then((c) => c.add(new Request(OFFLINE_URL, { cache: 'reload' }))));
   }
+});
+
+// Web Push (D-026): show the reminder; tapping opens (or focuses) the app at its link.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: 'Vocab', body: event.data ? event.data.text() : '' };
+  }
+  const link = typeof data.link === 'string' && data.link.startsWith('/') && !data.link.startsWith('//') ? data.link : '/notifications';
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Vocab', {
+      body: data.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: data.tag || undefined,
+      data: { link },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const link = (event.notification.data && event.notification.data.link) || '/';
+  event.waitUntil(
+    (async () => {
+      const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const c of all) {
+        if (new URL(c.url).origin === self.location.origin && 'focus' in c) {
+          await c.focus();
+          if ('navigate' in c) await c.navigate(link);
+          return;
+        }
+      }
+      await self.clients.openWindow(link);
+    })(),
+  );
 });
 
 self.addEventListener('fetch', (event) => {

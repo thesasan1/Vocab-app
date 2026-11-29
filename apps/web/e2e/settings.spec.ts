@@ -119,4 +119,6 @@ test('reminder preferences are saved and quiet hours need both times', async ({ 
   await page.reload();
   await expect(r.getByLabel('Reminder time')).toHaveValue('19:30');
   await expect(r.getByLabel('Quiet hours end')).toHaveValue('07:00');
+  // No VAPID keys in the test environment: the push control explains instead of offering a broken switch
+  await expect(r.getByTestId('push')).toContainText('aren’t set up on this server');
 });

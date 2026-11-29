@@ -67,7 +67,7 @@ Provider abstraction (mock + OpenAI adapter), prompt templates with versions (AI
 | 6.2 Mastery confirmation API + UI | Completed |
 | 6.3 Archive list, archive due, archive history | Completed (Archive tab in the notebook; archive checks run in Daily Review) |
 
-## Phase 7 — Notification system — In Progress (reminder settings, scheduler and in-app inbox done; Web Push next)
+## Phase 7 — Notification system — **Completed** (in-app + Web Push; email digests optional later)
 Preferences, in-app center, BullMQ scheduler (timezone-aware, quiet hours, dedupe keys), daily/overdue/archive/recovery/streak/milestone notifications, Web Push (VAPID, subscription lifecycle), email provider abstraction, delivery logs, deep links.
 
 ## Phase 8 — Dashboard and analytics — Not Started
