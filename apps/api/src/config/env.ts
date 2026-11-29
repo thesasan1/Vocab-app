@@ -17,6 +17,11 @@ export const envSchema = z
     WEB_ORIGIN: z.string().url().default('http://localhost:3000'),
     JWT_ACCESS_SECRET: secret,
     JWT_REFRESH_SECRET: secret,
+    ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+    REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+    /** Requests per minute per client on sensitive auth endpoints. */
+    AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(300),
     AI_PROVIDER: z.enum(['mock', 'openai']).default('mock'),
     OPENAI_API_KEY: z.string().optional(),
     VAPID_PUBLIC_KEY: z.string().optional(),

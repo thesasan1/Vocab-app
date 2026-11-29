@@ -1,9 +1,9 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 2)_
+_Last updated: 2026-11-29 (session 3)_
 
 ## Current state
-Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. There is no auth or web frontend yet, so no user-facing endpoints are exposed.
+Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The Phase 2 auth and settings backend is complete. There is no web frontend yet, and vocabulary/review endpoints are not exposed yet.
 
 ## Completed
 - Monorepo (pnpm workspaces), strict TypeScript base config.
@@ -12,10 +12,12 @@ Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and 
 - `apps/api`: NestJS foundation (env validation, Prisma service, `/health/live`, `/health/ready`, error envelope, Helmet, CORS, Swagger at `/api/docs`).
 - `LearningService` (apps/api/src/learning): transactional review submission, idempotency, concurrency guard, mastery confirmation, daily queue, entry history.
 - DB integration test harness + CI job with PostgreSQL.
+- Phase 2 backend: register/login/logout, rotating refresh tokens with theft detection, email verification, password reset, change password, sessions, profile, settings, account deletion, rate limiting (D-012 to D-015).
 - Prisma schema covering every logical entity in AGENTS.md §21; initial migration; DB triggers making `ReviewAttempt` and `EntryEvent` append-only.
 
 ## In progress
-- Phase 1 (web foundation, PWA, CI not started).
+- Phase 1: web foundation (1.4), PWA (1.5) and structured logging (1.8) not started.
+- Phase 2: web screens pending (needs 1.4).
 
 ## Pending
 Phases 2–4 and 7–10 entirely; persistence/API/UI parts of Phases 5 and 6.
@@ -28,12 +30,12 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-5.2 LearningService with 12 PostgreSQL integration tests (PR #2, stacked on PR #1).
+Phase 2 auth and settings backend with 20 HTTP integration tests (PR #3).
 
 ## Exact next recommended task
-1. **Phase 2 auth**: register/login/logout, refresh-token rotation (Session), argon2 hashing, JWT access guard, `@CurrentUser()`, email verification + password reset (AuthToken, console email in dev), rate limiting, settings (timezone etc.), account deletion.
-2. Then expose Phase 3 vocabulary CRUD (create entry calls `LearningService.startInitialCycle` in the same transaction) and Review/Archive endpoints (5.3, 6.2).
-3. Then **1.4** web foundation.
+1. **Phase 3 vocabulary API**: entry CRUD (`/vocabulary`) with category-validated `data`, tags, search, filters, cursor pagination; entry creation calls `LearningService.startInitialCycle` in the same transaction; soft delete.
+2. **Review/archive endpoints** (5.3, 6.2): `GET /reviews/today`, `POST /reviews/:entryId` (Idempotency-Key header), mastery confirmation, entry history.
+3. Then **1.4** web foundation (Next.js) and the Phase 2 screens.
 
 ## Latest test status (2026-11-29)
 | Package | Result |
@@ -41,12 +43,14 @@ None known.
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 8 passed |
 | api unit (Jest) | 8 passed |
-| api integration (Jest + PostgreSQL 16) | 12 passed |
+| api integration (Jest + PostgreSQL 16) | 32 passed (12 learning, 20 auth/account) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 
 ## Risks
-- **Timezone changes:** a user moving timezones mid-cycle; mitigated by storing the timezone per cycle (D-002). Needs product confirmation of behaviour in Phase 2 settings.
+- **Timezone changes:** a user moving timezones mid-cycle; mitigated by storing the timezone per cycle (D-002). Timezone is now editable in settings; existing due dates keep their calendar dates.
+- **Rate limiting is per instance** until Redis storage lands; configure `trust proxy` when deployed behind a load balancer.
+- **Account deletion has no grace period** (D-014); confirm before launch.
 - **Web Push on iOS:** only works for installed PWAs (iOS 16.4+); must be communicated in the UI.
 - **AI cost and quality:** Persian explanations need a capable model; usage tracking and per-user rate limits are required before launch.
 - **Notification scheduling at scale:** per-user timezone jobs; plan is a periodic BullMQ sweep keyed by local time plus dedupe keys rather than one job per user per day.

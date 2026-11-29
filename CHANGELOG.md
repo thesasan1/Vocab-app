@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phase 2 authentication and settings, backend)
+- Auth endpoints: register, login, logout, refresh (rotation + reuse detection), verify-email, resend-verification, forgot-password, reset-password.
+- Account endpoints: `GET/PATCH /me`, `GET/PATCH /me/settings`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `POST /me/password`, `DELETE /me`.
+- Global auth guard (all routes private unless `@Public()`), argon2id hashing, console/SMTP email service, rate limiting.
+- Shared Zod schemas for auth, profile and settings (`packages/shared/src/account.ts`) for reuse by the web app.
+- Migration `20261129000300_auth_sessions` (refresh rotation columns, `learningLanguage`).
+- 20 HTTP integration tests against PostgreSQL.
+
+### Changed
+- Error filter keeps domain error codes from `HttpException` responses (e.g. `EMAIL_TAKEN`).
+
 ### Added — 2026-11-29 (Phase 5.2 learning persistence)
 - `LearningService`: transactional review submission (cycle update, schedule replacement, append-only attempt + events, status, optimistic `version` guard), idempotency keys with request hashing and concurrent-duplicate replay, mastery confirmation with stored evidence, daily queue, full entry history.
 - PostgreSQL integration test harness (isolated schema per run, real migrations and triggers); 12 integration tests covering Journeys B, C and D, idempotency, concurrency, rollback, ownership, queue priority and append-only enforcement.

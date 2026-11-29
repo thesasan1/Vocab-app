@@ -44,18 +44,19 @@ model User {
 }
 
 model UserSettings {
-  userId              String   @id @db.Uuid
-  timezone            String   @default("UTC")
-  interfaceLanguage   String   @default("en")
-  explanationLanguage String   @default("fa")
-  dailyGoal           Int      @default(20)
-  defaultCategory     String?
-  theme               Theme    @default(SYSTEM)
-  dailyStudyTime      String? // "HH:mm" local time
-  quietHoursStart     String? // "HH:mm"
-  quietHoursEnd       String? // "HH:mm"
-  notificationsEnabled Boolean @default(true)
-  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+  userId               String   @id @db.Uuid
+  timezone             String   @default("UTC")
+  interfaceLanguage    String   @default("en")
+  learningLanguage     String   @default("en")
+  explanationLanguage  String   @default("fa")
+  dailyGoal            Int      @default(20)
+  defaultCategory      String?
+  theme                Theme    @default(SYSTEM)
+  dailyStudyTime       String? // "HH:mm" local time
+  quietHoursStart      String? // "HH:mm"
+  quietHoursEnd        String? // "HH:mm"
+  notificationsEnabled Boolean  @default(true)
+  updatedAt            DateTime @updatedAt @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -67,14 +68,17 @@ enum Theme {
 }
 
 model Session {
-  id               String    @id @default(uuid()) @db.Uuid
-  userId           String    @db.Uuid
-  refreshTokenHash String    @unique
-  userAgent        String?
-  ipHash           String?
-  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
-  expiresAt        DateTime  @db.Timestamptz(3)
-  revokedAt        DateTime? @db.Timestamptz(3)
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @db.Uuid
+  refreshTokenHash  String    @unique
+  /// Hash of the token this one replaced; presenting it again signals theft and revokes the session.
+  previousTokenHash String?   @unique
+  userAgent         String?
+  ipHash            String?
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt         DateTime  @db.Timestamptz(3)
+  lastUsedAt        DateTime  @default(now()) @db.Timestamptz(3)
+  revokedAt         DateTime? @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -82,13 +86,13 @@ model Session {
 }
 
 model AuthToken {
-  id        String        @id @default(uuid()) @db.Uuid
-  userId    String        @db.Uuid
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
   purpose   AuthTokenPurpose
-  tokenHash String        @unique
-  expiresAt DateTime      @db.Timestamptz(3)
-  usedAt    DateTime?     @db.Timestamptz(3)
-  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  tokenHash String           @unique
+  expiresAt DateTime         @db.Timestamptz(3)
+  usedAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -103,11 +107,11 @@ enum AuthTokenPurpose {
 // ───────────────────────────── Vocabulary ─────────────────────────────
 
 model VocabularyCategory {
-  id            String  @id @default(uuid()) @db.Uuid
-  slug          String  @unique // expressions | phrasal_verbs | common_mistakes
+  id            String @id @default(uuid()) @db.Uuid
+  slug          String @unique // expressions | phrasal_verbs | common_mistakes
   name          String
-  schemaVersion Int     @default(1)
-  sortOrder     Int     @default(0)
+  schemaVersion Int    @default(1)
+  sortOrder     Int    @default(0)
 
   entries VocabularyEntry[]
 }
@@ -150,8 +154,8 @@ model VocabularyEntry {
 }
 
 model Tag {
-  id     String     @id @default(uuid()) @db.Uuid
-  userId String     @db.Uuid
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
   name   String
 
   user    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -193,22 +197,22 @@ enum CycleStartReason {
 
 /// One active learning period or one archive retention period. Never deleted or overwritten.
 model LearningCycle {
-  id              String           @id @default(uuid()) @db.Uuid
-  userId          String           @db.Uuid
-  entryId         String           @db.Uuid
-  kind            CycleKind
-  sequence        Int // 1-based per (entry, kind)
-  isRecovery      Boolean          @default(false)
-  reason          CycleStartReason
-  status          CycleStatus      @default(IN_PROGRESS)
-  startedOn       DateTime         @db.Date // local calendar date in the user's timezone
-  timezone        String // timezone used for this cycle's calendar dates
-  completedStages Int              @default(0)
-  closedOn        DateTime?        @db.Date
-  masteryConfirmedAt DateTime?     @db.Timestamptz(3) // archive cycles: when the user confirmed mastery
-  masteryEvidence Json? // archive cycles: the evidence recorded at confirmation
-  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  id                 String           @id @default(uuid()) @db.Uuid
+  userId             String           @db.Uuid
+  entryId            String           @db.Uuid
+  kind               CycleKind
+  sequence           Int // 1-based per (entry, kind)
+  isRecovery         Boolean          @default(false)
+  reason             CycleStartReason
+  status             CycleStatus      @default(IN_PROGRESS)
+  startedOn          DateTime         @db.Date // local calendar date in the user's timezone
+  timezone           String // timezone used for this cycle's calendar dates
+  completedStages    Int              @default(0)
+  closedOn           DateTime?        @db.Date
+  masteryConfirmedAt DateTime?        @db.Timestamptz(3) // archive cycles: when the user confirmed mastery
+  masteryEvidence    Json? // archive cycles: the evidence recorded at confirmation
+  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
 
   user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   entry    VocabularyEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
@@ -369,14 +373,14 @@ model PracticeSession {
 }
 
 model PracticeAnswer {
-  id         String   @id @default(uuid()) @db.Uuid
-  sessionId  String   @db.Uuid
-  entryId    String?  @db.Uuid
-  prompt     Json
-  answer     String
-  isCorrect  Boolean?
-  feedback   Json?
-  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  id        String   @id @default(uuid()) @db.Uuid
+  sessionId String   @db.Uuid
+  entryId   String?  @db.Uuid
+  prompt    Json
+  answer    String
+  isCorrect Boolean?
+  feedback  Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   session PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
@@ -404,21 +408,21 @@ enum AIRequestStatus {
 }
 
 model AIRequest {
-  id               String          @id @default(uuid()) @db.Uuid
-  userId           String          @db.Uuid
-  promptVersionId  String?         @db.Uuid
-  provider         String
-  model            String
-  purpose          String
-  input            Json
-  output           Json?
-  status           AIRequestStatus
-  error            String?
-  inputTokens      Int?
-  outputTokens     Int?
-  costMicroUsd     Int?
-  latencyMs        Int?
-  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
+  id              String          @id @default(uuid()) @db.Uuid
+  userId          String          @db.Uuid
+  promptVersionId String?         @db.Uuid
+  provider        String
+  model           String
+  purpose         String
+  input           Json
+  output          Json?
+  status          AIRequestStatus
+  error           String?
+  inputTokens     Int?
+  outputTokens    Int?
+  costMicroUsd    Int?
+  latencyMs       Int?
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
 
   user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   promptVersion AIPromptVersion? @relation(fields: [promptVersionId], references: [id])
@@ -473,16 +477,16 @@ model PushSubscription {
 }
 
 model Notification {
-  id         String           @id @default(uuid()) @db.Uuid
-  userId     String           @db.Uuid
-  type       NotificationType
-  title      String
-  body       String
-  link       String? // validated in-app path, e.g. /review
-  dedupeKey  String // e.g. DAILY_REVIEW:2026-11-29
-  readAt     DateTime?        @db.Timestamptz(3)
-  dismissedAt DateTime?       @db.Timestamptz(3)
-  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+  id          String           @id @default(uuid()) @db.Uuid
+  userId      String           @db.Uuid
+  type        NotificationType
+  title       String
+  body        String
+  link        String? // validated in-app path, e.g. /review
+  dedupeKey   String // e.g. DAILY_REVIEW:2026-11-29
+  readAt      DateTime?        @db.Timestamptz(3)
+  dismissedAt DateTime?        @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
 
   user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   deliveries NotificationLog[]
