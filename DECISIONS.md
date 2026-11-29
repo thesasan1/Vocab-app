@@ -176,3 +176,12 @@
 - `POST /practice/sentence {entryId, sentence}`: the AI judges the learner's own sentence for the target term and returns `{verdict: correct|almost|incorrect, corrected, explanation, mock}`. The explanation is written in the user's **explanation language** setting (Persian or English).
 - Uses the D-024 provider and safeguards: versioned prompt `practice.sentence` v1, schema-validated output (anything else is `AI_INVALID_RESPONSE`), timeout and one retry, the shared per-user hourly AI limit, `AIRequest` logging. The mock gives `correct` when the sentence contains the term, else `incorrect`, labelled `[Mock]`.
 - Stored as a `PracticeAttempt` with mode `SENTENCE` (migration `20261130000600_practice_sentence` adds the enum value and `sentence` / `feedback` columns). `correct` is true only for the "correct" verdict. Like all practice, it never changes the review schedule (D-028).
+
+## D-030 — Container images and a single-host production stack
+- **Date:** 2026-11-30
+- **Images:** multi-stage, `node:22-bookworm-slim`, run as the non-root `node` user, with Docker `HEALTHCHECK`s.
+  - API: `pnpm deploy --prod` produces a pruned runtime with workspace packages copied in. `prisma` is a runtime dependency so the entrypoint can run `migrate deploy`; set `RUN_MIGRATIONS=false` to skip it.
+  - Web: Next.js `output: standalone`, enabled only when `NEXT_OUTPUT=standalone` (Docker), so local `next start` and E2E are unchanged.
+- **Stack:** `docker-compose.prod.yml` (postgres, redis, api, web) behind any TLS reverse proxy. The guide is in docs/DEPLOYMENT.md. CI builds the images and smoke-tests the stack end to end.
+- **`AI_PROVIDER=none`:** the assistant can be turned off in production (calls answer `AI_UNAVAILABLE`), so a deploy doesn't require an AI key. `mock` stays refused in production.
+- **Sign-up no longer fails when email delivery fails.** The failure is logged and the learner can resend from the dashboard.

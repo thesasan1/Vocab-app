@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 19)_
+_Last updated: 2026-11-29 (session 20)_
 
 ## Current state
 Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. The web app foundation (1.4) and auth screens are in place; notebook and review screens are next.
@@ -33,10 +33,10 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Sentence-writing practice with AI feedback (Phase 9, D-029): write your own sentence for a word; verdict, suggested fix and an explanation in your explanation language; mock AI in dev (PR #21).
+Production containers (Phase 10, D-030): API and web Dockerfiles, docker-compose.prod.yml, deploy and backup guide (docs/DEPLOYMENT.md), CI job that builds and smoke-tests the stack, AI_PROVIDER=none, and sign-up resilient to email outages (PR #22).
 
 ## Exact next recommended task
-1. **Phase 10 production readiness:** Dockerfiles, docker-compose for prod, health checks, structured logging, backups doc, security headers/CSP review, rate limits in Redis, deploy guide.
+1. **Phase 10, part 2:** structured JSON request logging with request ids (no secrets/PII), Redis-backed rate limiting (multi-instance), a Content-Security-Policy for the web app, the AI assistant hidden in the UI when `AI_PROVIDER=none` (`GET /ai/status`), and a security review checklist in docs/SECURITY.md.
 2. **Waiting on user:** AI provider key and budget (optional), and VAPID keys for production push (can be generated at deploy time).
 
 ## Latest test status (2026-11-29)

@@ -1,4 +1,5 @@
 import { ConflictException, ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Logger as NestLogger } from '@nestjs/common';
 import { AuthTokenPurpose, Prisma } from '@prisma/client';
 import type { SignUpInput } from '@vocab/shared';
 import { ENV } from '../config/config.module';
@@ -69,7 +70,8 @@ export class AuthService {
       }
       throw e;
     }
-    await this.sendVerification(user.id, user.email);
+    // A mail outage must not block sign-up: the account exists and the learner can resend from the dashboard.
+    await this.sendVerification(user.id, user.email).catch((e: Error) => new NestLogger(AuthService.name).warn(`Verification email failed for a new account: ${e.message}`));
     return this.issueSession(user, meta);
   }
 

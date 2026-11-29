@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (Phase 10: deploy)
+- Dockerfiles for the API and web app, `docker-compose.prod.yml`, `.env.production.example`, and docs/DEPLOYMENT.md (secrets, HTTPS proxy, backups, updates).
+- CI `docker` job: builds both images and smoke-tests the production stack (health, login page, sign-up through the proxy).
+- `AI_PROVIDER=none` to run without an AI provider; web `/healthz`.
+
+### Fixed
+- Sign-up no longer fails when the verification email can't be sent.
+
 ### Added — 2026-11-30 (Phase 9: write a sentence)
 - Practice › Write a sentence: use a word from your notebook in your own sentence and get AI feedback (correct / almost / not quite, a suggested version, and an explanation in your explanation language), in English and Persian. Mock AI in development.
 - API: `POST /practice/sentence`; practice modes now include `sentence`.

@@ -1,4 +1,4 @@
-import type { AiCompletion, AiCompletionRequest, AiProvider } from './provider';
+import { AiPermanentError, type AiCompletion, type AiCompletionRequest, type AiProvider } from './provider';
 
 /**
  * Deterministic stand-in for development and tests. Clearly labelled: every
@@ -36,5 +36,14 @@ export class MockAiProvider implements AiProvider {
     }
     if (term.toLowerCase().includes('ambiguous')) out._ambiguity = '[Mock] This term has more than one common meaning.';
     return { text: JSON.stringify(out), model: 'mock-1' };
+  }
+}
+
+/** AI turned off (AI_PROVIDER=none): every call fails as unavailable, nothing is sent anywhere. */
+export class DisabledAiProvider implements AiProvider {
+  readonly name = 'none';
+  readonly isMock = false;
+  async complete(): Promise<AiCompletion> {
+    throw new AiPermanentError('AI is disabled on this server');
   }
 }
