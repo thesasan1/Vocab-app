@@ -1,18 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
-
-const password = 'correct horse battery staple';
-
-async function signUp(page: Page) {
-  const email = `e2e-${randomUUID()}@example.com`;
-  await page.goto('/signup');
-  await page.getByLabel('Name').fill('Sara Ahmadi');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
-  return email;
-}
+import { expect, test } from '@playwright/test';
+import { PASSWORD as password, signUp } from './helpers';
 
 test('sign up lands on the dashboard with an empty review queue', async ({ page }) => {
   await signUp(page);

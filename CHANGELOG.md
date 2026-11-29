@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phase 3.7 notebook screens)
+- Notebook list: debounced search, category/status/sort filters, tag chips, All/Active/Archive tabs, infinite scroll with a Load more fallback, filters kept in the URL; loading, error, empty and no-match states.
+- Entry page: all filled fields (Persian right-to-left), tags, next review, learning timeline, edit and delete with confirmation; not-found state.
+- Quick Add and edit for all three categories, driven by the shared schemas: essentials first, the rest under More details; tags; Save and add another; duplicate warning linking to the existing entry; default category from settings or the last one used.
+- 9 more web unit tests (field config matches the shared schemas), 2 more E2E scenarios.
+
 ### Added — 2026-11-29 (Phase 1.4 web foundation, Phase 2.8 auth screens)
 - `apps/web`: Next.js 16 app with design tokens, light/dark/system themes, Inter + Vazirmatn, reduced-motion support.
 - Responsive app shell: desktop sidebar; mobile bottom bar with Daily Review in the centre, a More sheet and an always-visible Add button; skip link.
