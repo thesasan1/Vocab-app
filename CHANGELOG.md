@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed — 2026-11-30
+- When AI is turned off on the server (`AI_PROVIDER=none`), the AI buttons and the Write-a-sentence practice mode are hidden; `GET /ai/status` now includes `enabled`.
+
 ### Added — 2026-11-30 (Phase 10: deploy)
 - Dockerfiles for the API and web app, `docker-compose.prod.yml`, `.env.production.example`, and docs/DEPLOYMENT.md (secrets, HTTPS proxy, backups, updates).
 - CI `docker` job: builds both images and smoke-tests the production stack (health, login page, sign-up through the proxy).

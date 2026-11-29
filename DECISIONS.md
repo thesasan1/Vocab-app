@@ -184,4 +184,5 @@
   - Web: Next.js `output: standalone`, enabled only when `NEXT_OUTPUT=standalone` (Docker), so local `next start` and E2E are unchanged.
 - **Stack:** `docker-compose.prod.yml` (postgres, redis, api, web) behind any TLS reverse proxy. The guide is in docs/DEPLOYMENT.md. CI builds the images and smoke-tests the stack end to end.
 - **`AI_PROVIDER=none`:** the assistant can be turned off in production (calls answer `AI_UNAVAILABLE`), so a deploy doesn't require an AI key. `mock` stays refused in production.
+- **AI off in the UI:** `GET /ai/status` returns `enabled`. When it's false, the web app hides "Suggest with AI" and the Write-a-sentence practice mode instead of showing errors.
 - **Sign-up no longer fails when email delivery fails.** The failure is logged and the learner can resend from the dashboard.

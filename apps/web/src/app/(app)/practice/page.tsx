@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { useAiEnabled } from '@/lib/use-ai-status';
 import { cn } from '@/lib/utils';
 
 type Mode = 'meaning_choice' | 'complete_sentence' | 'correct_version' | 'sentence';
@@ -35,6 +36,7 @@ export default function PracticePage() {
   const [error, setError] = useState<string | null>(null);
   const [quiz, setQuiz] = useState<{ mode: Mode; questions: Question[] } | null>(null);
   const [writing, setWriting] = useState(false);
+  const aiEnabled = useAiEnabled();
 
   const load = useCallback(() => {
     setError(null);
@@ -71,7 +73,7 @@ export default function PracticePage() {
         </div>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label={t.practice.choose}>
-          {modes.map((m) => {
+          {modes.filter((m) => m.mode !== 'sentence' || aiEnabled !== false).map((m) => {
             const ready = m.available >= m.minimum;
             return (
               <li key={m.mode}>

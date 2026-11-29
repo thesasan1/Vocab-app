@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { useAiEnabled } from '@/lib/use-ai-status';
 import { cn } from '@/lib/utils';
 import { CATEGORY_FIELDS, toEntryData, type FormValues } from '@/lib/vocabulary';
 
@@ -47,6 +48,7 @@ export function AiAssist({ formRef, category, onExpand }: { formRef: RefObject<H
   const { api } = useAuth();
   const { t } = useI18n();
   const [state, setState] = useState<State>({ name: 'idle' });
+  const aiEnabled = useAiEnabled();
 
   async function request(fields?: string[]) {
     const form = formRef.current;
@@ -95,6 +97,7 @@ export function AiAssist({ formRef, category, onExpand }: { formRef: RefObject<H
     });
 
   const values = formRef.current ? currentValues(formRef.current, category) : {};
+  if (aiEnabled === false) return null;
 
   return (
     <div className="space-y-3" data-testid="ai-assist">
