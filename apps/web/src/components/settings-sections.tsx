@@ -401,3 +401,69 @@ export function DeleteAccountSection() {
     </Section>
   );
 }
+
+/* ───────────── Reminders ───────────── */
+
+export function RemindersSection() {
+  const { api } = useAuth();
+  const { t } = useI18n();
+  const [s, setS] = useState<UserSettings | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | { error: string }>('idle');
+
+  useEffect(() => {
+    api.request<UserSettings>('/me/settings').then(setS, (e: unknown) => setStatus({ error: errorMessage(e, t) }));
+  }, [api, t]);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const v = (k: string) => (String(f.get(k) ?? '') || null);
+    const quietHoursStart = v('quietHoursStart');
+    const quietHoursEnd = v('quietHoursEnd');
+    if (!!quietHoursStart !== !!quietHoursEnd) return setErrors({ quietHoursEnd: t.settings.quietBoth });
+    const body = { notificationsEnabled: f.get('notificationsEnabled') === 'on', dailyStudyTime: v('dailyStudyTime'), quietHoursStart, quietHoursEnd };
+    const r = validate(updateSettingsSchema, body, t);
+    if (!r.data) return setErrors(r.errors);
+    setErrors({});
+    setStatus('saving');
+    try {
+      setS(await api.request<UserSettings>('/me/settings', { method: 'PATCH', body: r.data }));
+      setStatus('saved');
+    } catch (err) {
+      setStatus({ error: errorMessage(err, t) });
+    }
+  }
+
+  return (
+    <Section title={t.settings.reminders} hint={t.settings.remindersHint} testId="reminders">
+      {!s ? (
+        typeof status === 'object' ? <Alert tone="error">{status.error}</Alert> : <Skeleton className="h-24" />
+      ) : (
+        <form onSubmit={onSubmit} noValidate onChange={() => status !== 'idle' && setStatus('idle')} className="space-y-4">
+          <label className="flex items-center gap-3 text-sm font-medium">
+            <input type="checkbox" name="notificationsEnabled" defaultChecked={s.notificationsEnabled} className="size-4 accent-[var(--accent)]" />
+            {t.settings.remindersOn}
+          </label>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label={t.settings.reminderTime} name="dailyStudyTime" type="time" dir="ltr" defaultValue={s.dailyStudyTime ?? ''} error={errors.dailyStudyTime} />
+            <Field label={t.settings.quietStart} name="quietHoursStart" type="time" dir="ltr" defaultValue={s.quietHoursStart ?? ''} error={errors.quietHoursStart} />
+            <Field label={t.settings.quietEnd} name="quietHoursEnd" type="time" dir="ltr" defaultValue={s.quietHoursEnd ?? ''} error={errors.quietHoursEnd} />
+          </div>
+          <p className="text-xs text-muted-foreground">{t.settings.quietHint}</p>
+          {typeof status === 'object' && <Alert tone="error">{status.error}</Alert>}
+          <div className="flex items-center gap-3">
+            <Button type="submit" variant="secondary" loading={status === 'saving'}>
+              {t.settings.saveReminders}
+            </Button>
+            {status === 'saved' && (
+              <span role="status" className="text-sm text-success">
+                {t.settings.saved}
+              </span>
+            )}
+          </div>
+        </form>
+      )}
+    </Section>
+  );
+}

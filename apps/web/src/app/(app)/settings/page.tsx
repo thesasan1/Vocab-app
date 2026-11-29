@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { PageHeader } from '@/components/page-header';
-import { DeleteAccountSection, DevicesSection, PasswordSection, PreferencesSection, ProfileSection, Section } from '@/components/settings-sections';
+import { DeleteAccountSection, DevicesSection, PasswordSection, PreferencesSection, ProfileSection, RemindersSection, Section } from '@/components/settings-sections';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
@@ -44,6 +44,7 @@ export default function SettingsPage() {
         </Section>
 
         <PreferencesSection />
+        <RemindersSection />
 
         <Section title={t.install.title} testId="install-card">
           <Row
