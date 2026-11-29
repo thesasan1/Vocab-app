@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phase 7: Web Push)
+- Push notifications for the daily reminder (VAPID): `GET /push/config`, `POST/DELETE /push/subscriptions`, `POST /push/test`; expired subscriptions are revoked automatically and every push is logged.
+- Service worker shows pushes and opens the app at the right page on tap.
+- Settings › Reminders: per-device "Push on this device" with Turn on, Send a test and Turn off, in English and Persian, with clear messages for unsupported browsers, blocked permission and servers without push.
+
+### Fixed
+- Reminder scheduler: removed a session-level advisory lock that, with the connection pool, could stay held and silently stop reminders; duplicates are still prevented by the per-day unique key.
+
 ### Added — 2026-11-29 (Phase 7: daily reminders, in-app)
 - Reminder scheduler (once a minute; time zone and quiet hours aware; one reminder per local day; only when items are due; text in the user's language; safe across instances).
 - Notifications API: list, unread count, mark read, mark all read, dismiss.

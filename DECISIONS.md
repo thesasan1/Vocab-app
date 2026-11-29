@@ -141,6 +141,13 @@
 ## D-025 — Daily review reminders: in-app first, DB-deduplicated scheduler
 - **Date:** 2026-11-29
 - **Rule:** a reminder is due once the user's local reminder time (`dailyStudyTime`, in their time zone) has passed today, reminders are on, they're outside quiet hours (which may wrap midnight), and they have items due. At most one per local day (`dedupeKey = DAILY_REVIEW:<local date>`, unique per user). A reminder held by quiet hours or downtime still arrives once, later that day. The text is written in the user's interface language.
-- **Scheduler:** a once-a-minute tick in the API process (`REMINDER_SCHEDULER`, off in tests). `pg_try_advisory_lock` skips overlapping runs, and the unique index makes concurrent instances safe, so it needs no Redis for now. BullMQ can take over in Phase 10 without changing the rules (they're pure functions in `notifications/reminders.ts`).
+- **Scheduler:** a once-a-minute tick in the API process (`REMINDER_SCHEDULER`, off in tests). The `(userId, dedupeKey)` unique index makes concurrent instances safe, and overlapping ticks in one process are skipped, so it needs no Redis for now. (A session-level `pg_try_advisory_lock` was tried and removed: with Prisma's connection pool, lock and unlock can run on different connections and leave the lock held.) BullMQ can take over in Phase 10 without changing the rules (they're pure functions in `notifications/reminders.ts`).
 - **Delivery:** `IN_APP` first, logged in `NotificationLog`. Web Push (VAPID) is the next step and reuses the same notification rows.
 - **API:** `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/:id/dismiss`, `POST /notifications/read-all`. All are scoped to the user.
+
+## D-026 — Web Push with VAPID, per device, optional per deployment
+- **Date:** 2026-11-29
+- **Server:** the `web-push` library (v3, CommonJS) behind a `PushSender` interface (fake in tests). Push is enabled only when `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set (generate with `npx web-push generate-vapid-keys`). Without them, `GET /push/config` reports disabled and subscribing returns `PUSH_DISABLED`; in-app reminders keep working.
+- **Subscriptions:** one row per endpoint (`PushSubscription`), upserted. A device signed into a new account moves to it. Gone endpoints (404/410) are revoked automatically. Every reminder push is logged in `NotificationLog` (channel PUSH). `POST /push/test` sends a test in the user's language.
+- **Payload:** `{title, body, link, tag}`. Only in-app paths are opened on tap. TTL is 6 hours, and the topic/tag collapses duplicates.
+- **Client:** opt-in per device in Settings › Reminders. Permission is only requested when the user taps "Turn on". The UI explains unsupported browsers (iPhone needs the installed app), blocked permission, and push not being configured.
