@@ -27,7 +27,8 @@ export const envSchema = z
      * (the web app's /api/v1 proxy counts as one). 0 = use the socket address.
      */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
-    AI_PROVIDER: z.enum(['mock', 'openai']).default('mock'),
+    /** `none` turns the AI assistant off (it answers AI_UNAVAILABLE); `mock` is for development only. */
+    AI_PROVIDER: z.enum(['none', 'mock', 'openai']).default('mock'),
     OPENAI_API_KEY: z.string().optional(),
     /** Model for the OpenAI adapter (any chat model that supports JSON output). */
     AI_MODEL: z.string().default('gpt-4o-mini'),
@@ -53,7 +54,7 @@ export const envSchema = z
       ctx.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'required when EMAIL_PROVIDER=smtp' });
     }
     if (env.NODE_ENV === 'production') {
-      if (env.AI_PROVIDER === 'mock') ctx.addIssue({ code: 'custom', path: ['AI_PROVIDER'], message: 'mock AI is not allowed in production' });
+      if (env.AI_PROVIDER === 'mock') ctx.addIssue({ code: 'custom', path: ['AI_PROVIDER'], message: 'mock AI is not allowed in production (use openai or none)' });
       if (env.EMAIL_PROVIDER === 'console') ctx.addIssue({ code: 'custom', path: ['EMAIL_PROVIDER'], message: 'console email is not allowed in production' });
       if (!env.REDIS_URL) ctx.addIssue({ code: 'custom', path: ['REDIS_URL'], message: 'required in production' });
     }

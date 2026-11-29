@@ -40,3 +40,33 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report
           retention-days: 7
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build images
+        run: |
+          docker build -f apps/api/Dockerfile -t vocab-api .
+          docker build -f apps/web/Dockerfile -t vocab-web .
+      - name: Smoke test the production stack
+        run: |
+          cat > .env.production <<'ENV'
+          POSTGRES_PASSWORD=ci-password
+          WEB_ORIGIN=http://localhost:3000
+          JWT_ACCESS_SECRET=ci-access-secret-0123456789-abcdefghijklmnop
+          JWT_REFRESH_SECRET=ci-refresh-secret-0123456789-abcdefghijklmn
+          EMAIL_PROVIDER=smtp
+          SMTP_URL=smtp://user:pass@localhost:2525
+          AI_PROVIDER=none
+          ENV
+          docker compose -f docker-compose.prod.yml --env-file .env.production up -d --wait --wait-timeout 180
+          curl -fsS http://localhost:3000/healthz
+          docker compose -f docker-compose.prod.yml --env-file .env.production exec -T api node -e "fetch('http://127.0.0.1:4000/health/ready').then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)})"
+          curl -fsS -o /dev/null -w '%{http_code}\n' http://localhost:3000/login | grep -q 200
+          # Sign-up through the web proxy proves web → api → postgres (migrations applied on start)
+          curl -fsS -X POST http://localhost:3000/api/v1/auth/register -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
+            -d '{"email":"ci@example.com","password":"correct horse battery","timezone":"UTC"}' | grep -q accessToken
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml --env-file .env.production logs --no-color | tail -200

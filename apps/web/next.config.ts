@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 
 const securityHeaders = [
@@ -8,6 +9,8 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
+  // Docker builds set NEXT_OUTPUT=standalone (self-contained server); local `next start` is unaffected.
+  ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' as const, outputFileTracingRoot: path.resolve(process.cwd(), '../..') } : {}),
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@vocab/shared'],
