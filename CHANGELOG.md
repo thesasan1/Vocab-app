@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phases 5.3, 5.6, 6.2, 6.3 review and archive API)
+- `GET /reviews/today`, `GET /reviews/overdue`: the daily queue in spec priority order, with card content.
+- `POST /reviews/:entryId/attempt` with a required `Idempotency-Key` header.
+- `POST /reviews/sessions` (start or resume), `GET /reviews/sessions/:id` (progress, remaining cards, summary), `POST /reviews/sessions/:id/pause`.
+- `GET /reviews/history` with outcome and entry filters and a cursor.
+- `GET /archive`, `GET /archive/due`, `POST /archive/:id/confirm-mastery`, `GET /archive/:id/history`.
+- 6 HTTP integration tests and 2 shared tests.
+
+### Changed
+- LearningService errors carry codes (`ENTRY_NOT_FOUND`, `SESSION_NOT_FOUND`, `SESSION_COMPLETED`); answering inside a completed session is rejected.
+
 ### Added — 2026-11-29 (Phase 3 vocabulary notebook API)
 - `GET /categories`, `GET /tags`, `GET/POST /vocabulary`, `GET/PATCH/DELETE /vocabulary/:id`, `GET /vocabulary/:id/history`.
 - Creating an entry starts its first learning cycle in the same transaction.

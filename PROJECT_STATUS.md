@@ -1,9 +1,9 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 4)_
+_Last updated: 2026-11-29 (session 5)_
 
 ## Current state
-Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The Phase 2 auth and settings backend and the Phase 3 vocabulary notebook API are complete. There is no web frontend yet, and review/archive endpoints are not exposed yet.
+Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. There is no web frontend yet.
 
 ## Completed
 - Monorepo (pnpm workspaces), strict TypeScript base config.
@@ -14,11 +14,12 @@ Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and 
 - DB integration test harness + CI job with PostgreSQL.
 - Phase 2 backend: register/login/logout, rotating refresh tokens with theft detection, email verification, password reset, change password, sessions, profile, settings, account deletion, rate limiting (D-012 to D-015).
 - Phase 3 API: entry CRUD (first learning cycle created atomically), race-safe duplicate prevention, tags, search, filters, sorting, cursor pagination, soft delete, entry history (D-016, D-017).
+- Review and archive API: daily and overdue queues with cards, idempotent attempts, resumable sessions with progress and summary, review history, mastery confirmation, archive list, due and history (D-018).
 - Prisma schema covering every logical entity in AGENTS.md §21; initial migration; DB triggers making `ReviewAttempt` and `EntryEvent` append-only.
 
 ## In progress
 - Phase 1: web foundation (1.4), PWA (1.5) and structured logging (1.8) not started.
-- Phases 2 and 3: web screens pending (needs 1.4).
+- Phases 2, 3, 5 and 6: web screens pending (needs 1.4).
 
 ## Pending
 Phases 2–4 and 7–10 entirely; persistence/API/UI parts of Phases 5 and 6.
@@ -31,19 +32,19 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Phase 3 vocabulary notebook API with 10 HTTP integration tests (PR #4).
+Review and archive API with 6 HTTP integration tests (PR #5).
 
 ## Exact next recommended task
-1. **Review/archive endpoints** (5.3, 6.2): `GET /reviews/today` (daily queue with entry summaries, due/overdue counts), `POST /reviews/:entryId` with an `Idempotency-Key` header (Remembered/Difficult/Forgotten), review sessions with resumption (`POST /reviews/sessions`, progress, completion summary), mastery confirmation (`POST /vocabulary/:id/confirm-mastery`), archive views.
-2. Then **1.4** web foundation (Next.js), then the auth, notebook and review screens.
+1. **1.4 Web foundation** (`apps/web`, Next.js App Router + TypeScript): design tokens, light/dark/system theme, RTL-ready layout (Persian text), app shell with navigation and Quick Add entry point, typed API client using `@vocab/shared` schemas, auth flow (access token in memory, refresh via cookie, `REFRESH_RACE` retry), sign-up, login, verify, forgot/reset password screens, protected routes, Playwright smoke test, CI job.
+2. Then notebook screens (list, details, Quick Add), then the review screen (prompt, reveal, outcome, progress, summary).
 
 ## Latest test status (2026-11-29)
 | Package | Result |
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
-| shared (Vitest) | 14 passed |
+| shared (Vitest) | 16 passed |
 | api unit (Jest) | 8 passed |
-| api integration (Jest + PostgreSQL 16) | 42 passed (12 learning, 20 auth/account, 10 vocabulary) |
+| api integration (Jest + PostgreSQL 16) | 48 passed (12 learning, 20 auth/account, 10 vocabulary, 6 reviews/archive) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 
