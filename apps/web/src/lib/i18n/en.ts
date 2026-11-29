@@ -361,6 +361,19 @@ export const en = {
     signOutHint: 'End this session on this device.',
     comingSoon: 'Learning preferences, reminders, sessions and account deletion arrive with the next settings update.',
   },
+  offline: {
+    title: 'You’re offline',
+    body: 'Vocab needs a connection to load your notebook and reviews. Your saved progress is safe.',
+    retry: 'Try again',
+  },
+  install: {
+    title: 'Install the app',
+    hint: 'Add Vocab to your home screen for one-tap reviews and a full-screen experience.',
+    button: 'Install',
+    installed: 'Installed on this device',
+    ios: 'In Safari, tap Share, then Add to Home Screen.',
+    unsupported: 'Use your browser’s menu to install Vocab, or add it to your home screen.',
+  },
   upcoming: {
     body: 'This section is being built and arrives in an upcoming update.',
     practice: { subtitle: 'Turn recognition into real usage.', points: ['Write your own sentences with feedback', 'Quizzes built from your notebook', 'Focus on the words you find hardest'] },

@@ -3,6 +3,7 @@
 import { ThemeProvider } from 'next-themes';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useAuth, AuthProvider } from '@/lib/auth';
+import { ServiceWorker } from '@/components/service-worker';
 import { I18nProvider, isLocale, useI18n, type Locale } from '@/lib/i18n';
 
 export function Providers({ children, locale, explicitLocale }: { children: ReactNode; locale: Locale; explicitLocale: boolean }) {
@@ -11,6 +12,7 @@ export function Providers({ children, locale, explicitLocale }: { children: Reac
       <I18nProvider initialLocale={locale} explicit={explicitLocale}>
         <AuthProvider>
           <LocaleSync />
+          <ServiceWorker />
           {children}
         </AuthProvider>
       </I18nProvider>

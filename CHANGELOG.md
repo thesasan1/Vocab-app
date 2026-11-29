@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phase 1.5 PWA foundation)
+- Installable app: manifest, icons (incl. maskable and Apple touch), shortcuts to Daily Review and Quick Add.
+- Service worker with an offline page in the user's language; build assets cached, API data never cached.
+- Install option in Settings (prompt, iOS instructions, installed state).
+
 ### Added — 2026-11-29 (English and Persian interface)
 - Full Persian (فارسی) translation of every screen, with right-to-left layout, Vazirmatn typography, Persian digits and Solar Hijri dates.
 - Language switcher on sign-in pages, in the sidebar, the mobile More menu and Settings; remembered per device and saved to the account (`interfaceLanguage`), so a new device follows the account.
