@@ -62,7 +62,7 @@ jobs:
           ENV
           docker compose -f docker-compose.prod.yml --env-file .env.production up -d --wait --wait-timeout 180
           curl -fsS http://localhost:3000/healthz
-          curl -fsS http://localhost:3000/api/v1/health/ready
+          docker compose -f docker-compose.prod.yml --env-file .env.production exec -T api node -e "fetch('http://127.0.0.1:4000/health/ready').then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)})"
           curl -fsS -o /dev/null -w '%{http_code}\n' http://localhost:3000/login | grep -q 200
           # Sign-up through the web proxy proves web → api → postgres (migrations applied on start)
           curl -fsS -X POST http://localhost:3000/api/v1/auth/register -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
