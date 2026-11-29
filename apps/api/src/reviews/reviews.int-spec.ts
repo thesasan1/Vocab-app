@@ -163,7 +163,7 @@ describe('Reviews & archive (HTTP, PostgreSQL)', () => {
     expect(notMet.body.error.code).toBe('MASTERY_CRITERIA_NOT_MET');
 
     const ok = await call('post', `/archive/${e.id}/confirm-mastery`).send(evidence).expect(200);
-    expect(ok.body).toMatchObject({ status: 'archived', collection: 'archive', nextReview: { cycleKind: 'archive', stage: 1, isDue: false } });
+    expect(ok.body).toMatchObject({ status: 'archived', collection: 'archive', masteryEligible: false, nextReview: { cycleKind: 'archive', stage: 1, isDue: false } });
     await call('post', `/archive/${e.id}/confirm-mastery`).send(evidence).expect(409);
 
     const archive = await call('get', '/archive').expect(200);

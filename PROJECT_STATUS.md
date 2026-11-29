@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 8)_
+_Last updated: 2026-11-29 (session 9)_
 
 ## Current state
 Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. The web app foundation (1.4) and auth screens are in place; notebook and review screens are next.
@@ -19,7 +19,7 @@ Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and 
 
 ## In progress
 - Phase 1: web foundation (1.4), PWA (1.5) and structured logging (1.8) not started.
-- Web: mastery confirmation and full settings screens pending. Sections without screens show an honest upcoming state.
+- Web: full settings screens and PWA pending. Sections without screens show an honest upcoming state.
 - PWA (1.5) not started.
 
 ## Pending
@@ -33,11 +33,11 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Daily Review screen (5.4): queue overview, session start/resume, reveal then rate with keyboard shortcuts, retry-safe answers, progress, pause, completion summary (PR #8).
+Mastery confirmation (6.2): evidence form on the entry page, ready-for-mastery lists on the dashboard and after a review session, archive on success; API fix so archived entries no longer report `masteryEligible` (PR #9).
 
 ## Exact next recommended task
-1. **6.2 Mastery confirmation UI**: when an entry is mastery-eligible, show a "Confirm mastery" panel on the entry page, and a prompt in the review summary, asking for the evidence (`POST /archive/:id/confirm-mastery`: meaning recalled, structure understood, a new example sentence, usage demonstrated). On success the entry moves to the Archive; handle `MASTERY_CRITERIA_NOT_MET`. Also a "Ready for mastery" filter or section on the dashboard. E2E: drive an entry through five remembered stages with `makeDue`, then confirm.
-2. Then 1.5 PWA foundation (manifest, service worker, offline fallback).
+1. **1.5 PWA foundation**: web app manifest (name, icons in all required sizes incl. maskable, theme colours for light and dark, `display: standalone`, start URL `/dashboard`), a service worker that precaches the app shell and serves an offline fallback page (never caches `/api/*` responses with user data), an install prompt in Settings, and an E2E check that the manifest is valid and the offline page is served. Record the caching policy in DECISIONS.
+2. Then 2.8 full settings screens (profile, learning preferences, daily goal, default category, timezone, sessions list with sign-out-elsewhere, change password, delete account).
 
 ## Latest test status (2026-11-29)
 | Package | Result |
@@ -46,8 +46,8 @@ Daily Review screen (5.4): queue overview, session start/resume, reveal then rat
 | shared (Vitest) | 16 passed |
 | api unit (Jest) | 8 passed |
 | api integration (Jest + PostgreSQL 16) | 48 passed (12 learning, 20 auth/account, 10 vocabulary, 6 reviews/archive) |
-| web unit (Vitest) | 20 passed |
-| web E2E (Playwright, desktop + mobile) | 22 passed |
+| web unit (Vitest) | 22 passed |
+| web E2E (Playwright, desktop + mobile) | 24 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

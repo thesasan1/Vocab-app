@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, Eye, Pause, Play, Plus, RotateCcw } from 'luc
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CategoryBadge } from '@/components/entry-badges';
+import { MasteryReady } from '@/components/mastery-ready';
 import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -407,6 +408,7 @@ function Done({ session }: { session: ReviewSession | null }) {
           </Button>
         </div>
       </Card>
+      <MasteryReady title="Finished their cycle: confirm mastery" className="mt-4" />
     </>
   );
 }
