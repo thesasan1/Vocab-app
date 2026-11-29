@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 16)_
+_Last updated: 2026-11-29 (session 17)_
 
 ## Current state
 Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. The web app foundation (1.4) and auth screens are in place; notebook and review screens are next.
@@ -33,22 +33,21 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Web Push (Phase 7, D-026): VAPID-based push of the daily reminder, per-device opt-in in Settings, test push, service worker handlers, automatic cleanup of expired subscriptions; plus a fix to the reminder scheduler's lock (PR #18).
+Analytics (Phase 8, D-027): streaks, 30-day activity chart, recall rate overall and by category, status breakdown, hardest items, and a dashboard streak card, in English and Persian (PR #19).
 
 ## Exact next recommended task
-1. **Phase 8 dashboard and analytics** (bilingual): streak (consecutive days with a completed review), reviews per day for the last 30 days, retention rate by category and stage, counts by status (learning, difficult, mastered, archived), and hardest items (most Forgotten/Difficult). Add API aggregates (`GET /analytics/summary`, `GET /analytics/activity?days=30`) with integration tests on seeded attempts. Show headline numbers on the Dashboard and the full charts on the Analytics page (accessible SVG charts, no heavy chart library), with E2E coverage.
-2. Then Phase 9 Practice (sentence writing with AI feedback, quizzes from the notebook).
-3. **Waiting on user:** AI provider key and budget (optional), and VAPID keys for production push (can be generated at deploy time).
+1. **Phase 9 Practice** (bilingual): start with *quiz mode* built from the learner's own notebook, no AI needed. Multiple choice "which meaning fits" (distractors from other entries of the same category), "complete the sentence" from saved examples, and "fix the mistake" for Common Mistakes. Results don't change the spaced-repetition schedule (record them separately as practice attempts; decide and record in DECISIONS). Then sentence writing with AI feedback (uses the D-024 provider; mock in dev).
+2. **Waiting on user:** AI provider key and budget (optional), and VAPID keys for production push (can be generated at deploy time).
 
 ## Latest test status (2026-11-29)
 | Package | Result |
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 16 passed |
-| api unit (Jest) | 17 passed |
-| api integration (Jest + PostgreSQL 16) | 62 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 7 AI, 6 notifications/push) |
+| api unit (Jest) | 20 passed |
+| api integration (Jest + PostgreSQL 16) | 65 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 7 AI, 6 notifications/push, 3 analytics) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 44 passed |
+| web E2E (Playwright, desktop + mobile) | 46 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

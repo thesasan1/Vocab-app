@@ -151,3 +151,12 @@
 - **Subscriptions:** one row per endpoint (`PushSubscription`), upserted. A device signed into a new account moves to it. Gone endpoints (404/410) are revoked automatically. Every reminder push is logged in `NotificationLog` (channel PUSH). `POST /push/test` sends a test in the user's language.
 - **Payload:** `{title, body, link, tag}`. Only in-app paths are opened on tap. TTL is 6 hours, and the topic/tag collapses duplicates.
 - **Client:** opt-in per device in Settings › Reminders. Permission is only requested when the user taps "Turn on". The UI explains unsupported browsers (iPhone needs the installed app), blocked permission, and push not being configured.
+
+## D-027 — Analytics definitions
+- **Date:** 2026-11-29
+- **Streak:** consecutive local days with at least one review attempt. It counts through yesterday until today ends, so you don't lose your streak in the morning. Longest streak is computed from all review days.
+- **Recall rate:** (Remembered + ½ × Difficult) / all attempts, as a whole percentage. Reported for the last 30 days and per category (all time). There's no rate without attempts (shown as "No reviews yet", never 0%).
+- **Hardest items:** ranked by 2 × Forgotten + Difficult across all attempts, top 5, live entries only.
+- **Activity:** attempts per local day by outcome, zero-filled, 7–90 days (default 30).
+- Everything is computed on request with indexed aggregates (no materialised tables yet). Deleted entries are excluded and everything is scoped to the user. Pure rules live in `analytics/stats.ts`.
+- **Charts** are plain SVG (no chart library). Each chart has an accessible label and a screen-reader table, and mirrors in RTL.
