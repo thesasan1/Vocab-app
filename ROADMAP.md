@@ -44,7 +44,7 @@ Statuses: Not Started · In Progress · Blocked · Completed
 | 3.4 Tags (`GET /tags` with counts) | Completed |
 | 3.5 Search (term, data, tags), filters (category, status, tag, collection), sorting, cursor pagination | Completed |
 | 3.6 Entry details + full history (`GET /vocabulary/:id/history`) | Completed |
-| 3.7 Web: notebook list, details page, Quick Add | Not Started (needs 1.4) |
+| 3.7 Web: notebook list, details page, Quick Add | Completed |
 
 ## Phase 4 — AI assistant — Not Started
 Provider abstraction (mock + OpenAI adapter), prompt templates with versions (AIPromptVersion), structured JSON output, field-level validation (`validateAiSuggestions`), hybrid mode with no-overwrite merge (`mergeSuggestions`), regenerate all/selected, usage + cost tracking, timeouts, retry limits, per-user rate limit.
