@@ -1,6 +1,6 @@
 'use client';
 
-import { LogOut } from 'lucide-react';
+import { Download, LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { LanguageSwitcher } from '@/components/language-switcher';
@@ -10,12 +10,14 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n';
+import { useInstallPrompt } from '@/lib/use-install-prompt';
 
 export default function SettingsPage() {
   const { user, logout } = useAuth();
   const t = useT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const { state: installState, install } = useInstallPrompt();
 
   async function signOut() {
     setBusy(true);
@@ -44,6 +46,19 @@ export default function SettingsPage() {
             </div>
             <ThemeToggle />
           </div>
+        </Card>
+        <Card className="flex flex-wrap items-center justify-between gap-4 p-5" data-testid="install-card">
+          <div className="min-w-0 max-w-md">
+            <p className="text-sm font-medium">{t.install.title}</p>
+            <p className="text-sm text-muted-foreground">
+              {installState === 'installed' ? t.install.installed : installState === 'ios' ? t.install.ios : installState === 'available' ? t.install.hint : t.install.unsupported}
+            </p>
+          </div>
+          {installState === 'available' && (
+            <Button onClick={install}>
+              <Download aria-hidden /> {t.install.button}
+            </Button>
+          )}
         </Card>
         <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
