@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 11)_
+_Last updated: 2026-11-29 (session 12)_
 
 ## Current state
 Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. The web app foundation (1.4) and auth screens are in place; notebook and review screens are next.
@@ -19,7 +19,7 @@ Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and 
 
 ## In progress
 - Phase 1: web foundation (1.4), PWA (1.5) and structured logging (1.8) not started.
-- Web: full settings screens pending. Sections without screens show an honest upcoming state.
+- Web: all core screens done. Practice, AI Assistant, Analytics and Notifications show upcoming states. Sections without screens show an honest upcoming state.
 - PWA (1.5) not started.
 
 ## Pending
@@ -33,11 +33,11 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-PWA foundation (1.5, D-022): manifest and icons, service worker with offline page (never caches API data), install option in Settings (PR #11, stacked on PR #10 for English/Persian, D-021).
+Full settings (2.8), bilingual: profile name; learning preferences (daily goal, default category, explanation language, time zone); appearance and language; install; change password; signed-in devices with sign-out; permanent account deletion with password and DELETE (PR #13, stacked on PR #12, which lands the PWA on main).
 
 ## Exact next recommended task
-1. **2.8 Full settings screens** (in both languages): profile name; learning preferences (daily goal, default category, explanation language, timezone with search); sessions list with sign-out-elsewhere (`GET/DELETE /me/sessions`); change password (`POST /me/password`); delete account (`DELETE /me` with password and typing DELETE, behind a confirmation). E2E for each.
-2. Then the AI phase (assisted Quick Add with a clearly labelled mock provider in dev), or 7.x notifications (web push), per ROADMAP order.
+1. **Phase 4 AI foundation** (per ROADMAP): provider abstraction in the API with a clearly labelled mock provider for dev/test (D-0xx), `POST /ai/suggest-entry` that fills a category's fields from a term (validated against the shared category schema; Persian meaning + English explanation + examples), rate limits and cost guards, then a "Suggest with AI" button in Quick Add (bilingual) that fills empty fields only and marks AI-filled fields for review. Ask the user before enabling a real paid provider.
+2. Then Phase 7 notifications (daily review reminder, web push) and the Practice module.
 
 ## Latest test status (2026-11-29)
 | Package | Result |
@@ -46,8 +46,8 @@ PWA foundation (1.5, D-022): manifest and icons, service worker with offline pag
 | shared (Vitest) | 16 passed |
 | api unit (Jest) | 8 passed |
 | api integration (Jest + PostgreSQL 16) | 48 passed (12 learning, 20 auth/account, 10 vocabulary, 6 reviews/archive) |
-| web unit (Vitest) | 28 passed |
-| web E2E (Playwright, desktop + mobile) | 30 passed |
+| web unit (Vitest) | 30 passed |
+| web E2E (Playwright, desktop + mobile) | 36 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 
