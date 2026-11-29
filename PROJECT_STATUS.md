@@ -1,9 +1,9 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 3)_
+_Last updated: 2026-11-29 (session 4)_
 
 ## Current state
-Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The Phase 2 auth and settings backend is complete. There is no web frontend yet, and vocabulary/review endpoints are not exposed yet.
+Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The Phase 2 auth and settings backend and the Phase 3 vocabulary notebook API are complete. There is no web frontend yet, and review/archive endpoints are not exposed yet.
 
 ## Completed
 - Monorepo (pnpm workspaces), strict TypeScript base config.
@@ -13,11 +13,12 @@ Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and 
 - `LearningService` (apps/api/src/learning): transactional review submission, idempotency, concurrency guard, mastery confirmation, daily queue, entry history.
 - DB integration test harness + CI job with PostgreSQL.
 - Phase 2 backend: register/login/logout, rotating refresh tokens with theft detection, email verification, password reset, change password, sessions, profile, settings, account deletion, rate limiting (D-012 to D-015).
+- Phase 3 API: entry CRUD (first learning cycle created atomically), race-safe duplicate prevention, tags, search, filters, sorting, cursor pagination, soft delete, entry history (D-016, D-017).
 - Prisma schema covering every logical entity in AGENTS.md §21; initial migration; DB triggers making `ReviewAttempt` and `EntryEvent` append-only.
 
 ## In progress
 - Phase 1: web foundation (1.4), PWA (1.5) and structured logging (1.8) not started.
-- Phase 2: web screens pending (needs 1.4).
+- Phases 2 and 3: web screens pending (needs 1.4).
 
 ## Pending
 Phases 2–4 and 7–10 entirely; persistence/API/UI parts of Phases 5 and 6.
@@ -30,20 +31,19 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Phase 2 auth and settings backend with 20 HTTP integration tests (PR #3).
+Phase 3 vocabulary notebook API with 10 HTTP integration tests (PR #4).
 
 ## Exact next recommended task
-1. **Phase 3 vocabulary API**: entry CRUD (`/vocabulary`) with category-validated `data`, tags, search, filters, cursor pagination; entry creation calls `LearningService.startInitialCycle` in the same transaction; soft delete.
-2. **Review/archive endpoints** (5.3, 6.2): `GET /reviews/today`, `POST /reviews/:entryId` (Idempotency-Key header), mastery confirmation, entry history.
-3. Then **1.4** web foundation (Next.js) and the Phase 2 screens.
+1. **Review/archive endpoints** (5.3, 6.2): `GET /reviews/today` (daily queue with entry summaries, due/overdue counts), `POST /reviews/:entryId` with an `Idempotency-Key` header (Remembered/Difficult/Forgotten), review sessions with resumption (`POST /reviews/sessions`, progress, completion summary), mastery confirmation (`POST /vocabulary/:id/confirm-mastery`), archive views.
+2. Then **1.4** web foundation (Next.js), then the auth, notebook and review screens.
 
 ## Latest test status (2026-11-29)
 | Package | Result |
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
-| shared (Vitest) | 8 passed |
+| shared (Vitest) | 14 passed |
 | api unit (Jest) | 8 passed |
-| api integration (Jest + PostgreSQL 16) | 32 passed (12 learning, 20 auth/account) |
+| api integration (Jest + PostgreSQL 16) | 42 passed (12 learning, 20 auth/account, 10 vocabulary) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

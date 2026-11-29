@@ -35,8 +35,16 @@ Statuses: Not Started · In Progress · Blocked · Completed
 | 2.8 Web UI: sign-up, login, verify, reset, settings screens | Not Started (needs 1.4) |
 | 2.9 OAuth providers | Not Started (architecture ready: sessions are provider-agnostic) |
 
-## Phase 3 — Vocabulary notebook — Not Started
-Seed categories, entry CRUD with category-validated data, tags, search (term + data), filters, sorting, cursor pagination, details page, Quick Add, entry creation starts the initial learning cycle (engine `startInitialCycle`) in the same transaction.
+## Phase 3 — Vocabulary notebook — In Progress (API complete)
+| Task | Status |
+| --- | --- |
+| 3.1 Category seeding + `GET /categories` with field lists | Completed |
+| 3.2 Entry CRUD with category-validated data; creation starts the first learning cycle in the same transaction | Completed |
+| 3.3 Duplicate prevention (per user + category, race-safe) | Completed |
+| 3.4 Tags (`GET /tags` with counts) | Completed |
+| 3.5 Search (term, data, tags), filters (category, status, tag, collection), sorting, cursor pagination | Completed |
+| 3.6 Entry details + full history (`GET /vocabulary/:id/history`) | Completed |
+| 3.7 Web: notebook list, details page, Quick Add | Not Started (needs 1.4) |
 
 ## Phase 4 — AI assistant — Not Started
 Provider abstraction (mock + OpenAI adapter), prompt templates with versions (AIPromptVersion), structured JSON output, field-level validation (`validateAiSuggestions`), hybrid mode with no-overwrite merge (`mergeSuggestions`), regenerate all/selected, usage + cost tracking, timeouts, retry limits, per-user rate limit.

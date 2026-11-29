@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phase 3 vocabulary notebook API)
+- `GET /categories`, `GET /tags`, `GET/POST /vocabulary`, `GET/PATCH/DELETE /vocabulary/:id`, `GET /vocabulary/:id/history`.
+- Creating an entry starts its first learning cycle in the same transaction.
+- Search across term, data and tags; filters by category, status, tag and collection (active/archive); five sort orders; cursor pagination (max 100 per page).
+- Race-safe duplicate prevention per user and category (409 `DUPLICATE_ENTRY` with the existing id).
+- Soft delete that keeps learning history; `ENTRY_EDITED` events record which fields changed.
+- Shared schemas `listEntriesQuerySchema`, `updateEntrySchema`, `normalizeTerm`, `buildSearchText`.
+- Migration `20261129000400_entry_search_text`.
+- 10 HTTP integration tests and 3 shared tests.
+
 ### Added — 2026-11-29 (Phase 2 authentication and settings, backend)
 - Auth endpoints: register, login, logout, refresh (rotation + reuse detection), verify-email, resend-verification, forgot-password, reset-password.
 - Account endpoints: `GET/PATCH /me`, `GET/PATCH /me/settings`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `POST /me/password`, `DELETE /me`.

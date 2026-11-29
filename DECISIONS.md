@@ -71,3 +71,15 @@
 ## D-015 — Rate limiting
 - **Date:** 2026-11-29
 - **Decision:** `@nestjs/throttler` with a global per-client limit (300/min) and a stricter `auth` limit (10/min) on register, login, verify, resend, forgot and reset. In-memory per instance for now; switches to Redis storage when the worker/Redis lands (Phase 8). Behind a proxy, `trust proxy` must be configured so limits key on the real client IP.
+
+## D-016 — Notebook search uses a denormalised `searchText` column
+- **Date:** 2026-11-29
+- **Decision:** Each entry keeps `searchText`: the NFKC-normalised, lowercased term, every string in its category data (any depth), and its tags. The application rebuilds it on every create and edit (`buildSearchText` in `@vocab/shared`). Search is a case-insensitive substring match within the user's own rows.
+- **Reason:** Searching inside JSONB per category is awkward in Prisma, and a single column keeps search category-agnostic, so new categories need no search changes. Persian text works as-is.
+- **Scaling path:** a `pg_trgm` GIN index on `searchText` once collections or latency call for it. Not added now, to avoid requiring the extension in every environment.
+
+## D-017 — Entry deletion is soft; duplicates are blocked per category
+- **Date:** 2026-11-29
+- **Decision:** `DELETE /vocabulary/:id` sets `deletedAt`. The entry disappears from the notebook, search, tags and the review queue, but its append-only cycles, attempts and events stay (AGENTS.md §11). Deleting the account still removes everything (D-014).
+- **Duplicates:** the same normalised term (case, spacing and Unicode-form insensitive) cannot exist twice in one category for one user. The API returns 409 `DUPLICATE_ENTRY` with the existing entry's id, so the UI can offer to open it. A transaction-scoped advisory lock on (user, category, term) makes concurrent creates and renames safe. The same term in a different category is allowed. A deleted entry's term can be added again.
+- **Category is immutable** after creation, because the learning history belongs to that category's schema.
