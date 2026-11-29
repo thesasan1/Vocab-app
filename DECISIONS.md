@@ -51,3 +51,23 @@
 - **Context:** Several events from one transition share a timestamp; ordering by UUID made the history order random.
 - **Decision:** `EntryEvent.seq` (BIGSERIAL) records insertion order; timelines sort by `(occurredAt, seq)`.
 - **Consequences:** Deterministic history; one extra indexed column.
+
+## D-012 — Session model: short JWT access token + rotating opaque refresh token
+- **Date:** 2026-11-29
+- **Decision:** 15-minute HS256 access tokens carry `sub` and `sid`; the guard also checks the session row on every request so logout, password reset and deletion take effect immediately. Refresh tokens are 256-bit random values stored only as SHA-256 hashes, rotated on every use with a sliding 30-day expiry. A replaced token presented again after a 15-second grace window revokes the session (theft detection); inside the window it returns `REFRESH_RACE` so two tabs refreshing together don't log the user out.
+- **Transport:** web gets the refresh token only as an `HttpOnly; SameSite=Strict` cookie scoped to `/api/v1/auth`, plus an Origin check; native clients send `X-Client-Type: native` and use body tokens, so the future mobile app reuses the same API.
+- **Alternatives:** long-lived JWTs (can't revoke), server sessions only (awkward for native apps).
+
+## D-013 — Passwords and account recovery
+- **Date:** 2026-11-29
+- **Decision:** Argon2id (19 MiB, t=2, p=1, OWASP baseline) via `@node-rs/argon2`; 10–128 character passphrases with no composition rules. Login spends equal time for unknown emails and returns one generic error. Forgot-password always returns 202 with the same message. Verification (24 h) and reset (1 h) tokens are single-use, hashed, and issuing a new one invalidates the old. A reset ends every session and marks the email verified. Changing the password ends all other sessions.
+- **Known trade-off:** registration returns `EMAIL_TAKEN`, which reveals that an address has an account. Standard for consumer apps; rate limiting bounds enumeration.
+
+## D-014 — Account deletion is immediate and permanent
+- **Date:** 2026-11-29
+- **Decision:** `DELETE /me` requires the password and `confirm: "DELETE"`, then hard-deletes the user; all owned data cascades (verified in tests, including append-only history tables).
+- **Open product question:** whether to add a grace period or export before deletion. Not blocking; revisit before launch.
+
+## D-015 — Rate limiting
+- **Date:** 2026-11-29
+- **Decision:** `@nestjs/throttler` with a global per-client limit (300/min) and a stricter `auth` limit (10/min) on register, login, verify, resend, forgot and reset. In-memory per instance for now; switches to Redis storage when the worker/Redis lands (Phase 8). Behind a proxy, `trust proxy` must be configured so limits key on the real client IP.

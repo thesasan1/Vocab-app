@@ -25,7 +25,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
     } else if (exception instanceof HttpException) {
       status = exception.getStatus();
       const r = exception.getResponse();
-      body = { code: HttpStatus[status] ?? 'ERROR', message: exception.message, details: typeof r === 'object' ? r : undefined };
+      if (typeof r === 'object' && r !== null && typeof (r as { code?: unknown }).code === 'string') {
+        // Our own domain errors: { code, message, details? }
+        const o = r as { code: string; message?: string; details?: unknown };
+        body = { code: o.code, message: o.message ?? exception.message, ...(o.details !== undefined ? { details: o.details } : {}) };
+      } else {
+        body = { code: HttpStatus[status] ?? 'ERROR', message: exception.message };
+      }
     } else {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
     }

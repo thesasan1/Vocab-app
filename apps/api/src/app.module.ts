@@ -1,9 +1,40 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from './config/config.module';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AUTH_RATE_LIMITED } from './auth/auth.controller';
+import { AuthModule } from './auth/auth.module';
+import { ConfigModule, ENV } from './config/config.module';
+import type { Env } from './config/env';
+import { EmailModule } from './email/email.module';
 import { HealthModule } from './health/health.module';
+import { LearningModule } from './learning/learning.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, HealthModule],
+  imports: [
+    ConfigModule,
+    PrismaModule,
+    EmailModule,
+    // In-memory counters per instance; move to Redis storage with the worker in Phase 8.
+    ThrottlerModule.forRootAsync({
+      inject: [ENV],
+      useFactory: (env: Env) => ({
+        throttlers: [
+          { name: 'default', ttl: 60_000, limit: env.RATE_LIMIT_PER_MINUTE },
+          {
+            name: 'auth',
+            ttl: 60_000,
+            limit: env.AUTH_RATE_LIMIT_PER_MINUTE,
+            skipIf: (ctx) => !Reflect.getMetadata(AUTH_RATE_LIMITED, ctx.getHandler()),
+          },
+        ],
+      }),
+    }),
+    HealthModule,
+    AuthModule,
+    LearningModule,
+  ],
+  // Throttling runs before authentication so failed logins are counted.
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

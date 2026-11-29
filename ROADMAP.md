@@ -22,8 +22,18 @@ Statuses: Not Started · In Progress · Blocked · Completed
 | 1.7 DB integration test harness (real Postgres per test run) | Completed | 1.3 | Integration tests run locally and in CI |
 | 1.8 Structured logging + request IDs | Not Started | 1.2 | |
 
-## Phase 2 — Authentication and settings — Not Started
-Registration, login, logout, refresh-token rotation (Session table), email verification, password reset (AuthToken), argon2 hashing, auth guard, ownership enforcement helpers, profile, settings (timezone, languages, theme, daily goal), account deletion, rate limiting on auth routes.
+## Phase 2 — Authentication and settings — In Progress (backend complete)
+| Task | Status |
+| --- | --- |
+| 2.1 Register / login / logout, argon2id hashing | Completed |
+| 2.2 Access JWT + rotating refresh tokens with reuse detection, cookie (web) and body (native) transport | Completed |
+| 2.3 Global auth guard, `@Public()`, `@CurrentUser()`, session check per request | Completed |
+| 2.4 Email verification + resend, forgot/reset password, console + SMTP email | Completed |
+| 2.5 Profile, settings (timezone, languages, theme, goal, study time, quiet hours, default category) | Completed |
+| 2.6 Session list/revoke, change password, account deletion | Completed |
+| 2.7 Rate limiting (global + auth) | Completed (in-memory; Redis store in Phase 8) |
+| 2.8 Web UI: sign-up, login, verify, reset, settings screens | Not Started (needs 1.4) |
+| 2.9 OAuth providers | Not Started (architecture ready: sessions are provider-agnostic) |
 
 ## Phase 3 — Vocabulary notebook — Not Started
 Seed categories, entry CRUD with category-validated data, tags, search (term + data), filters, sorting, cursor pagination, details page, Quick Add, entry creation starts the initial learning cycle (engine `startInitialCycle`) in the same transaction.
