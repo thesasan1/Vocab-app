@@ -1,0 +1,34 @@
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { LearningEngineError } from '@vocab/learning-engine';
+import { ZodError } from 'zod';
+import type { Response } from 'express';
+
+/**
+ * Consistent error envelope: { error: { code, message, details? } }.
+ * Unknown errors are logged and never leak internals to the client.
+ */
+@Catch()
+export class AllExceptionsFilter implements ExceptionFilter {
+  private readonly logger = new Logger('Exceptions');
+
+  catch(exception: unknown, host: ArgumentsHost): void {
+    const res = host.switchToHttp().getResponse<Response>();
+    let status = HttpStatus.INTERNAL_SERVER_ERROR;
+    let body: { code: string; message: string; details?: unknown } = { code: 'INTERNAL_ERROR', message: 'Something went wrong' };
+
+    if (exception instanceof ZodError) {
+      status = HttpStatus.BAD_REQUEST;
+      body = { code: 'VALIDATION_ERROR', message: 'Invalid request', details: exception.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) };
+    } else if (exception instanceof LearningEngineError) {
+      status = exception.code === 'REVIEW_NOT_DUE' ? HttpStatus.UNPROCESSABLE_ENTITY : HttpStatus.CONFLICT;
+      body = { code: exception.code, message: exception.message };
+    } else if (exception instanceof HttpException) {
+      status = exception.getStatus();
+      const r = exception.getResponse();
+      body = { code: HttpStatus[status] ?? 'ERROR', message: exception.message, details: typeof r === 'object' ? r : undefined };
+    } else {
+      this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+    }
+    res.status(status).json({ error: body });
+  }
+}

@@ -1,0 +1,511 @@
+// Vocab App database schema.
+// See docs/DATABASE.md for the rationale. Key rules (AGENTS.md §21):
+// - All timestamps are UTC (timestamptz). Calendar due dates are DATE values in the user's timezone.
+// - Archive is modelled as cycles, never as a boolean.
+// - ReviewAttempt and EntryEvent are append-only history.
+// - Every user-owned row carries userId for backend ownership enforcement.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────── Users ───────────────────────────────
+
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique
+  emailVerifiedAt DateTime? @db.Timestamptz(3)
+  passwordHash    String
+  name            String?
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt       DateTime? @db.Timestamptz(3)
+
+  settings                UserSettings?
+  sessions                Session[]
+  authTokens              AuthToken[]
+  entries                 VocabularyEntry[]
+  tags                    Tag[]
+  cycles                  LearningCycle[]
+  attempts                ReviewAttempt[]
+  reviewSessions          ReviewSession[]
+  events                  EntryEvent[]
+  practiceSessions        PracticeSession[]
+  aiRequests              AIRequest[]
+  notificationPreferences NotificationPreference[]
+  pushSubscriptions       PushSubscription[]
+  notifications           Notification[]
+  idempotencyKeys         IdempotencyKey[]
+}
+
+model UserSettings {
+  userId              String   @id @db.Uuid
+  timezone            String   @default("UTC")
+  interfaceLanguage   String   @default("en")
+  explanationLanguage String   @default("fa")
+  dailyGoal           Int      @default(20)
+  defaultCategory     String?
+  theme               Theme    @default(SYSTEM)
+  dailyStudyTime      String? // "HH:mm" local time
+  quietHoursStart     String? // "HH:mm"
+  quietHoursEnd       String? // "HH:mm"
+  notificationsEnabled Boolean @default(true)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum Theme {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipHash           String?
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt        DateTime  @db.Timestamptz(3)
+  revokedAt        DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AuthToken {
+  id        String        @id @default(uuid()) @db.Uuid
+  userId    String        @db.Uuid
+  purpose   AuthTokenPurpose
+  tokenHash String        @unique
+  expiresAt DateTime      @db.Timestamptz(3)
+  usedAt    DateTime?     @db.Timestamptz(3)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+}
+
+enum AuthTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+// ───────────────────────────── Vocabulary ─────────────────────────────
+
+model VocabularyCategory {
+  id            String  @id @default(uuid()) @db.Uuid
+  slug          String  @unique // expressions | phrasal_verbs | common_mistakes
+  name          String
+  schemaVersion Int     @default(1)
+  sortOrder     Int     @default(0)
+
+  entries VocabularyEntry[]
+}
+
+enum EntryStatus {
+  NEW
+  LEARNING
+  DIFFICULT
+  MASTERED
+  ARCHIVED
+  REACTIVATED
+}
+
+model VocabularyEntry {
+  id                String      @id @default(uuid()) @db.Uuid
+  userId            String      @db.Uuid
+  categoryId        String      @db.Uuid
+  term              String
+  termNormalized    String // lowercased/trimmed for search and duplicate detection
+  data              Json // validated against the category's Zod schema (@vocab/shared)
+  dataSchemaVersion Int         @default(1)
+  status            EntryStatus @default(NEW)
+  masteryEligibleAt DateTime?   @db.Timestamptz(3)
+  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime    @updatedAt @db.Timestamptz(3)
+  deletedAt         DateTime?   @db.Timestamptz(3)
+  version           Int         @default(0) // optimistic concurrency for learning transitions
+
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category VocabularyCategory @relation(fields: [categoryId], references: [id])
+  tags     EntryTag[]
+  cycles   LearningCycle[]
+  attempts ReviewAttempt[]
+  events   EntryEvent[]
+  schedule ReviewSchedule?
+
+  @@index([userId, categoryId, status])
+  @@index([userId, termNormalized])
+  @@index([userId, createdAt])
+}
+
+model Tag {
+  id     String     @id @default(uuid()) @db.Uuid
+  userId String     @db.Uuid
+  name   String
+
+  user    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries EntryTag[]
+
+  @@unique([userId, name])
+}
+
+model EntryTag {
+  entryId String @db.Uuid
+  tagId   String @db.Uuid
+
+  entry VocabularyEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  tag   Tag             @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([entryId, tagId])
+  @@index([tagId])
+}
+
+// ─────────────────────────── Learning engine ───────────────────────────
+
+enum CycleKind {
+  ACTIVE
+  ARCHIVE
+}
+
+enum CycleStatus {
+  IN_PROGRESS
+  COMPLETED
+  CLOSED_FORGOTTEN
+}
+
+enum CycleStartReason {
+  INITIAL
+  FORGOTTEN_ACTIVE
+  FORGOTTEN_ARCHIVE
+  MASTERY_CONFIRMED
+}
+
+/// One active learning period or one archive retention period. Never deleted or overwritten.
+model LearningCycle {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @db.Uuid
+  entryId         String           @db.Uuid
+  kind            CycleKind
+  sequence        Int // 1-based per (entry, kind)
+  isRecovery      Boolean          @default(false)
+  reason          CycleStartReason
+  status          CycleStatus      @default(IN_PROGRESS)
+  startedOn       DateTime         @db.Date // local calendar date in the user's timezone
+  timezone        String // timezone used for this cycle's calendar dates
+  completedStages Int              @default(0)
+  closedOn        DateTime?        @db.Date
+  masteryConfirmedAt DateTime?     @db.Timestamptz(3) // archive cycles: when the user confirmed mastery
+  masteryEvidence Json? // archive cycles: the evidence recorded at confirmation
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entry    VocabularyEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  attempts ReviewAttempt[]
+  schedule ReviewSchedule?
+
+  @@unique([entryId, kind, sequence])
+  @@index([userId, kind, status])
+}
+
+enum ReviewKind {
+  STAGE
+  REINFORCEMENT
+}
+
+/// The single pending review of an entry (at most one per entry, enforced by the unique constraint).
+/// Replaced on every transition; the history of what was scheduled lives in ReviewAttempt.targetOn/dueOn.
+model ReviewSchedule {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @db.Uuid
+  entryId   String     @unique @db.Uuid
+  cycleId   String     @unique @db.Uuid
+  stage     Int
+  kind      ReviewKind
+  targetOn  DateTime   @db.Date
+  dueOn     DateTime   @db.Date
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+
+  entry VocabularyEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  cycle LearningCycle   @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dueOn])
+}
+
+enum ReviewOutcome {
+  REMEMBERED
+  DIFFICULT
+  FORGOTTEN
+}
+
+/// Append-only. One row per review answer, active or archive.
+model ReviewAttempt {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @db.Uuid
+  entryId        String        @db.Uuid
+  cycleId        String        @db.Uuid
+  sessionId      String?       @db.Uuid
+  stage          Int
+  kind           ReviewKind
+  outcome        ReviewOutcome
+  targetOn       DateTime      @db.Date
+  dueOn          DateTime      @db.Date
+  reviewedOn     DateTime      @db.Date
+  reviewedAt     DateTime      @db.Timestamptz(3)
+  daysOverdue    Int           @default(0)
+  idempotencyKey String
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entry   VocabularyEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  cycle   LearningCycle   @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  session ReviewSession?  @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, idempotencyKey])
+  @@unique([cycleId, stage, kind, dueOn]) // a scheduled review can be answered once
+  @@index([userId, reviewedAt])
+  @@index([entryId, reviewedAt])
+}
+
+model ReviewSession {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  forDate     DateTime  @db.Date
+  entryIds    String[]  @db.Uuid // ordered queue snapshot for resumption
+  position    Int       @default(0)
+  startedAt   DateTime  @default(now()) @db.Timestamptz(3)
+  pausedAt    DateTime? @db.Timestamptz(3)
+  completedAt DateTime? @db.Timestamptz(3)
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempts ReviewAttempt[]
+
+  @@index([userId, forDate])
+}
+
+enum EntryEventType {
+  ENTRY_CREATED
+  ENTRY_EDITED
+  CYCLE_STARTED
+  REVIEW_RECORDED
+  STAGE_ADVANCED
+  REINFORCEMENT_SCHEDULED
+  CYCLE_COMPLETED
+  MASTERY_ELIGIBLE
+  MASTERY_CONFIRMED
+  ARCHIVED
+  ARCHIVE_RETENTION_COMPLETED
+  CYCLE_CLOSED_FORGOTTEN
+  ARCHIVE_REACTIVATED
+  RECOVERY_CYCLE_STARTED
+  STATUS_CHANGED
+  MANUAL_STATUS_CHANGE
+  CORRECTION
+}
+
+/// Append-only timeline of everything that happened to an entry (AGENTS.md §11).
+model EntryEvent {
+  id         String         @id @default(uuid()) @db.Uuid
+  userId     String         @db.Uuid
+  entryId    String         @db.Uuid
+  cycleId    String?        @db.Uuid
+  attemptId  String?        @db.Uuid
+  type       EntryEventType
+  data       Json           @default("{}")
+  occurredAt DateTime       @default(now()) @db.Timestamptz(3)
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entry VocabularyEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@index([entryId, occurredAt])
+  @@index([userId, type, occurredAt])
+}
+
+model IdempotencyKey {
+  userId       String   @db.Uuid
+  key          String
+  requestHash  String
+  responseJson Json?
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+}
+
+// ─────────────────────────────── Practice ───────────────────────────────
+
+enum PracticeType {
+  SENTENCE
+  QUIZ
+}
+
+model PracticeSession {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @db.Uuid
+  type        PracticeType
+  config      Json         @default("{}")
+  entryIds    String[]     @db.Uuid
+  score       Float?
+  startedAt   DateTime     @default(now()) @db.Timestamptz(3)
+  completedAt DateTime?    @db.Timestamptz(3)
+
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers PracticeAnswer[]
+
+  @@index([userId, startedAt])
+}
+
+model PracticeAnswer {
+  id         String   @id @default(uuid()) @db.Uuid
+  sessionId  String   @db.Uuid
+  entryId    String?  @db.Uuid
+  prompt     Json
+  answer     String
+  isCorrect  Boolean?
+  feedback   Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  session PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+// ─────────────────────────────────── AI ───────────────────────────────────
+
+model AIPromptVersion {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String // e.g. vocabulary.generate.phrasal_verbs
+  version   Int
+  template  String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  requests AIRequest[]
+
+  @@unique([key, version])
+}
+
+enum AIRequestStatus {
+  SUCCEEDED
+  PARTIAL
+  FAILED
+}
+
+model AIRequest {
+  id               String          @id @default(uuid()) @db.Uuid
+  userId           String          @db.Uuid
+  promptVersionId  String?         @db.Uuid
+  provider         String
+  model            String
+  purpose          String
+  input            Json
+  output           Json?
+  status           AIRequestStatus
+  error            String?
+  inputTokens      Int?
+  outputTokens     Int?
+  costMicroUsd     Int?
+  latencyMs        Int?
+  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
+
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  promptVersion AIPromptVersion? @relation(fields: [promptVersionId], references: [id])
+
+  @@index([userId, createdAt])
+}
+
+// ───────────────────────────── Notifications ─────────────────────────────
+
+enum NotificationType {
+  DAILY_REVIEW
+  OVERDUE_REVIEW
+  ARCHIVE_REVIEW
+  RECOVERY_REVIEW
+  DAILY_STUDY
+  STREAK
+  MILESTONE
+  SYSTEM
+}
+
+enum NotificationChannel {
+  IN_APP
+  PUSH
+  EMAIL
+}
+
+model NotificationPreference {
+  userId  String              @db.Uuid
+  type    NotificationType
+  channel NotificationChannel
+  enabled Boolean             @default(true)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, type, channel])
+}
+
+model PushSubscription {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  lastUsedAt DateTime? @db.Timestamptz(3)
+  revokedAt  DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Notification {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String           @db.Uuid
+  type       NotificationType
+  title      String
+  body       String
+  link       String? // validated in-app path, e.g. /review
+  dedupeKey  String // e.g. DAILY_REVIEW:2026-11-29
+  readAt     DateTime?        @db.Timestamptz(3)
+  dismissedAt DateTime?       @db.Timestamptz(3)
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries NotificationLog[]
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt])
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+model NotificationLog {
+  id             String              @id @default(uuid()) @db.Uuid
+  notificationId String              @db.Uuid
+  channel        NotificationChannel
+  status         DeliveryStatus
+  attempt        Int                 @default(1)
+  error          String?
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@index([notificationId])
+}
