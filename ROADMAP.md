@@ -1,0 +1,55 @@
+# Roadmap
+
+Statuses: Not Started · In Progress · Blocked · Completed
+
+## Phase 0 — Repository assessment and architecture — **Completed**
+| Task | Status | Notes |
+| --- | --- | --- |
+| Inspect repository (only AGENTS.md + empty README at start) | Completed | 2026-11-29 |
+| Architecture, folder structure, database plan | Completed | docs/ARCHITECTURE.md, docs/DATABASE.md |
+| Risks and milestones | Completed | PROJECT_STATUS.md |
+| Decisions recorded | Completed | DECISIONS.md |
+
+## Phase 1 — Project foundation — **In Progress**
+| Task | Status | Depends on | Done when |
+| --- | --- | --- | --- |
+| 1.1 Monorepo, TS config, workspace scripts | Completed | — | `pnpm test` / `pnpm typecheck` run all packages |
+| 1.2 API foundation (Nest, config validation, Prisma service, health, error envelope, Helmet, Swagger) | Completed | 1.1 | API tests pass |
+| 1.3 Prisma schema + initial migration + append-only triggers | Completed | — | Migrations apply on PostgreSQL 16 |
+| 1.4 Web foundation (Next.js, Tailwind, shadcn/ui, design tokens, light/dark, RTL/LTR, app shell + navigation) | Not Started | 1.1 | Builds; responsive shell with all 8 sections |
+| 1.5 PWA foundation (manifest, service worker, offline fallback) | Not Started | 1.4 | Installable, offline page served |
+| 1.6 CI workflow (GitHub Actions: install, typecheck, test, Postgres service) | Not Started | 1.2 | Green on PRs |
+| 1.7 DB integration test harness (real Postgres per test run) | Not Started | 1.3 | Integration tests run locally and in CI |
+| 1.8 Structured logging + request IDs | Not Started | 1.2 | |
+
+## Phase 2 — Authentication and settings — Not Started
+Registration, login, logout, refresh-token rotation (Session table), email verification, password reset (AuthToken), argon2 hashing, auth guard, ownership enforcement helpers, profile, settings (timezone, languages, theme, daily goal), account deletion, rate limiting on auth routes.
+
+## Phase 3 — Vocabulary notebook — Not Started
+Seed categories, entry CRUD with category-validated data, tags, search (term + data), filters, sorting, cursor pagination, details page, Quick Add, entry creation starts the initial learning cycle (engine `startInitialCycle`) in the same transaction.
+
+## Phase 4 — AI assistant — Not Started
+Provider abstraction (mock + OpenAI adapter), prompt templates with versions (AIPromptVersion), structured JSON output, field-level validation (`validateAiSuggestions`), hybrid mode with no-overwrite merge (`mergeSuggestions`), regenerate all/selected, usage + cost tracking, timeouts, retry limits, per-user rate limit.
+
+## Phase 5 — Active learning engine (persistence + UI) — In Progress
+| Task | Status |
+| --- | --- |
+| 5.1 Pure engine: cycles, stages, outcomes, recovery, queue | Completed (packages/learning-engine) |
+| 5.2 LearningService: apply transitions transactionally (cycle, schedule, attempt, events, status, version check, idempotency) | Not Started |
+| 5.3 Review API: today/overdue queue, sessions (pause/resume), attempt submission | Not Started |
+| 5.4 Review UI: prompt → reveal → outcome, progress, completion summary | Not Started |
+| 5.5 Entry history timeline API + UI | Not Started |
+
+## Phase 6 — Archive and retention — In Progress
+| Task | Status |
+| --- | --- |
+| 6.1 Engine: mastery evidence, archive cycles, archive outcomes, reactivation, multiple cycles | Completed |
+| 6.2 Mastery confirmation API + UI | Not Started |
+| 6.3 Archive list, archive due, archive history | Not Started |
+
+## Phase 7 — Notification system — Not Started
+Preferences, in-app center, BullMQ scheduler (timezone-aware, quiet hours, dedupe keys), daily/overdue/archive/recovery/streak/milestone notifications, Web Push (VAPID, subscription lifecycle), email provider abstraction, delivery logs, deep links.
+
+## Phase 8 — Dashboard and analytics — Not Started
+## Phase 9 — Practice module — Not Started
+## Phase 10 — Production readiness — Not Started
