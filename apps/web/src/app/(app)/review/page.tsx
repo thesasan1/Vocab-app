@@ -1,15 +1,421 @@
-import { Repeat2 } from 'lucide-react';
-import type { Metadata } from 'next';
+'use client';
+
+import { ArrowRight, CheckCircle2, Eye, Pause, Play, Plus, RotateCcw } from 'lucide-react';
+import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CategoryBadge } from '@/components/entry-badges';
 import { PageHeader } from '@/components/page-header';
-import { UpcomingSection } from '@/components/upcoming-section';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ApiError, errorMessage } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { AnswerKeys, BUCKET_LABEL, OUTCOMES, PROMPT, nextReviewText, percent, type AttemptResult, type Outcome, type ReviewCard, type ReviewSession, type TodayQueue } from '@/lib/review';
+import { cn } from '@/lib/utils';
+import { CATEGORY_FIELDS, localToday } from '@/lib/vocabulary';
 
-export const metadata: Metadata = { title: 'Daily Review' };
+type View =
+  | { name: 'loading' }
+  | { name: 'error'; message: string }
+  | { name: 'intro'; queue: TodayQueue }
+  | { name: 'session'; session: ReviewSession }
+  | { name: 'paused'; session: ReviewSession }
+  | { name: 'done'; session: ReviewSession | null };
 
-export default function Page() {
+export default function ReviewPage() {
+  const { api } = useAuth();
+  const [view, setView] = useState<View>({ name: 'loading' });
+  const [busy, setBusy] = useState(false);
+
+  const loadIntro = useCallback(() => {
+    setView({ name: 'loading' });
+    api.request<TodayQueue>('/reviews/today').then(
+      (queue) => setView(queue.counts.total === 0 ? { name: 'done', session: null } : { name: 'intro', queue }),
+      (e: unknown) => setView({ name: 'error', message: errorMessage(e) }),
+    );
+  }, [api]);
+  useEffect(loadIntro, [loadIntro]);
+
+  const show = useCallback((s: ReviewSession) => {
+    if (s.status === 'completed' || s.remaining.length === 0) setView({ name: 'done', session: s });
+    else if (s.status === 'paused') setView({ name: 'paused', session: s });
+    else setView({ name: 'session', session: s });
+  }, []);
+
+  // Starts today's session or resumes the open one (the server decides).
+  const start = useCallback(async () => {
+    setBusy(true);
+    try {
+      const s = await api.request<ReviewSession>('/reviews/sessions', { method: 'POST', body: {} });
+      show(s);
+    } catch (e) {
+      setView({ name: 'error', message: errorMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  }, [api, show]);
+
+  const pause = useCallback(
+    async (s: ReviewSession) => {
+      setBusy(true);
+      try {
+        show(await api.request<ReviewSession>(`/reviews/sessions/${s.id}/pause`, { method: 'POST', body: {} }));
+      } catch (e) {
+        setView({ name: 'error', message: errorMessage(e) });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [api, show],
+  );
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      {view.name === 'loading' && (
+        <div className="space-y-4" aria-busy aria-label="Loading reviews">
+          <Skeleton className="h-9 w-48" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      )}
+      {view.name === 'error' && (
+        <>
+          <PageHeader title="Daily Review" />
+          <div className="space-y-3">
+            <Alert tone="error">{view.message}</Alert>
+            <Button variant="secondary" onClick={loadIntro}>
+              <RotateCcw aria-hidden /> Try again
+            </Button>
+          </div>
+        </>
+      )}
+      {view.name === 'intro' && <Intro queue={view.queue} onStart={start} busy={busy} />}
+      {view.name === 'paused' && <Paused session={view.session} onResume={start} busy={busy} />}
+      {view.name === 'session' && <Session key={view.session.id} initial={view.session} onUpdate={show} onPause={pause} pausing={busy} />}
+      {view.name === 'done' && <Done session={view.session} />}
+    </div>
+  );
+}
+
+/* ───────────────────────── Intro: today's queue (§12.4) ───────────────────────── */
+
+function Intro({ queue, onStart, busy }: { queue: TodayQueue; onStart: () => void; busy: boolean }) {
+  const c = queue.counts;
+  const minutes = Math.max(1, Math.round((c.total * 25) / 60));
   return (
     <>
-      <PageHeader title="Daily Review" description="Recall, reveal, rate. A few minutes a day." />
-      <UpcomingSection Icon={Repeat2} title="Daily Review" points={['Today’s queue, overdue items first', 'Prompt, reveal, then Remembered, Difficult or Forgotten', 'Pause and resume anytime, with a summary at the end']} />
+      <PageHeader title="Daily Review" description="Recall, reveal, rate. Your schedule adapts to every answer." />
+      <Card className="p-6 sm:p-8">
+        <p className="text-5xl font-semibold tabular-nums tracking-tight">{c.total}</p>
+        <p className="mt-1 text-muted-foreground">
+          {c.total === 1 ? 'item' : 'items'} due · about {minutes} {minutes === 1 ? 'minute' : 'minutes'}
+        </p>
+        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat label="Active" value={c.active} />
+          <Stat label="Archive" value={c.archive} />
+          <Stat label="Overdue" value={c.overdue} tone={c.overdue > 0 ? 'warning' : undefined} />
+          <Stat label="Recovery" value={c.recovery} />
+        </dl>
+        <Button size="lg" className="mt-8 w-full sm:w-auto" onClick={onStart} loading={busy} autoFocus>
+          Start review <ArrowRight aria-hidden />
+        </Button>
+        {c.overdue > 0 && <p className="mt-3 text-sm text-muted-foreground">Overdue items come first, so nothing slips further behind.</p>}
+      </Card>
     </>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: number; tone?: 'warning' }) {
+  return (
+    <div className="rounded-xl bg-surface-2 px-4 py-3">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd className={cn('mt-0.5 text-xl font-semibold tabular-nums', tone === 'warning' && 'text-warning')}>{value}</dd>
+    </div>
+  );
+}
+
+/* ───────────────────────── Session ───────────────────────── */
+
+function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSession; onUpdate: (s: ReviewSession) => void; onPause: (s: ReviewSession) => void; pausing: boolean }) {
+  const { api } = useAuth();
+  const [session, setSession] = useState(initial);
+  const [revealed, setRevealed] = useState(false);
+  const [submitting, setSubmitting] = useState<Outcome | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const keys = useRef(new AnswerKeys());
+  const today = useMemo(localToday, []);
+  const card = session.remaining[0];
+  const revealRef = useRef<HTMLButtonElement>(null);
+  const promptRef = useRef<HTMLHeadingElement>(null);
+
+  // Move focus to each new card so keyboard and screen-reader users follow along.
+  useEffect(() => {
+    setRevealed(false);
+    promptRef.current?.focus();
+  }, [card?.entryId]);
+
+  const refresh = useCallback(async () => {
+    const s = await api.request<ReviewSession>(`/reviews/sessions/${session.id}`);
+    setSession(s);
+    if (s.status === 'completed' || s.remaining.length === 0) onUpdate(s);
+  }, [api, session.id, onUpdate]);
+
+  const answer = useCallback(
+    async (outcome: Outcome) => {
+      if (!card || submitting) return;
+      setSubmitting(outcome);
+      setError(null);
+      try {
+        const result = await api.request<AttemptResult>(`/reviews/${card.entryId}/attempt`, {
+          method: 'POST',
+          body: { outcome, sessionId: session.id },
+          headers: { 'Idempotency-Key': keys.current.for(session.id, card.entryId) },
+        });
+        keys.current.done(session.id, card.entryId);
+        setFeedback(nextReviewText(result, today));
+        await refresh();
+      } catch (e) {
+        if (e instanceof ApiError && ['NO_PENDING_REVIEW', 'REVIEW_NOT_DUE', 'ENTRY_NOT_FOUND'].includes(e.code)) {
+          // Already answered elsewhere, or no longer due: move on without losing anything.
+          keys.current.done(session.id, card.entryId);
+          await refresh().catch(() => undefined);
+        } else if (e instanceof ApiError && e.code === 'SESSION_COMPLETED') {
+          await refresh().catch(() => undefined);
+        } else {
+          setError(`${errorMessage(e)} Your answer wasn’t lost: choose it again to retry.`);
+        }
+      } finally {
+        setSubmitting(null);
+      }
+    },
+    [api, card, session.id, submitting, refresh, today],
+  );
+
+  // Keyboard: Space/Enter reveals; 1/2/3 rate once revealed.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement;
+      if (t.closest('input, textarea, select, [contenteditable]')) return;
+      if (!revealed && (e.key === ' ' || e.key === 'Enter') && !t.closest('button, a')) {
+        e.preventDefault();
+        setRevealed(true);
+      } else if (revealed) {
+        const o = OUTCOMES.find((x) => x.key === e.key);
+        if (o) {
+          e.preventDefault();
+          void answer(o.value);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [revealed, answer]);
+
+  if (!card) return null;
+  const pct = percent(session.progress.answered, session.progress.total);
+
+  return (
+    <div>
+      <div className="mb-5 flex items-center gap-3">
+        <div className="flex-1">
+          <div className="mb-1.5 flex justify-between text-xs font-medium text-muted-foreground">
+            <span>
+              {session.progress.answered} of {session.progress.total} done
+            </span>
+            <span>{pct}%</span>
+          </div>
+          <div role="progressbar" aria-label="Session progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 overflow-hidden rounded-full bg-surface-2">
+            <div className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+        <Button variant="ghost" size="sm" onClick={() => onPause(session)} loading={pausing}>
+          <Pause aria-hidden /> Pause
+        </Button>
+      </div>
+
+      <div aria-live="polite" className="sr-only">
+        {feedback}
+      </div>
+      {error && (
+        <Alert tone="error" className="mb-4">
+          {error}
+        </Alert>
+      )}
+
+      <Card key={card.entryId} className="animate-enter overflow-hidden">
+        <div className="p-6 sm:p-8">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <CategoryBadge category={card.category} />
+            <Badge tone={card.bucket === 'recovery' || card.bucket.endsWith('overdue') ? 'warning' : card.cycleKind === 'archive' ? 'success' : 'accent'}>{BUCKET_LABEL[card.bucket]}</Badge>
+            {card.daysOverdue > 0 && <span className="text-xs text-muted-foreground">{card.daysOverdue} {card.daysOverdue === 1 ? 'day' : 'days'} late</span>}
+          </div>
+          <h1 ref={promptRef} tabIndex={-1} dir="auto" className="mt-6 break-words text-3xl font-semibold tracking-tight outline-none sm:text-4xl">
+            {card.term}
+          </h1>
+          <p className="mt-3 text-muted-foreground">{PROMPT[card.category]}</p>
+        </div>
+
+        {revealed ? (
+          <div className="animate-enter border-t bg-surface-2/40 p-6 sm:p-8">
+            <Answer card={card} />
+          </div>
+        ) : (
+          <div className="border-t p-4 sm:p-6">
+            <Button ref={revealRef} size="lg" variant="secondary" className="w-full" onClick={() => setRevealed(true)}>
+              <Eye aria-hidden /> Show answer
+              <kbd className="ms-2 hidden rounded border bg-surface-2 px-1.5 text-xs text-muted-foreground sm:inline">Space</kbd>
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      {revealed && (
+        <div className="mt-4 animate-enter">
+          <p className="mb-2 text-center text-sm text-muted-foreground">How did it go?</p>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Rate your recall">
+            {OUTCOMES.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                onClick={() => answer(o.value)}
+                disabled={submitting !== null}
+                aria-keyshortcuts={o.key}
+                className={cn(
+                  'flex flex-col items-center gap-0.5 rounded-2xl border px-2 py-3.5 text-sm font-semibold transition-[transform,background-color] active:scale-[0.97] disabled:opacity-60',
+                  o.value === 'forgotten' && 'border-danger/30 bg-danger-soft text-danger hover:brightness-105',
+                  o.value === 'difficult' && 'border-warning/30 bg-warning-soft text-warning hover:brightness-105',
+                  o.value === 'remembered' && 'border-success/30 bg-success-soft text-success hover:brightness-105',
+                  submitting === o.value && 'animate-pulse',
+                )}
+              >
+                {o.label}
+                <span className="text-[11px] font-normal text-foreground/60">
+                  <span className="hidden sm:inline">{o.key} · </span>
+                  {o.hint}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {feedback && !error && <p className="mt-4 text-center text-xs text-muted-foreground">{feedback}</p>}
+    </div>
+  );
+}
+
+function Answer({ card }: { card: ReviewCard }) {
+  const fields = CATEGORY_FIELDS[card.category].filter((f) => {
+    const v = card.answer[f.name];
+    return Array.isArray(v) ? v.length > 0 : typeof v === 'string' && v.trim() !== '';
+  });
+  if (fields.length === 0)
+    return (
+      <p className="text-sm text-muted-foreground">
+        No details saved for this entry.{' '}
+        <Link href={`/notebook/${card.entryId}/edit`} className="font-medium text-accent hover:underline">
+          Add a meaning
+        </Link>{' '}
+        to make it easier next time.
+      </p>
+    );
+  return (
+    <dl className="space-y-4">
+      {fields.slice(0, 6).map((f) => {
+        const v = card.answer[f.name];
+        return (
+          <div key={f.name}>
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{f.label}</dt>
+            <dd className="mt-1 text-[15px] leading-relaxed">
+              {Array.isArray(v) ? (
+                <ul className="space-y-0.5">
+                  {v.map((x, i) => (
+                    <li key={i} dir="auto">
+                      {String(x)}
+                    </li>
+                  ))}
+                </ul>
+              ) : f.options ? (
+                (f.options.find((o) => o.value === v)?.label ?? String(v))
+              ) : (
+                <p dir={f.fa ? 'rtl' : 'auto'} lang={f.fa ? 'fa' : undefined} className={cn('whitespace-pre-line', f.fa && 'text-lg')}>
+                  {String(v)}
+                </p>
+              )}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+/* ───────────────────────── Paused & done ───────────────────────── */
+
+function Paused({ session, onResume, busy }: { session: ReviewSession; onResume: () => void; busy: boolean }) {
+  return (
+    <>
+      <PageHeader title="Review paused" description="Pick up exactly where you left off, any time today." />
+      <Card className="p-6 sm:p-8">
+        <p className="text-lg font-semibold">
+          {session.progress.answered} of {session.progress.total} done
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{session.progress.remaining} left in this session.</p>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Button size="lg" onClick={onResume} loading={busy} autoFocus>
+            <Play aria-hidden /> Resume
+          </Button>
+          <Button asChild size="lg" variant="ghost">
+            <Link href="/dashboard">Back to dashboard</Link>
+          </Button>
+        </div>
+      </Card>
+    </>
+  );
+}
+
+function Done({ session }: { session: ReviewSession | null }) {
+  const s = session?.summary;
+  return (
+    <>
+      <PageHeader title="Daily Review" />
+      <Card className="flex flex-col items-center px-6 py-12 text-center">
+        <span className="grid size-14 place-items-center rounded-2xl bg-success-soft text-success">
+          <CheckCircle2 className="size-7" aria-hidden />
+        </span>
+        <h2 className="mt-4 text-xl font-semibold">{s && s.attempts > 0 ? 'Session complete' : 'All caught up'}</h2>
+        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+          {s && s.attempts > 0 ? 'Nice work. Every answer has already updated your schedule.' : 'Nothing is due right now. New entries are first reviewed the day after you add them.'}
+        </p>
+        {s && s.attempts > 0 && (
+          <dl className="mt-6 grid w-full max-w-sm grid-cols-3 gap-2">
+            <SummaryStat label="Remembered" value={s.remembered} className="text-success" />
+            <SummaryStat label="Difficult" value={s.difficult} className="text-warning" />
+            <SummaryStat label="Forgotten" value={s.forgotten} className="text-danger" />
+          </dl>
+        )}
+        <div className="mt-8 flex flex-wrap justify-center gap-2">
+          <Button asChild>
+            <Link href="/dashboard">Back to dashboard</Link>
+          </Button>
+          <Button asChild variant="secondary">
+            <Link href="/notebook/new">
+              <Plus aria-hidden /> Add words
+            </Link>
+          </Button>
+        </div>
+      </Card>
+    </>
+  );
+}
+
+function SummaryStat({ label, value, className }: { label: string; value: number; className?: string }) {
+  return (
+    <div className="flex flex-col-reverse rounded-xl bg-surface-2 px-3 py-3">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={cn('text-2xl font-semibold tabular-nums', className)}>{value}</dd>
+    </div>
   );
 }

@@ -13,3 +13,37 @@ export async function signUp(page: Page, name = 'Sara Ahmadi') {
   await expect(page).toHaveURL(/\/dashboard$/);
   return email;
 }
+
+/**
+ * Test-only time travel: moves every pending review of this user's entries so
+ * it falls due `daysOverdue` days before today (UTC, matching the browser's
+ * timezone in playwright.config). Production code has no such path; the API's
+ * own integration tests cover real scheduling.
+ */
+export async function makeDue(email: string, daysOverdue = 0) {
+  const { Client } = await import('pg');
+  const client = new Client({ connectionString: process.env.E2E_DATABASE_URL ?? 'postgresql://vocab:vocab@localhost:5432/vocab' });
+  await client.connect();
+  try {
+    const res = await client.query(
+      `UPDATE "ReviewSchedule" s
+          SET "dueOn" = (now() AT TIME ZONE 'utc')::date - $2::int,
+              "targetOn" = (now() AT TIME ZONE 'utc')::date - $2::int
+         FROM "User" u
+        WHERE u.id = s."userId" AND u.email = $1`,
+      [email, daysOverdue],
+    );
+    return res.rowCount ?? 0;
+  } finally {
+    await client.end();
+  }
+}
+
+export async function addEntry(page: Page, term: string, fields: Record<string, string> = {}, category?: string) {
+  await page.goto('/notebook/new');
+  if (category) await page.getByText(category, { exact: true }).click();
+  await page.locator('input[name=term]').fill(term);
+  for (const [k, v] of Object.entries(fields)) await page.locator(`[name="data.${k}"]`).fill(v);
+  await page.getByRole('button', { name: 'Save to notebook' }).click();
+  await expect(page).toHaveURL(/created=1/);
+}

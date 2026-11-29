@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phase 5.4 Daily Review screen)
+- `/review`: today's queue at a glance (total, active, archive, overdue, recovery, time estimate), then one card at a time.
+- Answer hidden until revealed; Forgotten / Difficult / Remembered with keyboard shortcuts (Space, 1, 2, 3); focus moves to each new card.
+- Retry-safe answers (one idempotency key per answer), progress bar, pause and resume, completion summary, caught-up state.
+- E2E: full session including keyboard use, pause, resume and summary; `makeDue` test helper (D-020).
+
 ### Added — 2026-11-29 (Phase 3.7 notebook screens)
 - Notebook list: debounced search, category/status/sort filters, tag chips, All/Active/Archive tabs, infinite scroll with a Load more fallback, filters kept in the URL; loading, error, empty and no-match states.
 - Entry page: all filled fields (Persian right-to-left), tags, next review, learning timeline, edit and delete with confirmation; not-found state.
