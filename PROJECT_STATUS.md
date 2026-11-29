@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 12)_
+_Last updated: 2026-11-29 (session 13)_
 
 ## Current state
 Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. The web app foundation (1.4) and auth screens are in place; notebook and review screens are next.
@@ -33,21 +33,22 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Full settings (2.8), bilingual: profile name; learning preferences (daily goal, default category, explanation language, time zone); appearance and language; install; change password; signed-in devices with sign-out; permanent account deletion with password and DELETE (PR #13, stacked on PR #12, which lands the PWA on main).
+AI-assisted Quick Add (Phase 4, D-024): provider abstraction (labelled mock + OpenAI-compatible adapter), versioned prompts, `POST /ai/suggest-entry` (preview only, hybrid, field-level validation, retry, timeout, DB-counted per-user limit, request and cost logging), and a bilingual "Suggest with AI" preview in Quick Add and edit that only fills what you select (PR #15).
 
 ## Exact next recommended task
-1. **Phase 4 AI foundation** (per ROADMAP): provider abstraction in the API with a clearly labelled mock provider for dev/test (D-0xx), `POST /ai/suggest-entry` that fills a category's fields from a term (validated against the shared category schema; Persian meaning + English explanation + examples), rate limits and cost guards, then a "Suggest with AI" button in Quick Add (bilingual) that fills empty fields only and marks AI-filled fields for review. Ask the user before enabling a real paid provider.
-2. Then Phase 7 notifications (daily review reminder, web push) and the Practice module.
+1. **Blocked on the user for real AI:** a provider key (OpenAI or any OpenAI-compatible service) and a monthly budget; until then the mock runs in dev and production refuses to start with the mock.
+2. **Phase 7 notifications:** daily review reminder at the user's chosen time (settings: daily study time, quiet hours, notifications on/off), Web Push with VAPID keys, BullMQ/Redis scheduler, in-app notification list; bilingual.
+3. Then Phase 9 Practice (sentence writing with AI feedback, quizzes from the notebook).
 
 ## Latest test status (2026-11-29)
 | Package | Result |
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 16 passed |
-| api unit (Jest) | 8 passed |
-| api integration (Jest + PostgreSQL 16) | 48 passed (12 learning, 20 auth/account, 10 vocabulary, 6 reviews/archive) |
+| api unit (Jest) | 12 passed |
+| api integration (Jest + PostgreSQL 16) | 56 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 7 AI) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 36 passed |
+| web E2E (Playwright, desktop + mobile) | 40 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

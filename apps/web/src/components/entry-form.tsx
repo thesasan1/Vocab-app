@@ -4,6 +4,7 @@ import { CATEGORY_SLUGS, TERM_MAX, createEntrySchema, type CategorySlug } from '
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
+import { AiAssist } from '@/components/ai-assist';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -133,6 +134,8 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
         error={errors.term}
         placeholder={t.form.placeholders[category]}
       />
+
+      <AiAssist key={`ai-${category}`} formRef={formRef} category={category} onExpand={() => setExpanded(true)} />
 
       <div key={`primary-${category}`} className="space-y-4">
         {primary.map((f) => (

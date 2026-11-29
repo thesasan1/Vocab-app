@@ -104,6 +104,12 @@
   }
 }
 
+/* Fields filled by the AI assistant stay highlighted until the learner edits them. */
+[data-ai='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 18%, transparent);
+}
+
 @keyframes enter {
   from {
     opacity: 0;

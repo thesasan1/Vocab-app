@@ -1,0 +1,116 @@
+import { HttpException, HttpStatus, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { fieldsToGenerate, validateAiSuggestions, type AiGenerateRequest } from '@vocab/shared';
+import { ENV } from '../config/config.module';
+import type { Env } from '../config/env';
+import { PrismaService } from '../prisma/prisma.service';
+import { costMicroUsd } from './openai.provider';
+import { vocabularyPrompt, vocabularyUserMessage } from './prompts';
+import { AI_PROVIDER, AiPermanentError, AiTransientError, type AiCompletion, type AiProvider } from './provider';
+
+/** Never generated: pronunciation must not be fabricated (§7.4); notes are the learner's own. */
+const NEVER_GENERATED = new Set(['pronunciation', 'notes']);
+const MAX_ATTEMPTS = 2;
+
+export interface SuggestionResult {
+  requestId: string;
+  provider: { name: string; mock: boolean };
+  suggestions: Record<string, unknown>;
+  rejected: { field: string; reason: string }[];
+  ambiguity: string | null;
+  fields: string[];
+}
+
+@Injectable()
+export class AiService {
+  private readonly log = new Logger(AiService.name);
+  private readonly promptIds = new Map<string, string>();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(AI_PROVIDER) private readonly provider: AiProvider,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  status() {
+    return { provider: this.provider.name, mock: this.provider.isMock };
+  }
+
+  /**
+   * Suggest values for an entry's empty fields (hybrid) or for an explicit set
+   * of fields (regenerate selected). Output is validated field by field and
+   * returned as a preview: nothing is saved to the entry here (§7.7).
+   */
+  async suggestEntry(userId: string, req: AiGenerateRequest, now = new Date()): Promise<SuggestionResult> {
+    await this.enforceRateLimit(userId, now);
+    const existing = req.mode === 'hybrid' ? req.existing : {};
+    const fields = fieldsToGenerate(req.category, existing, req.fields).filter((f) => !NEVER_GENERATED.has(f));
+    const provider = { name: this.provider.name, mock: this.provider.isMock };
+    if (fields.length === 0) return { requestId: '', provider, suggestions: {}, rejected: [], ambiguity: null, fields };
+
+    const prompt = vocabularyPrompt(req.category);
+    const promptVersionId = await this.promptVersionId(prompt.key, prompt.version, prompt.system);
+    const input = { category: req.category, term: req.term, mode: req.mode, fields, existing };
+    const started = Date.now();
+
+    let completion: AiCompletion | null = null;
+    let error: string | null = null;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS && !completion; attempt++) {
+      try {
+        completion = await this.provider.complete({ system: prompt.system, user: vocabularyUserMessage(req.term, fields, existing), timeoutMs: this.env.AI_TIMEOUT_MS });
+      } catch (e) {
+        error = (e as Error).message;
+        if (!(e instanceof AiTransientError) || attempt === MAX_ATTEMPTS) break;
+      }
+    }
+
+    const base = { userId, promptVersionId, provider: this.provider.name, purpose: 'vocabulary.suggest', input: input as Prisma.InputJsonValue, latencyMs: Date.now() - started };
+    if (!completion) {
+      await this.prisma.aIRequest.create({ data: { ...base, model: this.env.AI_PROVIDER === 'openai' ? this.env.AI_MODEL : 'mock-1', status: 'FAILED', error } });
+      this.log.warn(`AI suggestion failed for ${req.category}: ${error}`);
+      throw new ServiceUnavailableException({ code: 'AI_UNAVAILABLE', message: 'The AI assistant is unavailable right now. You can keep filling the fields yourself.' });
+    }
+
+    let raw: unknown;
+    try {
+      raw = JSON.parse(completion.text);
+    } catch {
+      raw = null;
+    }
+    const validated = validateAiSuggestions(req.category, raw, { allowedFields: fields });
+    const got = Object.keys(validated.suggestions).length;
+    const status = raw === null || got === 0 ? 'FAILED' : validated.rejected.length > 0 ? 'PARTIAL' : 'SUCCEEDED';
+    const row = await this.prisma.aIRequest.create({
+      data: {
+        ...base,
+        model: completion.model,
+        status,
+        output: (raw ?? Prisma.JsonNull) as Prisma.InputJsonValue,
+        error: raw === null ? 'Response was not valid JSON' : validated.rejected.length ? JSON.stringify(validated.rejected).slice(0, 2000) : null,
+        inputTokens: completion.inputTokens ?? null,
+        outputTokens: completion.outputTokens ?? null,
+        costMicroUsd: costMicroUsd(completion.model, completion.inputTokens, completion.outputTokens),
+      },
+    });
+    if (raw === null) throw new HttpException({ code: 'AI_INVALID_RESPONSE', message: 'The AI returned something unusable. Try again.' }, HttpStatus.BAD_GATEWAY);
+    return { requestId: row.id, provider, suggestions: validated.suggestions, rejected: validated.rejected, ambiguity: validated.ambiguity ?? null, fields };
+  }
+
+  private async enforceRateLimit(userId: string, now: Date) {
+    const since = new Date(now.getTime() - 60 * 60 * 1000);
+    const used = await this.prisma.aIRequest.count({ where: { userId, createdAt: { gte: since } } });
+    if (used >= this.env.AI_RATE_LIMIT_PER_HOUR) {
+      throw new HttpException({ code: 'AI_RATE_LIMITED', message: 'You’ve used the AI assistant a lot this hour. Try again later.' }, HttpStatus.TOO_MANY_REQUESTS);
+    }
+  }
+
+  /** The DB row for a prompt version, created on first use (the template text is stored for audit). */
+  private async promptVersionId(key: string, version: number, template: string): Promise<string> {
+    const cacheKey = `${key}@${version}`;
+    const cached = this.promptIds.get(cacheKey);
+    if (cached) return cached;
+    const row = await this.prisma.aIPromptVersion.upsert({ where: { key_version: { key, version } }, create: { key, version, template }, update: {} });
+    this.promptIds.set(cacheKey, row.id);
+    return row.id;
+  }
+}
