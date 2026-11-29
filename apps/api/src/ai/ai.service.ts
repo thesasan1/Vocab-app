@@ -40,7 +40,7 @@ export class AiService {
   ) {}
 
   status() {
-    return { provider: this.provider.name, mock: this.provider.isMock };
+    return { provider: this.provider.name, mock: this.provider.isMock, enabled: this.provider.name !== 'none' };
   }
 
   /**

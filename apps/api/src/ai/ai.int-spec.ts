@@ -4,6 +4,7 @@ import request from 'supertest';
 import { createTestApp } from '../../test/app';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from './ai.service';
+import { DisabledAiProvider } from './mock.provider';
 import { AiPermanentError, AiTransientError, type AiProvider } from './provider';
 
 describe('AI suggestions (HTTP, PostgreSQL, mock provider)', () => {
@@ -41,7 +42,7 @@ describe('AI suggestions (HTTP, PostgreSQL, mock provider)', () => {
 
   it('reports the active provider and requires auth', async () => {
     const { call } = await signUp();
-    expect((await call('get', '/ai/status').expect(200)).body).toEqual({ provider: 'mock', mock: true });
+    expect((await call('get', '/ai/status').expect(200)).body).toEqual({ provider: 'mock', mock: true, enabled: true });
     await request(app.getHttpServer()).post('/api/v1/ai/suggest-entry').send({}).expect(401);
   });
 
@@ -118,5 +119,14 @@ describe('AI suggestions (HTTP, PostgreSQL, mock provider)', () => {
     expect(res.body.error.code).toBe('AI_RATE_LIMITED');
     const other = await signUp();
     await other.call('post', '/ai/suggest-entry').send({ category: 'expressions', term: 'x y', mode: 'auto' }).expect(200);
+  });
+
+  it('can be turned off (AI_PROVIDER=none): status says so and calls answer unavailable', async () => {
+    const { call } = await signUp();
+    await withProvider(new DisabledAiProvider(), async () => {
+      expect((await call('get', '/ai/status').expect(200)).body).toEqual({ provider: 'none', mock: false, enabled: false });
+      const res = await call('post', '/ai/suggest-entry').send({ category: 'expressions', term: 'x y', mode: 'auto' }).expect(503);
+      expect(res.body.error.code).toBe('AI_UNAVAILABLE');
+    });
   });
 });

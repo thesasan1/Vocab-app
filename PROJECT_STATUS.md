@@ -36,7 +36,7 @@ None known.
 Production containers (Phase 10, D-030): API and web Dockerfiles, docker-compose.prod.yml, deploy and backup guide (docs/DEPLOYMENT.md), CI job that builds and smoke-tests the stack, AI_PROVIDER=none, and sign-up resilient to email outages (PR #22).
 
 ## Exact next recommended task
-1. **Phase 10, part 2:** structured JSON request logging with request ids (no secrets/PII), Redis-backed rate limiting (multi-instance), a Content-Security-Policy for the web app, the AI assistant hidden in the UI when `AI_PROVIDER=none` (`GET /ai/status`), and a security review checklist in docs/SECURITY.md.
+1. **Phase 10, part 2:** structured JSON request logging with request ids (no secrets/PII), Redis-backed rate limiting (multi-instance), and a Content-Security-Policy for the web app, plus a security review checklist in docs/SECURITY.md.
 2. **Waiting on user:** AI provider key and budget (optional), and VAPID keys for production push (can be generated at deploy time).
 
 ## Latest test status (2026-11-29)
@@ -45,7 +45,7 @@ Production containers (Phase 10, D-030): API and web Dockerfiles, docker-compose
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 16 passed |
 | api unit (Jest) | 23 passed |
-| api integration (Jest + PostgreSQL 16) | 68 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 7 AI, 6 notifications/push, 3 analytics, 3 practice) |
+| api integration (Jest + PostgreSQL 16) | 69 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 6 notifications/push, 3 analytics, 3 practice) |
 | web unit (Vitest) | 30 passed |
 | web E2E (Playwright, desktop + mobile) | 50 passed |
 | api typecheck, package typechecks | clean |
