@@ -71,5 +71,5 @@ Provider abstraction (mock + OpenAI adapter), prompt templates with versions (AI
 Preferences, in-app center, BullMQ scheduler (timezone-aware, quiet hours, dedupe keys), daily/overdue/archive/recovery/streak/milestone notifications, Web Push (VAPID, subscription lifecycle), email provider abstraction, delivery logs, deep links.
 
 ## Phase 8 — Dashboard and analytics — **Completed** (summary + activity API, Analytics page, dashboard streak)
-## Phase 9 — Practice module — In Progress (quizzes done; AI sentence feedback next)
+## Phase 9 — Practice module — **Completed** (quizzes + AI sentence feedback)
 ## Phase 10 — Production readiness — Not Started

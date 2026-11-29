@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { PracticeMode } from '@prisma/client';
+import { AiService } from '../ai/ai.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MIN_ENTRIES, MODES, buildQuiz, correctAnswer, eligible, type Mode, type QuizEntry } from './quiz';
 
@@ -7,7 +8,10 @@ const toDb = (m: Mode) => m.toUpperCase() as PracticeMode;
 
 @Injectable()
 export class PracticeService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ai: AiService,
+  ) {}
 
   private async entries(userId: string): Promise<QuizEntry[]> {
     const rows = await this.prisma.vocabularyEntry.findMany({ where: { userId, deletedAt: null }, select: { id: true, term: true, data: true, category: { select: { slug: true } } } });
@@ -17,11 +21,21 @@ export class PracticeService {
   /** How many entries can be practised in each mode, and the minimum each needs. */
   async modes(userId: string) {
     const all = await this.entries(userId);
-    return MODES.map((mode) => ({ mode, available: eligible(all, mode).length, minimum: MIN_ENTRIES[mode] }));
+    return [...MODES.map((mode) => ({ mode: mode as string, available: eligible(all, mode).length, minimum: MIN_ENTRIES[mode] })), { mode: 'sentence', available: all.length, minimum: 1 }];
   }
 
   async quiz(userId: string, mode: Mode, count: number) {
     return { mode, questions: buildQuiz(await this.entries(userId), mode, count) };
+  }
+
+  /** AI feedback on the learner's own sentence; recorded as a SENTENCE practice attempt. Never touches the schedule. */
+  async sentence(userId: string, entryId: string, sentence: string) {
+    const row = await this.prisma.vocabularyEntry.findFirst({ where: { id: entryId, userId, deletedAt: null }, select: { id: true, term: true, category: { select: { slug: true } } } });
+    if (!row) throw new NotFoundException({ code: 'ENTRY_NOT_FOUND', message: 'Entry not found' });
+    const settings = await this.prisma.userSettings.findUnique({ where: { userId }, select: { explanationLanguage: true } });
+    const feedback = await this.ai.sentenceFeedback(userId, { term: row.term, category: row.category.slug, sentence: sentence.trim(), explanationLanguage: settings?.explanationLanguage ?? 'en' });
+    await this.prisma.practiceAttempt.create({ data: { userId, entryId, mode: 'SENTENCE', correct: feedback.verdict === 'correct', sentence: sentence.trim(), feedback: { verdict: feedback.verdict, corrected: feedback.corrected, explanation: feedback.explanation } } });
+    return feedback;
   }
 
   /** Checks an answer against the entry itself and records it. Never touches the review schedule. */

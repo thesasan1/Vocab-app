@@ -58,3 +58,25 @@ export function vocabularyUserMessage(term: string, fields: string[], existing: 
 ${JSON.stringify({ term, fields, existing }, null, 2)}
 \`\`\``;
 }
+
+/** Sentence-writing feedback (D-029). */
+export function sentencePrompt(): PromptTemplate {
+  return {
+    key: 'practice.sentence',
+    version: 1,
+    system: `You are a kind, precise English teacher for Persian-speaking learners.
+The learner wrote ONE sentence to practise a target term. Judge only whether the term is used correctly and naturally, plus any grammar errors in the sentence.
+Reply with ONE JSON object: {"verdict": "correct" | "almost" | "incorrect", "corrected": string, "explanation": string}
+- "correct": natural and correct. "corrected" repeats the sentence unchanged.
+- "almost": the meaning is right but there are small errors or it sounds unnatural. "corrected" is the minimally fixed sentence.
+- "incorrect": the term is misused or missing. "corrected" is a natural sentence that keeps the learner's idea.
+- "explanation": one or two short sentences, written in the requested explanation language (Persian in Persian script, or English). Be encouraging and specific.
+No markdown, no extra keys.`,
+  };
+}
+
+export function sentenceUserMessage(term: string, category: string, sentence: string, explanationLanguage: string): string {
+  return `\`\`\`json
+${JSON.stringify({ task: 'sentence', term, category, sentence, explanationLanguage: explanationLanguage === 'fa' ? 'Persian' : 'English' }, null, 2)}
+\`\`\``;
+}

@@ -527,6 +527,7 @@ enum PracticeMode {
   MEANING_CHOICE
   COMPLETE_SENTENCE
   CORRECT_VERSION
+  SENTENCE
 }
 
 model PracticeAttempt {
@@ -535,6 +536,9 @@ model PracticeAttempt {
   entryId   String       @db.Uuid
   mode      PracticeMode
   correct   Boolean
+  /// SENTENCE mode: the learner's sentence and the AI feedback.
+  sentence  String?
+  feedback  Json?
   createdAt DateTime     @default(now()) @db.Timestamptz(3)
 
   user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)

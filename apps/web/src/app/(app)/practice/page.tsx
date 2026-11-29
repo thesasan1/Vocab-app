@@ -3,6 +3,7 @@
 import { CheckCircle2, Dumbbell, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { SentencePractice } from '@/components/sentence-practice';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -12,7 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-type Mode = 'meaning_choice' | 'complete_sentence' | 'correct_version';
+type Mode = 'meaning_choice' | 'complete_sentence' | 'correct_version' | 'sentence';
 interface ModeInfo {
   mode: Mode;
   available: number;
@@ -33,6 +34,7 @@ export default function PracticePage() {
   const [modes, setModes] = useState<ModeInfo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [quiz, setQuiz] = useState<{ mode: Mode; questions: Question[] } | null>(null);
+  const [writing, setWriting] = useState(false);
 
   const load = useCallback(() => {
     setError(null);
@@ -42,6 +44,7 @@ export default function PracticePage() {
 
   async function start(mode: Mode) {
     setError(null);
+    if (mode === 'sentence') return setWriting(true);
     try {
       setQuiz(await api.request<{ mode: Mode; questions: Question[] }>(`/practice/quiz?mode=${mode}&count=10`));
     } catch (e) {
@@ -49,6 +52,7 @@ export default function PracticePage() {
     }
   }
 
+  if (writing) return <SentencePractice onExit={() => setWriting(false)} />;
   if (quiz && quiz.questions.length > 0) return <Quiz key={`${quiz.mode}-${quiz.questions[0]!.entryId}`} quiz={quiz} onAgain={() => start(quiz.mode)} onExit={() => { setQuiz(null); load(); }} />;
 
   return (
@@ -66,7 +70,7 @@ export default function PracticePage() {
           <Skeleton className="h-40" />
         </div>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-3" aria-label={t.practice.choose}>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label={t.practice.choose}>
           {modes.map((m) => {
             const ready = m.available >= m.minimum;
             return (

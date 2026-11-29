@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 18)_
+_Last updated: 2026-11-29 (session 19)_
 
 ## Current state
 Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. The web app foundation (1.4) and auth screens are in place; notebook and review screens are next.
@@ -33,12 +33,11 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Practice quizzes (Phase 9, D-028): pick the meaning, complete the sentence, spot the correct version; built from the learner's notebook, checked server-side, stored separately from reviews, in English and Persian (PR #20).
+Sentence-writing practice with AI feedback (Phase 9, D-029): write your own sentence for a word; verdict, suggested fix and an explanation in your explanation language; mock AI in dev (PR #21).
 
 ## Exact next recommended task
-1. **Practice: write a sentence with AI feedback.** `POST /practice/sentence {entryId, sentence}`: the AI judges whether the term is used correctly and naturally, and returns a verdict (correct / almost / incorrect), a corrected sentence and a short explanation in the user's explanation language. Use a versioned prompt via the D-024 provider (mock in dev), log it, rate-limit it, store it as a PracticeAttempt with mode SENTENCE (new enum value + migration). Bilingual UI.
-2. **Phase 10 production readiness:** Dockerfiles, docker-compose for prod, health checks, structured logging, backups doc, security headers/CSP review, rate limits in Redis, deploy guide.
-3. **Waiting on user:** AI provider key and budget (optional), and VAPID keys for production push (can be generated at deploy time).
+1. **Phase 10 production readiness:** Dockerfiles, docker-compose for prod, health checks, structured logging, backups doc, security headers/CSP review, rate limits in Redis, deploy guide.
+2. **Waiting on user:** AI provider key and budget (optional), and VAPID keys for production push (can be generated at deploy time).
 
 ## Latest test status (2026-11-29)
 | Package | Result |
@@ -46,9 +45,9 @@ Practice quizzes (Phase 9, D-028): pick the meaning, complete the sentence, spot
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 16 passed |
 | api unit (Jest) | 23 passed |
-| api integration (Jest + PostgreSQL 16) | 67 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 7 AI, 6 notifications/push, 3 analytics, 2 practice) |
+| api integration (Jest + PostgreSQL 16) | 68 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 7 AI, 6 notifications/push, 3 analytics, 3 practice) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 48 passed |
+| web E2E (Playwright, desktop + mobile) | 50 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 
