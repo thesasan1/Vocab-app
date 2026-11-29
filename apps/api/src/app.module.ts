@@ -8,6 +8,7 @@ import type { Env } from './config/env';
 import { EmailModule } from './email/email.module';
 import { HealthModule } from './health/health.module';
 import { LearningModule } from './learning/learning.module';
+import { VocabularyModule } from './vocabulary/vocabulary.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -33,6 +34,7 @@ import { PrismaModule } from './prisma/prisma.module';
     HealthModule,
     AuthModule,
     LearningModule,
+    VocabularyModule,
   ],
   // Throttling runs before authentication so failed logins are counted.
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

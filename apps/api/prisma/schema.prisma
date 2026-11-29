@@ -131,6 +131,8 @@ model VocabularyEntry {
   categoryId        String      @db.Uuid
   term              String
   termNormalized    String // lowercased/trimmed for search and duplicate detection
+  /// Normalised text of term, data values and tags; maintained by VocabularyService for search (D-016).
+  searchText        String      @default("")
   data              Json // validated against the category's Zod schema (@vocab/shared)
   dataSchemaVersion Int         @default(1)
   status            EntryStatus @default(NEW)
