@@ -8,7 +8,14 @@
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "isolatedModules": false,
-    "types": ["node", "jest"]
+    "types": [
+      "node",
+      "jest"
+    ]
   },
-  "include": ["src", "prisma"]
+  "include": [
+    "src",
+    "prisma",
+    "test"
+  ]
 }

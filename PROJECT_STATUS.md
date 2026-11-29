@@ -1,15 +1,17 @@
 # Project Status
 
-_Last updated: 2026-11-29_
+_Last updated: 2026-11-29 (session 2)_
 
 ## Current state
-Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. There is no web frontend yet.
+Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. There is no auth or web frontend yet, so no user-facing endpoints are exposed.
 
 ## Completed
 - Monorepo (pnpm workspaces), strict TypeScript base config.
 - `packages/learning-engine`: calendar/timezone utilities, central scheduling policy, active cycles (Day 1/3/7/14/30), Difficult reinforcement (+1 day active, +7 days archive), Forgotten → recovery cycle, mastery evidence + confirmation, archive cycles (7d/1m/3m/6m), archive reactivation, multiple cycles, derived Review Due status, daily queue with spec priority order.
 - `packages/shared`: Zod schemas for the three categories, create-entry schema, tags, AI output validation, no-overwrite merge, hybrid field selection.
 - `apps/api`: NestJS foundation (env validation, Prisma service, `/health/live`, `/health/ready`, error envelope, Helmet, CORS, Swagger at `/api/docs`).
+- `LearningService` (apps/api/src/learning): transactional review submission, idempotency, concurrency guard, mastery confirmation, daily queue, entry history.
+- DB integration test harness + CI job with PostgreSQL.
 - Prisma schema covering every logical entity in AGENTS.md §21; initial migration; DB triggers making `ReviewAttempt` and `EntryEvent` append-only.
 
 ## In progress
@@ -26,18 +28,20 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Prisma schema + migrations verified against PostgreSQL 16 (migrate deploy, append-only trigger blocks UPDATE, cascade delete works).
+5.2 LearningService with 12 PostgreSQL integration tests (PR #2, stacked on PR #1).
 
 ## Exact next recommended task
-1. **5.2 LearningService** in `apps/api`: apply engine transitions in one Prisma transaction (create cycle, replace schedule, insert attempt with idempotency key, insert events, update status with `version` check), plus **1.7** DB integration test harness to test it against real Postgres.
-2. Then **Phase 2** auth (needed before any user-facing endpoints) and **1.4** web foundation.
+1. **Phase 2 auth**: register/login/logout, refresh-token rotation (Session), argon2 hashing, JWT access guard, `@CurrentUser()`, email verification + password reset (AuthToken, console email in dev), rate limiting, settings (timezone etc.), account deletion.
+2. Then expose Phase 3 vocabulary CRUD (create entry calls `LearningService.startInitialCycle` in the same transaction) and Review/Archive endpoints (5.3, 6.2).
+3. Then **1.4** web foundation.
 
 ## Latest test status (2026-11-29)
 | Package | Result |
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 8 passed |
-| api (Jest) | 8 passed |
+| api unit (Jest) | 8 passed |
+| api integration (Jest + PostgreSQL 16) | 12 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

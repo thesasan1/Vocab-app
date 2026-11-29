@@ -18,8 +18,8 @@ Statuses: Not Started · In Progress · Blocked · Completed
 | 1.3 Prisma schema + initial migration + append-only triggers | Completed | — | Migrations apply on PostgreSQL 16 |
 | 1.4 Web foundation (Next.js, Tailwind, shadcn/ui, design tokens, light/dark, RTL/LTR, app shell + navigation) | Not Started | 1.1 | Builds; responsive shell with all 8 sections |
 | 1.5 PWA foundation (manifest, service worker, offline fallback) | Not Started | 1.4 | Installable, offline page served |
-| 1.6 CI workflow (GitHub Actions: install, typecheck, test, Postgres service) | Not Started | 1.2 | Green on PRs |
-| 1.7 DB integration test harness (real Postgres per test run) | Not Started | 1.3 | Integration tests run locally and in CI |
+| 1.6 CI workflow (GitHub Actions: install, typecheck, test, Postgres service) | Completed | 1.2 | Green on PRs |
+| 1.7 DB integration test harness (real Postgres per test run) | Completed | 1.3 | Integration tests run locally and in CI |
 | 1.8 Structured logging + request IDs | Not Started | 1.2 | |
 
 ## Phase 2 — Authentication and settings — Not Started
@@ -35,16 +35,16 @@ Provider abstraction (mock + OpenAI adapter), prompt templates with versions (AI
 | Task | Status |
 | --- | --- |
 | 5.1 Pure engine: cycles, stages, outcomes, recovery, queue | Completed (packages/learning-engine) |
-| 5.2 LearningService: apply transitions transactionally (cycle, schedule, attempt, events, status, version check, idempotency) | Not Started |
+| 5.2 LearningService: apply transitions transactionally (cycle, schedule, attempt, events, status, version check, idempotency) | Completed |
 | 5.3 Review API: today/overdue queue, sessions (pause/resume), attempt submission | Not Started |
 | 5.4 Review UI: prompt → reveal → outcome, progress, completion summary | Not Started |
-| 5.5 Entry history timeline API + UI | Not Started |
+| 5.5 Entry history timeline API + UI | In Progress (service query done; endpoint + UI pending) |
 
 ## Phase 6 — Archive and retention — In Progress
 | Task | Status |
 | --- | --- |
 | 6.1 Engine: mastery evidence, archive cycles, archive outcomes, reactivation, multiple cycles | Completed |
-| 6.2 Mastery confirmation API + UI | Not Started |
+| 6.2 Mastery confirmation API + UI | In Progress (service done; endpoint + UI pending) |
 | 6.3 Archive list, archive due, archive history | Not Started |
 
 ## Phase 7 — Notification system — Not Started
