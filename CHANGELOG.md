@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phase 7: daily reminders, in-app)
+- Reminder scheduler (once a minute; time zone and quiet hours aware; one reminder per local day; only when items are due; text in the user's language; safe across instances).
+- Notifications API: list, unread count, mark read, mark all read, dismiss.
+- Notifications page (English and Persian) with unread markers, open-to-review, dismiss and mark all read; unread badges in the sidebar and the mobile More button.
+
 ### Added — 2026-11-29 (Phase 4 AI-assisted Quick Add)
 - API: AI provider abstraction (labelled mock + OpenAI-compatible adapter), versioned prompts, `GET /ai/status`, `POST /ai/suggest-entry` (preview only; hybrid; field-level validation; timeout and one retry; per-user hourly limit; request, token and cost logging).
 - Web: "Suggest with AI" in Quick Add and edit, in English and Persian. A preview lets you pick fields; existing text is never replaced without an explicit tick; AI-filled fields stay highlighted until edited.

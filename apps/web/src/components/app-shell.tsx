@@ -9,8 +9,9 @@ import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
-import { useT } from '@/lib/i18n';
+import { useI18n, useT } from '@/lib/i18n';
 import { isActive, NAV } from '@/lib/navigation';
+import { useUnreadCount } from '@/lib/use-unread';
 import { cn } from '@/lib/utils';
 
 /**
@@ -22,6 +23,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const t = useT();
   const [moreOpen, setMoreOpen] = useState(false);
+  const unread = useUnreadCount(pathname);
   useEffect(() => setMoreOpen(false), [pathname]);
 
   return (
@@ -55,6 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <Icon className="size-[18px]" aria-hidden />
                 {t.nav[key]}
+                {key === 'notifications' && <UnreadBadge count={unread} />}
               </Link>
             );
           })}
@@ -86,12 +89,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </main>
 
-      <MobileNav pathname={pathname} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />
+      <MobileNav pathname={pathname} moreOpen={moreOpen} setMoreOpen={setMoreOpen} unread={unread} />
     </div>
   );
 }
 
-function MobileNav({ pathname, moreOpen, setMoreOpen }: { pathname: string; moreOpen: boolean; setMoreOpen: (v: boolean) => void }) {
+function MobileNav({ pathname, moreOpen, setMoreOpen, unread }: { pathname: string; moreOpen: boolean; setMoreOpen: (v: boolean) => void; unread: number }) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const t = useT();
   const primary = NAV.filter((n) => n.mobile);
@@ -115,6 +118,7 @@ function MobileNav({ pathname, moreOpen, setMoreOpen }: { pathname: string; more
             {rest.map(({ href, key, Icon }) => (
               <Link key={href} href={href} aria-current={isActive(pathname, href) ? 'page' : undefined} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-surface-2 aria-[current=page]:text-accent">
                 <Icon className="size-[18px]" aria-hidden /> {t.nav[key]}
+                {key === 'notifications' && <UnreadBadge count={unread} />}
               </Link>
             ))}
             <div className="flex items-center justify-between border-t px-3 pb-1 pt-3">
@@ -153,7 +157,10 @@ function MobileNav({ pathname, moreOpen, setMoreOpen }: { pathname: string; more
               onClick={() => setMoreOpen(!moreOpen)}
               className={cn('flex w-full flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground', (moreOpen || moreActive) && 'text-accent')}
             >
-              {moreOpen ? <X className="size-5" aria-hidden /> : <MoreHorizontal className="size-5" aria-hidden />}
+              <span className="relative">
+                {moreOpen ? <X className="size-5" aria-hidden /> : <MoreHorizontal className="size-5" aria-hidden />}
+                {unread > 0 && !moreOpen && <span aria-hidden className="absolute -end-1 -top-0.5 size-2 rounded-full bg-danger ring-2 ring-background" />}
+              </span>
               {t.common.more}
             </button>
           </li>
@@ -177,5 +184,15 @@ function TabLink({ href, navKey, Icon, active }: { href: string; navKey: (typeof
         {navKey === 'notebook' ? t.nav.notebookShort : t.nav[navKey]}
       </Link>
     </li>
+  );
+}
+
+function UnreadBadge({ count }: { count: number }) {
+  const { t, fmt } = useI18n();
+  if (count <= 0) return null;
+  return (
+    <span className="ms-auto rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-semibold leading-none text-accent-foreground" aria-label={t.inbox.unreadCount(count)}>
+      {fmt.num(Math.min(count, 99))}
+    </span>
   );
 }

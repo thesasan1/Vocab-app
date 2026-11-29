@@ -137,3 +137,10 @@
 - **Integrity (§7.7):** `POST /ai/suggest-entry` returns a preview and saves nothing. Hybrid mode generates only empty fields, and output is validated field by field (`validateAiSuggestions`), so one bad field doesn't lose the rest. `pronunciation` and `notes` are never generated (no fabricated pronunciation; notes are the learner's). In the UI, empty fields are pre-selected, and replacing existing text needs an explicit tick marked "Replaces your text". AI-filled inputs are highlighted until edited.
 - **Reliability:** per-call timeout (`AI_TIMEOUT_MS`), one retry for transient failures (timeout, network, 429/5xx), none for permanent ones. Failures return `AI_UNAVAILABLE` (503) or `AI_INVALID_RESPONSE` (502), and the form keeps everything the learner typed.
 - **Limits:** `AI_RATE_LIMIT_PER_HOUR` per user (default 60), counted from `AIRequest` rows, so it holds across instances.
+
+## D-025 — Daily review reminders: in-app first, DB-deduplicated scheduler
+- **Date:** 2026-11-29
+- **Rule:** a reminder is due once the user's local reminder time (`dailyStudyTime`, in their time zone) has passed today, reminders are on, they're outside quiet hours (which may wrap midnight), and they have items due. At most one per local day (`dedupeKey = DAILY_REVIEW:<local date>`, unique per user). A reminder held by quiet hours or downtime still arrives once, later that day. The text is written in the user's interface language.
+- **Scheduler:** a once-a-minute tick in the API process (`REMINDER_SCHEDULER`, off in tests). `pg_try_advisory_lock` skips overlapping runs, and the unique index makes concurrent instances safe, so it needs no Redis for now. BullMQ can take over in Phase 10 without changing the rules (they're pure functions in `notifications/reminders.ts`).
+- **Delivery:** `IN_APP` first, logged in `NotificationLog`. Web Push (VAPID) is the next step and reuses the same notification rows.
+- **API:** `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/:id/dismiss`, `POST /notifications/read-all`. All are scoped to the user.

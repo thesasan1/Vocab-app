@@ -35,6 +35,8 @@ export const envSchema = z
     AI_BASE_URL: z.string().url().default('https://api.openai.com/v1'),
     AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(20_000),
     /** AI generations per user per hour (counted in the database, so it holds across instances). */
+    /** Run the once-a-minute reminder scheduler in this process (turn off on extra API replicas if you like; it's safe either way). */
+    REMINDER_SCHEDULER: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
     AI_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(60),
     VAPID_PUBLIC_KEY: z.string().optional(),
     VAPID_PRIVATE_KEY: z.string().optional(),

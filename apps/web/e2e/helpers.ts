@@ -47,3 +47,19 @@ export async function addEntry(page: Page, term: string, fields: Record<string, 
   await page.getByRole('button', { name: 'Save to notebook' }).click();
   await expect(page).toHaveURL(/created=1/);
 }
+
+/** Test-only: inserts an in-app notification for a user (the scheduler itself is covered by API integration tests). */
+export async function addNotification(email: string, title: string, body: string, link = '/review') {
+  const { Client } = await import('pg');
+  const client = new Client({ connectionString: process.env.E2E_DATABASE_URL ?? 'postgresql://vocab:vocab@localhost:5432/vocab' });
+  await client.connect();
+  try {
+    await client.query(
+      `INSERT INTO "Notification" (id, "userId", type, title, body, link, "dedupeKey")
+       SELECT gen_random_uuid(), u.id, 'DAILY_REVIEW', $2, $3, $4, 'E2E:' || gen_random_uuid() FROM "User" u WHERE u.email = $1`,
+      [email, title, body, link],
+    );
+  } finally {
+    await client.end();
+  }
+}
