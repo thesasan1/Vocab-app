@@ -17,7 +17,7 @@ Statuses: Not Started · In Progress · Blocked · Completed
 | 1.2 API foundation (Nest, config validation, Prisma service, health, error envelope, Helmet, Swagger) | Completed | 1.1 | API tests pass |
 | 1.3 Prisma schema + initial migration + append-only triggers | Completed | — | Migrations apply on PostgreSQL 16 |
 | 1.4 Web foundation (Next.js, Tailwind, shadcn/ui, design tokens, light/dark, RTL/LTR, app shell + navigation) | Completed | 1.1 | Builds; responsive shell with all 8 sections |
-| 1.5 PWA foundation (manifest, service worker, offline fallback) | Not Started | 1.4 | Installable, offline page served |
+| 1.5 PWA foundation (manifest, service worker, offline fallback) | Completed | 1.4 | Installable, offline page served |
 | 1.6 CI workflow (GitHub Actions: install, typecheck, test, Postgres service) | Completed | 1.2 | Green on PRs |
 | 1.7 DB integration test harness (real Postgres per test run) | Completed | 1.3 | Integration tests run locally and in CI |
 | 1.8 Structured logging + request IDs | Not Started | 1.2 | |

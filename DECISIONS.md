@@ -116,6 +116,14 @@
 - **Validation messages:** shared zod schemas keep English messages for the API; the web maps zod issue codes (and the API's validation details) to translated messages.
 - **Not translated:** server-side domain error messages without a specific UI mapping fall back to the API's English text; emails are English for now.
 
+## D-022 — PWA: hand-written service worker, no user data in caches
+- **Date:** 2026-11-29
+- **Manifest** from `app/manifest.ts`: standalone, start URL `/dashboard`, PNG icons 192/512 plus a maskable 512, Apple touch icon, shortcuts to Daily Review and Quick Add.
+- **Service worker** (`public/sw.js`, about 80 lines, no Workbox): precaches `/offline` and the icons. Navigations are network-first and fall back to the offline page. Hashed `/_next/static/*` assets are cache-first. `/api/*` is never intercepted or stored, so no vocabulary, review or account data sits in device caches (privacy on shared devices; no stale learning state). Caches are versioned and old ones are deleted on activate. `sw.js` is served `no-cache` so updates roll out on the next visit.
+- **Offline scope for now:** a clear offline page. Offline reviewing with a sync queue is a later, separate decision, because it needs conflict rules for the learning engine.
+- **Registration** is in production builds only. The offline page follows the interface language: the page asks the worker to refresh its copy when the language changes.
+- **Install:** Settings shows an Install button when the browser offers the prompt, iOS instructions on iPhone and iPad, and "Installed" in standalone mode.
+
 ## D-023 — Refresh grace window re-issues instead of rejecting
 - **Date:** 2026-11-29 (amends D-012)
 - **Problem:** CI caught a flaky browser test, and the cause was a real bug. When a page navigation aborts an in-flight `/auth/refresh`, the server has already rotated the token, but the browser never stores the new cookie. The next page presents the replaced token and got `REFRESH_RACE`, so the user was sent to sign in. After 15 seconds it got `REFRESH_REUSED`, which **revoked the session**. Quick navigation or a flaky mobile connection could therefore log people out.
