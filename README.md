@@ -45,7 +45,7 @@ pnpm typecheck   # all packages
 | --- | --- |
 | Domain unit tests (learning engine, shared schemas) | Vitest |
 | API unit + HTTP integration tests | Jest + @nestjs/testing + Supertest |
-| Database integration tests | Jest against a real PostgreSQL (planned: embedded-postgres in CI) |
+| Database integration tests | Jest against real PostgreSQL: `TEST_DATABASE_URL=... pnpm --filter @vocab/api test:integration` (isolated schema per run) |
 | End-to-end (web) | Playwright (planned, Phase 1.4+) |
 
 ## Environment variables
