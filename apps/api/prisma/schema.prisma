@@ -37,6 +37,7 @@ model User {
   events                  EntryEvent[]
   practiceSessions        PracticeSession[]
   aiRequests              AIRequest[]
+  practiceAttempts        PracticeAttempt[]
   notificationPreferences NotificationPreference[]
   pushSubscriptions       PushSubscription[]
   notifications           Notification[]
@@ -142,13 +143,14 @@ model VocabularyEntry {
   deletedAt         DateTime?   @db.Timestamptz(3)
   version           Int         @default(0) // optimistic concurrency for learning transitions
 
-  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category VocabularyCategory @relation(fields: [categoryId], references: [id])
-  tags     EntryTag[]
-  cycles   LearningCycle[]
-  attempts ReviewAttempt[]
-  events   EntryEvent[]
-  schedule ReviewSchedule?
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category         VocabularyCategory @relation(fields: [categoryId], references: [id])
+  tags             EntryTag[]
+  cycles           LearningCycle[]
+  attempts         ReviewAttempt[]
+  practiceAttempts PracticeAttempt[]
+  events           EntryEvent[]
+  schedule         ReviewSchedule?
 
   @@index([userId, categoryId, status])
   @@index([userId, termNormalized])
@@ -516,4 +518,28 @@ model NotificationLog {
   notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
 
   @@index([notificationId])
+}
+
+// ───────────────────────────── Practice ─────────────────────────────
+
+/// Practice quiz answers (D-028). Separate from ReviewAttempt: practice never changes the review schedule.
+enum PracticeMode {
+  MEANING_CHOICE
+  COMPLETE_SENTENCE
+  CORRECT_VERSION
+}
+
+model PracticeAttempt {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @db.Uuid
+  entryId   String       @db.Uuid
+  mode      PracticeMode
+  correct   Boolean
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entry VocabularyEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([entryId])
 }

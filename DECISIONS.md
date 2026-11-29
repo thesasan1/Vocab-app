@@ -160,3 +160,13 @@
 - **Activity:** attempts per local day by outcome, zero-filled, 7–90 days (default 30).
 - Everything is computed on request with indexed aggregates (no materialised tables yet). Deleted entries are excluded and everything is scoped to the user. Pure rules live in `analytics/stats.ts`.
 - **Charts** are plain SVG (no chart library). Each chart has an accessible label and a screen-reader table, and mirrors in RTL.
+
+## D-028 — Practice quizzes are separate from spaced repetition
+- **Date:** 2026-11-30
+- Practice answers are stored in their own `PracticeAttempt` table (migration `20261130000500_practice_attempts`) and **never** change review schedules, stages or entry status. Practising is free play; only Daily Review drives the learning engine (AGENTS.md §8).
+- **Modes**, built only from the learner's own entries:
+  - *Pick the meaning:* Persian meaning first, else English. Distractors are other entries' meanings in the same language. Needs 4 entries.
+  - *Complete the sentence:* the learner's example with the term blanked. Distractors are other terms. Needs 4 entries.
+  - *Spot the correct version:* Common Mistakes only. The correct sentence vs the original mistake. Needs 1 entry.
+- **Stateless checking:** the quiz isn't stored. `POST /practice/answer` recomputes the right answer from the entry itself, so questions don't carry answers to the client and can't be tampered with.
+- **Next:** sentence writing with AI feedback (D-024 provider), and practice stats in Analytics.
