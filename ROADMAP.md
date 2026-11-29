@@ -55,8 +55,8 @@ Provider abstraction (mock + OpenAI adapter), prompt templates with versions (AI
 | 5.1 Pure engine: cycles, stages, outcomes, recovery, queue | Completed (packages/learning-engine) |
 | 5.2 LearningService: apply transitions transactionally (cycle, schedule, attempt, events, status, version check, idempotency) | Completed |
 | 5.3 Review API: today/overdue queue, sessions (pause/resume), attempt submission | Completed |
-| 5.4 Review UI: prompt → reveal → outcome, progress, completion summary | Not Started |
-| 5.5 Entry history timeline API + UI | In Progress (API done; UI pending) |
+| 5.4 Review UI: prompt → reveal → outcome, progress, completion summary | Completed |
+| 5.5 Entry history timeline API + UI | Completed |
 | 5.6 Review history API (`GET /reviews/history`) | Completed |
 
 ## Phase 6 — Archive and retention — In Progress
@@ -64,7 +64,7 @@ Provider abstraction (mock + OpenAI adapter), prompt templates with versions (AI
 | --- | --- |
 | 6.1 Engine: mastery evidence, archive cycles, archive outcomes, reactivation, multiple cycles | Completed |
 | 6.2 Mastery confirmation API + UI | In Progress (API done; UI pending) |
-| 6.3 Archive list, archive due, archive history | Completed (API); UI pending |
+| 6.3 Archive list, archive due, archive history | Completed (Archive tab in the notebook; archive checks run in Daily Review) |
 
 ## Phase 7 — Notification system — Not Started
 Preferences, in-app center, BullMQ scheduler (timezone-aware, quiet hours, dedupe keys), daily/overdue/archive/recovery/streak/milestone notifications, Web Push (VAPID, subscription lifecycle), email provider abstraction, delivery logs, deep links.

@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 7)_
+_Last updated: 2026-11-29 (session 8)_
 
 ## Current state
 Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. The web app foundation (1.4) and auth screens are in place; notebook and review screens are next.
@@ -19,7 +19,7 @@ Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and 
 
 ## In progress
 - Phase 1: web foundation (1.4), PWA (1.5) and structured logging (1.8) not started.
-- Web: review, mastery confirmation and full settings screens pending. Sections without screens show an honest upcoming state.
+- Web: mastery confirmation and full settings screens pending. Sections without screens show an honest upcoming state.
 - PWA (1.5) not started.
 
 ## Pending
@@ -33,11 +33,11 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Notebook screens (3.7): list with search, filters, tags, Active/Archive tabs and infinite scroll; entry details with learning timeline; Quick Add and edit for all three categories with duplicate handling; delete (PR #7).
+Daily Review screen (5.4): queue overview, session start/resume, reveal then rate with keyboard shortcuts, retry-safe answers, progress, pause, completion summary (PR #8).
 
 ## Exact next recommended task
-1. **5.4 Review screen** at `/review`: start or resume today's session (`POST /reviews/sessions`), one card at a time with the answer hidden until "Show answer", outcome buttons (Remembered / Difficult / Forgotten, keyboard 1/2/3) sending `POST /reviews/:entryId/attempt` with an `Idempotency-Key`, progress bar, pause, completion summary, empty state when nothing is due. E2E needs backdated entries: add a test-only seeding path or drive it through the API with a past `createdAt` (decide and record in DECISIONS).
-2. Then 6.2 mastery confirmation UI on the entry page (`POST /archive/:id/confirm-mastery`) and the Archive review flow.
+1. **6.2 Mastery confirmation UI**: when an entry is mastery-eligible, show a "Confirm mastery" panel on the entry page, and a prompt in the review summary, asking for the evidence (`POST /archive/:id/confirm-mastery`: meaning recalled, structure understood, a new example sentence, usage demonstrated). On success the entry moves to the Archive; handle `MASTERY_CRITERIA_NOT_MET`. Also a "Ready for mastery" filter or section on the dashboard. E2E: drive an entry through five remembered stages with `makeDue`, then confirm.
+2. Then 1.5 PWA foundation (manifest, service worker, offline fallback).
 
 ## Latest test status (2026-11-29)
 | Package | Result |
@@ -46,8 +46,8 @@ Notebook screens (3.7): list with search, filters, tags, Active/Archive tabs and
 | shared (Vitest) | 16 passed |
 | api unit (Jest) | 8 passed |
 | api integration (Jest + PostgreSQL 16) | 48 passed (12 learning, 20 auth/account, 10 vocabulary, 6 reviews/archive) |
-| web unit (Vitest) | 17 passed |
-| web E2E (Playwright, desktop + mobile) | 18 passed |
+| web unit (Vitest) | 20 passed |
+| web E2E (Playwright, desktop + mobile) | 22 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

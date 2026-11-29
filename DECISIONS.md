@@ -99,3 +99,9 @@
 - **Fonts:** Inter and Vazirmatn are self-hosted via @fontsource (no build-time network fetch, no third-party requests). Persian text switches to Vazirmatn via `:lang(fa)`/`[dir=rtl]`; vocabulary fields will use `dir="auto"`.
 - **Client IPs:** the API gains `TRUST_PROXY_HOPS` (default 0). The web proxy passes `X-Forwarded-For` through unchanged, so set it to 1 only when an edge proxy that appends the client IP sits in front of the web app; otherwise all web traffic shares one rate-limit bucket.
 - **Testing:** Vitest for client logic; Playwright E2E (desktop + mobile) runs the built API and web app against PostgreSQL in CI.
+
+## D-020 — Review screen behaviour and E2E time travel
+- **Date:** 2026-11-29
+- **Review flow:** the answer stays hidden until the learner reveals it (button, Space or Enter); outcomes are Forgotten / Difficult / Remembered on keys 1 / 2 / 3, ordered worst to best so the default thumb position is not "Remembered". After each answer the client re-reads the session from the server, which stays the source of truth for order, progress and completion.
+- **Retries:** one `Idempotency-Key` per (session, entry) answer, kept until the server confirms, so a retry after a network error can never record twice. `NO_PENDING_REVIEW`, `REVIEW_NOT_DUE` and `ENTRY_NOT_FOUND` mean the card was settled elsewhere: the client refreshes and moves on.
+- **E2E time travel:** browser tests make reviews due by updating `ReviewSchedule.dueOn/targetOn` directly in the test database (`e2e/helpers.ts#makeDue`). We chose this over a test-only API endpoint so production code has no back door; real scheduling rules stay covered by the engine and API integration tests.
