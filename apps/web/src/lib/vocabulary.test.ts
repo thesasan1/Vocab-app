@@ -1,6 +1,9 @@
 import { CATEGORY_SLUGS, categoryFields, createEntrySchema } from '@vocab/shared';
 import { describe, expect, it } from 'vitest';
-import { CATEGORY_FIELDS, dueLabel, entrySummary, filtersFromParams, filtersToParams, fromEntryData, parseTags, toEntryData } from './vocabulary';
+import { formatters } from './i18n/config';
+import { en } from './i18n/en';
+import { fa } from './i18n/fa';
+import { CATEGORY_FIELDS, dueLabel, entrySummary, eventLabel, filtersFromParams, filtersToParams, fromEntryData, parseTags, toEntryData } from './vocabulary';
 
 describe('category field config', () => {
   it.each(CATEGORY_SLUGS)('covers exactly the shared schema fields for %s', (slug) => {
@@ -32,11 +35,20 @@ describe('helpers', () => {
 
   it('labels due dates relative to today', () => {
     const r = (dueOn: string) => ({ dueOn, targetOn: dueOn, stage: 1, kind: 'main', cycleKind: 'active', isRecovery: false, isDue: false, isOverdue: false });
-    expect(dueLabel(r('2026-11-29'), '2026-11-29')).toBe('Due today');
-    expect(dueLabel(r('2026-11-26'), '2026-11-29')).toBe('Overdue by 3 days');
-    expect(dueLabel(r('2026-11-30'), '2026-11-29')).toBe('Due tomorrow');
-    expect(dueLabel(r('2026-12-02'), '2026-11-29')).toBe('Due in 3 days');
-    expect(dueLabel(r('2026-12-20'), '2026-11-29')).toBe('Due Dec 20');
+    const f = formatters('en');
+    expect(dueLabel(r('2026-11-29'), '2026-11-29', en, f)).toBe('Due today');
+    expect(dueLabel(r('2026-11-26'), '2026-11-29', en, f)).toBe('Overdue by 3 days');
+    expect(dueLabel(r('2026-11-30'), '2026-11-29', en, f)).toBe('Due tomorrow');
+    expect(dueLabel(r('2026-12-02'), '2026-11-29', en, f)).toBe('Due in 3 days');
+    expect(dueLabel(r('2026-12-20'), '2026-11-29', en, f)).toBe('Due Dec 20');
+    // Persian: Persian digits
+    expect(dueLabel(r('2026-11-26'), '2026-11-29', fa, formatters('fa'))).toBe('۳ روز عقب‌افتاده');
+  });
+
+  it('labels timeline events in both languages', () => {
+    expect(eventLabel('review_recorded', { outcome: 'forgotten' }, en)).toBe('Reviewed: Forgotten');
+    expect(eventLabel('mastery_confirmed', {}, fa)).toBe('تسلط تأیید شد');
+    expect(eventLabel('something_new', {}, en)).toBe('something new');
   });
 
   it('keeps only valid, non-default filters in the URL', () => {

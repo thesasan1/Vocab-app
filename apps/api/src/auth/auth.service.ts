@@ -83,15 +83,36 @@ export class AuthService {
   /**
    * Rotates a refresh token. Each token works once; presenting a replaced token
    * outside the short race window revokes the session (likely theft).
+   *
+   * Inside the window (D-023) the replaced token is honoured once more and the
+   * session rotates again: the response that carried its successor may never
+   * have reached the client (navigation aborted the request, a second tab, a
+   * dropped connection). The window is anchored to the original rotation and
+   * is not extended by these re-issues.
    */
   async refresh(refreshToken: string, meta: ClientMeta, now = new Date()): Promise<IssuedSession> {
     const hash = sha256(refreshToken);
     const session = await this.prisma.session.findUnique({ where: { refreshTokenHash: hash }, include: { user: true } });
     if (!session) {
-      const replaced = await this.prisma.session.findUnique({ where: { previousTokenHash: hash } });
+      const replaced = await this.prisma.session.findUnique({ where: { previousTokenHash: hash }, include: { user: true } });
       if (replaced && !replaced.revokedAt) {
         if (now.getTime() - replaced.lastUsedAt.getTime() <= REFRESH_RACE_GRACE_MS) {
-          throw new UnauthorizedException(err('REFRESH_RACE', 'Session was refreshed elsewhere; retry with the current token'));
+          if (replaced.expiresAt <= now || replaced.user.deletedAt) throw invalidSession();
+          const next = randomToken();
+          const refreshExpiresAt = new Date(now.getTime() + this.refreshTtlMs);
+          const reissued = await this.prisma.session.updateMany({
+            where: { id: replaced.id, previousTokenHash: hash, revokedAt: null },
+            data: { refreshTokenHash: sha256(next), expiresAt: refreshExpiresAt },
+          });
+          if (reissued.count !== 1) throw new UnauthorizedException(err('REFRESH_RACE', 'Session was refreshed elsewhere; retry with the current token'));
+          return {
+            accessToken: await this.accessTokens.sign({ userId: replaced.userId, sessionId: replaced.id }, now),
+            expiresIn: this.accessTokens.ttlSeconds,
+            refreshToken: next,
+            refreshExpiresAt,
+            sessionId: replaced.id,
+            user: toPublicUser(replaced.user),
+          };
         }
         await this.prisma.session.update({ where: { id: replaced.id }, data: { revokedAt: now } });
         throw new UnauthorizedException(err('REFRESH_REUSED', 'This sign-in was ended for your security. Sign in again.'));

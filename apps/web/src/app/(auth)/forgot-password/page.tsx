@@ -9,10 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/lib/i18n';
 import { validate } from '@/lib/form';
 
 export default function ForgotPasswordPage() {
   const { api } = useAuth();
+  const t = useT();
   const [error, setError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -20,7 +22,7 @@ export default function ForgotPasswordPage() {
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const v = validate(forgotPasswordSchema, { email: new FormData(e.currentTarget).get('email') });
+    const v = validate(forgotPasswordSchema, { email: new FormData(e.currentTarget).get('email') }, t);
     setFormError(null);
     if (!v.data) return setError(v.errors.email);
     setError(undefined);
@@ -29,7 +31,7 @@ export default function ForgotPasswordPage() {
       await api.request('/auth/forgot-password', { method: 'POST', body: v.data, noRefresh: true });
       setSent(true);
     } catch (err) {
-      setFormError(errorMessage(err));
+      setFormError(errorMessage(err, t));
     } finally {
       setBusy(false);
     }
@@ -37,22 +39,22 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthCard
-      title="Reset your password"
-      description="We’ll email you a link to choose a new one."
+      title={t.auth.resetTitle}
+      description={t.auth.resetSubtitle}
       footer={
         <Link href="/login" className="font-medium text-accent hover:underline">
-          Back to sign in
+          {t.auth.backToSignIn}
         </Link>
       }
     >
       {sent ? (
-        <Alert tone="success">If an account exists for that email, a reset link is on its way. It’s valid for one hour.</Alert>
+        <Alert tone="success">{t.auth.resetSent}</Alert>
       ) : (
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           {formError && <Alert tone="error">{formError}</Alert>}
-          <Field label="Email" name="email" type="email" autoComplete="email" inputMode="email" required autoFocus error={error} />
+          <Field label={t.auth.email} dir="ltr" name="email" type="email" autoComplete="email" inputMode="email" required autoFocus error={error} />
           <Button type="submit" size="lg" className="w-full" loading={busy}>
-            Send reset link
+            {t.auth.sendResetLink}
           </Button>
         </form>
       )}

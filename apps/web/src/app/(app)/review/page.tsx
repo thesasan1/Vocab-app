@@ -13,7 +13,8 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { AnswerKeys, BUCKET_LABEL, OUTCOMES, PROMPT, nextReviewText, percent, type AttemptResult, type Outcome, type ReviewCard, type ReviewSession, type TodayQueue } from '@/lib/review';
+import { useI18n } from '@/lib/i18n';
+import { AnswerKeys, OUTCOMES, nextReviewText, percent, type AttemptResult, type Outcome, type ReviewCard, type ReviewSession, type TodayQueue } from '@/lib/review';
 import { cn } from '@/lib/utils';
 import { CATEGORY_FIELDS, localToday } from '@/lib/vocabulary';
 
@@ -27,6 +28,7 @@ type View =
 
 export default function ReviewPage() {
   const { api } = useAuth();
+  const { t } = useI18n();
   const [view, setView] = useState<View>({ name: 'loading' });
   const [busy, setBusy] = useState(false);
 
@@ -34,9 +36,9 @@ export default function ReviewPage() {
     setView({ name: 'loading' });
     api.request<TodayQueue>('/reviews/today').then(
       (queue) => setView(queue.counts.total === 0 ? { name: 'done', session: null } : { name: 'intro', queue }),
-      (e: unknown) => setView({ name: 'error', message: errorMessage(e) }),
+      (e: unknown) => setView({ name: 'error', message: errorMessage(e, t) }),
     );
-  }, [api]);
+  }, [api, t]);
   useEffect(loadIntro, [loadIntro]);
 
   const show = useCallback((s: ReviewSession) => {
@@ -52,11 +54,11 @@ export default function ReviewPage() {
       const s = await api.request<ReviewSession>('/reviews/sessions', { method: 'POST', body: {} });
       show(s);
     } catch (e) {
-      setView({ name: 'error', message: errorMessage(e) });
+      setView({ name: 'error', message: errorMessage(e, t) });
     } finally {
       setBusy(false);
     }
-  }, [api, show]);
+  }, [api, show, t]);
 
   const pause = useCallback(
     async (s: ReviewSession) => {
@@ -64,29 +66,29 @@ export default function ReviewPage() {
       try {
         show(await api.request<ReviewSession>(`/reviews/sessions/${s.id}/pause`, { method: 'POST', body: {} }));
       } catch (e) {
-        setView({ name: 'error', message: errorMessage(e) });
+        setView({ name: 'error', message: errorMessage(e, t) });
       } finally {
         setBusy(false);
       }
     },
-    [api, show],
+    [api, show, t],
   );
 
   return (
     <div className="mx-auto max-w-2xl">
       {view.name === 'loading' && (
-        <div className="space-y-4" aria-busy aria-label="Loading reviews">
+        <div className="space-y-4" aria-busy aria-label={t.review.loading}>
           <Skeleton className="h-9 w-48" />
           <Skeleton className="h-64 w-full" />
         </div>
       )}
       {view.name === 'error' && (
         <>
-          <PageHeader title="Daily Review" />
+          <PageHeader title={t.review.title} />
           <div className="space-y-3">
             <Alert tone="error">{view.message}</Alert>
             <Button variant="secondary" onClick={loadIntro}>
-              <RotateCcw aria-hidden /> Try again
+              <RotateCcw aria-hidden /> {t.common.tryAgain}
             </Button>
           </div>
         </>
@@ -102,32 +104,33 @@ export default function ReviewPage() {
 /* ───────────────────────── Intro: today's queue (§12.4) ───────────────────────── */
 
 function Intro({ queue, onStart, busy }: { queue: TodayQueue; onStart: () => void; busy: boolean }) {
+  const { t, fmt } = useI18n();
   const c = queue.counts;
   const minutes = Math.max(1, Math.round((c.total * 25) / 60));
   return (
     <>
-      <PageHeader title="Daily Review" description="Recall, reveal, rate. Your schedule adapts to every answer." />
+      <PageHeader title={t.review.title} description={t.review.subtitle} />
       <Card className="p-6 sm:p-8">
-        <p className="text-5xl font-semibold tabular-nums tracking-tight">{c.total}</p>
+        <p className="text-5xl font-semibold tabular-nums tracking-tight">{fmt.num(c.total)}</p>
         <p className="mt-1 text-muted-foreground">
-          {c.total === 1 ? 'item' : 'items'} due · about {minutes} {minutes === 1 ? 'minute' : 'minutes'}
+          {t.review.itemsDue(c.total, minutes)}
         </p>
         <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label="Active" value={c.active} />
-          <Stat label="Archive" value={c.archive} />
-          <Stat label="Overdue" value={c.overdue} tone={c.overdue > 0 ? 'warning' : undefined} />
-          <Stat label="Recovery" value={c.recovery} />
+          <Stat label={t.review.active} value={fmt.num(c.active)} />
+          <Stat label={t.review.archive} value={fmt.num(c.archive)} />
+          <Stat label={t.review.overdue} value={fmt.num(c.overdue)} tone={c.overdue > 0 ? 'warning' : undefined} />
+          <Stat label={t.review.recovery} value={fmt.num(c.recovery)} />
         </dl>
         <Button size="lg" className="mt-8 w-full sm:w-auto" onClick={onStart} loading={busy} autoFocus>
-          Start review <ArrowRight aria-hidden />
+          {t.review.start} <ArrowRight className="rtl:rotate-180" aria-hidden />
         </Button>
-        {c.overdue > 0 && <p className="mt-3 text-sm text-muted-foreground">Overdue items come first, so nothing slips further behind.</p>}
+        {c.overdue > 0 && <p className="mt-3 text-sm text-muted-foreground">{t.review.overdueFirst}</p>}
       </Card>
     </>
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: number; tone?: 'warning' }) {
+function Stat({ label, value, tone }: { label: string; value: string; tone?: 'warning' }) {
   return (
     <div className="rounded-xl bg-surface-2 px-4 py-3">
       <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
@@ -140,6 +143,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: 'wa
 
 function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSession; onUpdate: (s: ReviewSession) => void; onPause: (s: ReviewSession) => void; pausing: boolean }) {
   const { api } = useAuth();
+  const { t, fmt, dir } = useI18n();
   const [session, setSession] = useState(initial);
   const [revealed, setRevealed] = useState(false);
   const [submitting, setSubmitting] = useState<Outcome | null>(null);
@@ -175,7 +179,7 @@ function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSessi
           headers: { 'Idempotency-Key': keys.current.for(session.id, card.entryId) },
         });
         keys.current.done(session.id, card.entryId);
-        setFeedback(nextReviewText(result, today));
+        setFeedback(nextReviewText(result, today, t));
         await refresh();
       } catch (e) {
         if (e instanceof ApiError && ['NO_PENDING_REVIEW', 'REVIEW_NOT_DUE', 'ENTRY_NOT_FOUND'].includes(e.code)) {
@@ -185,13 +189,13 @@ function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSessi
         } else if (e instanceof ApiError && e.code === 'SESSION_COMPLETED') {
           await refresh().catch(() => undefined);
         } else {
-          setError(`${errorMessage(e)} Your answer wasn’t lost: choose it again to retry.`);
+          setError(`${errorMessage(e, t)} ${t.review.answerNotLost}`);
         }
       } finally {
         setSubmitting(null);
       }
     },
-    [api, card, session.id, submitting, refresh, today],
+    [api, card, session.id, submitting, refresh, today, t],
   );
 
   // Keyboard: Space/Enter reveals; 1/2/3 rate once revealed.
@@ -224,16 +228,16 @@ function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSessi
         <div className="flex-1">
           <div className="mb-1.5 flex justify-between text-xs font-medium text-muted-foreground">
             <span>
-              {session.progress.answered} of {session.progress.total} done
+              {t.review.done(session.progress.answered, session.progress.total)}
             </span>
-            <span>{pct}%</span>
+            <span>{fmt.num(pct)}%</span>
           </div>
-          <div role="progressbar" aria-label="Session progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 overflow-hidden rounded-full bg-surface-2">
-            <div className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
+          <div role="progressbar" aria-label={t.review.progress} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 overflow-hidden rounded-full bg-surface-2">
+            <div className="ms-0 h-full rounded-full bg-accent transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
           </div>
         </div>
         <Button variant="ghost" size="sm" onClick={() => onPause(session)} loading={pausing}>
-          <Pause aria-hidden /> Pause
+          <Pause aria-hidden /> {t.review.pause}
         </Button>
       </div>
 
@@ -250,13 +254,13 @@ function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSessi
         <div className="p-6 sm:p-8">
           <div className="flex flex-wrap items-center gap-1.5">
             <CategoryBadge category={card.category} />
-            <Badge tone={card.bucket === 'recovery' || card.bucket.endsWith('overdue') ? 'warning' : card.cycleKind === 'archive' ? 'success' : 'accent'}>{BUCKET_LABEL[card.bucket]}</Badge>
-            {card.daysOverdue > 0 && <span className="text-xs text-muted-foreground">{card.daysOverdue} {card.daysOverdue === 1 ? 'day' : 'days'} late</span>}
+            <Badge tone={card.bucket === 'recovery' || card.bucket.endsWith('overdue') ? 'warning' : card.cycleKind === 'archive' ? 'success' : 'accent'}>{t.review.buckets[card.bucket]}</Badge>
+            {card.daysOverdue > 0 && <span className="text-xs text-muted-foreground">{t.review.daysLate(card.daysOverdue)}</span>}
           </div>
-          <h1 ref={promptRef} tabIndex={-1} dir="auto" className="mt-6 break-words text-3xl font-semibold tracking-tight outline-none sm:text-4xl">
+          <h1 ref={promptRef} tabIndex={-1} dir="ltr" lang="en" className={cn('mt-6 break-words text-3xl font-semibold tracking-tight outline-none sm:text-4xl', dir === 'rtl' ? 'text-right' : 'text-left')}>
             {card.term}
           </h1>
-          <p className="mt-3 text-muted-foreground">{PROMPT[card.category]}</p>
+          <p className="mt-3 text-muted-foreground">{t.review.prompts[card.category]}</p>
         </div>
 
         {revealed ? (
@@ -266,8 +270,8 @@ function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSessi
         ) : (
           <div className="border-t p-4 sm:p-6">
             <Button ref={revealRef} size="lg" variant="secondary" className="w-full" onClick={() => setRevealed(true)}>
-              <Eye aria-hidden /> Show answer
-              <kbd className="ms-2 hidden rounded border bg-surface-2 px-1.5 text-xs text-muted-foreground sm:inline">Space</kbd>
+              <Eye aria-hidden /> {t.review.showAnswer}
+              <kbd dir="ltr" className="ms-2 hidden rounded border bg-surface-2 px-1.5 text-xs text-muted-foreground sm:inline">Space</kbd>
             </Button>
           </div>
         )}
@@ -275,8 +279,8 @@ function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSessi
 
       {revealed && (
         <div className="mt-4 animate-enter">
-          <p className="mb-2 text-center text-sm text-muted-foreground">How did it go?</p>
-          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Rate your recall">
+          <p className="mb-2 text-center text-sm text-muted-foreground">{t.review.howDidItGo}</p>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label={t.review.rate}>
             {OUTCOMES.map((o) => (
               <button
                 key={o.value}
@@ -292,10 +296,10 @@ function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSessi
                   submitting === o.value && 'animate-pulse',
                 )}
               >
-                {o.label}
+                {t.outcomes[o.value]}
                 <span className="text-[11px] font-normal text-foreground/60">
-                  <span className="hidden sm:inline">{o.key} · </span>
-                  {o.hint}
+                  <span className="hidden sm:inline">{fmt.num(Number(o.key))} · </span>
+                  {t.outcomes[`${o.value}Hint`]}
                 </span>
               </button>
             ))}
@@ -308,6 +312,7 @@ function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSessi
 }
 
 function Answer({ card }: { card: ReviewCard }) {
+  const { t, dir } = useI18n();
   const fields = CATEGORY_FIELDS[card.category].filter((f) => {
     const v = card.answer[f.name];
     return Array.isArray(v) ? v.length > 0 : typeof v === 'string' && v.trim() !== '';
@@ -315,11 +320,11 @@ function Answer({ card }: { card: ReviewCard }) {
   if (fields.length === 0)
     return (
       <p className="text-sm text-muted-foreground">
-        No details saved for this entry.{' '}
+        {t.review.noDetails}{' '}
         <Link href={`/notebook/${card.entryId}/edit`} className="font-medium text-accent hover:underline">
-          Add a meaning
+          {t.review.addMeaning}
         </Link>{' '}
-        to make it easier next time.
+        {t.review.addMeaningTail}
       </p>
     );
   return (
@@ -328,20 +333,20 @@ function Answer({ card }: { card: ReviewCard }) {
         const v = card.answer[f.name];
         return (
           <div key={f.name}>
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{f.label}</dt>
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t.fields[f.name]}</dt>
             <dd className="mt-1 text-[15px] leading-relaxed">
               {Array.isArray(v) ? (
                 <ul className="space-y-0.5">
                   {v.map((x, i) => (
-                    <li key={i} dir="auto">
+                    <li key={i} dir="auto" className="text-start">
                       {String(x)}
                     </li>
                   ))}
                 </ul>
               ) : f.options ? (
-                (f.options.find((o) => o.value === v)?.label ?? String(v))
+                (t.options[String(v)] ?? String(v))
               ) : (
-                <p dir={f.fa ? 'rtl' : 'auto'} lang={f.fa ? 'fa' : undefined} className={cn('whitespace-pre-line', f.fa && 'text-lg')}>
+                <p dir={f.fa ? 'rtl' : 'ltr'} lang={f.fa ? 'fa' : 'en'} className={cn('whitespace-pre-line', f.fa && 'text-lg', dir === 'rtl' || f.fa ? 'text-right' : 'text-left')}>
                   {String(v)}
                 </p>
               )}
@@ -356,20 +361,21 @@ function Answer({ card }: { card: ReviewCard }) {
 /* ───────────────────────── Paused & done ───────────────────────── */
 
 function Paused({ session, onResume, busy }: { session: ReviewSession; onResume: () => void; busy: boolean }) {
+  const { t } = useI18n();
   return (
     <>
-      <PageHeader title="Review paused" description="Pick up exactly where you left off, any time today." />
+      <PageHeader title={t.review.pausedTitle} description={t.review.pausedSubtitle} />
       <Card className="p-6 sm:p-8">
         <p className="text-lg font-semibold">
-          {session.progress.answered} of {session.progress.total} done
+          {t.review.done(session.progress.answered, session.progress.total)}
         </p>
-        <p className="mt-1 text-sm text-muted-foreground">{session.progress.remaining} left in this session.</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t.review.leftInSession(session.progress.remaining)}</p>
         <div className="mt-6 flex flex-wrap gap-2">
           <Button size="lg" onClick={onResume} loading={busy} autoFocus>
-            <Play aria-hidden /> Resume
+            <Play className="rtl:rotate-180" aria-hidden /> {t.review.resume}
           </Button>
           <Button asChild size="lg" variant="ghost">
-            <Link href="/dashboard">Back to dashboard</Link>
+            <Link href="/dashboard">{t.common.backToDashboard}</Link>
           </Button>
         </div>
       </Card>
@@ -378,42 +384,43 @@ function Paused({ session, onResume, busy }: { session: ReviewSession; onResume:
 }
 
 function Done({ session }: { session: ReviewSession | null }) {
+  const { t, fmt } = useI18n();
   const s = session?.summary;
   return (
     <>
-      <PageHeader title="Daily Review" />
+      <PageHeader title={t.review.title} />
       <Card className="flex flex-col items-center px-6 py-12 text-center">
         <span className="grid size-14 place-items-center rounded-2xl bg-success-soft text-success">
           <CheckCircle2 className="size-7" aria-hidden />
         </span>
-        <h2 className="mt-4 text-xl font-semibold">{s && s.attempts > 0 ? 'Session complete' : 'All caught up'}</h2>
+        <h2 className="mt-4 text-xl font-semibold">{s && s.attempts > 0 ? t.review.sessionComplete : t.review.caughtUp}</h2>
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          {s && s.attempts > 0 ? 'Nice work. Every answer has already updated your schedule.' : 'Nothing is due right now. New entries are first reviewed the day after you add them.'}
+          {s && s.attempts > 0 ? t.review.sessionCompleteBody : t.review.caughtUpBody}
         </p>
         {s && s.attempts > 0 && (
           <dl className="mt-6 grid w-full max-w-sm grid-cols-3 gap-2">
-            <SummaryStat label="Remembered" value={s.remembered} className="text-success" />
-            <SummaryStat label="Difficult" value={s.difficult} className="text-warning" />
-            <SummaryStat label="Forgotten" value={s.forgotten} className="text-danger" />
+            <SummaryStat label={t.outcomes.remembered} value={fmt.num(s.remembered)} className="text-success" />
+            <SummaryStat label={t.outcomes.difficult} value={fmt.num(s.difficult)} className="text-warning" />
+            <SummaryStat label={t.outcomes.forgotten} value={fmt.num(s.forgotten)} className="text-danger" />
           </dl>
         )}
         <div className="mt-8 flex flex-wrap justify-center gap-2">
           <Button asChild>
-            <Link href="/dashboard">Back to dashboard</Link>
+            <Link href="/dashboard">{t.common.backToDashboard}</Link>
           </Button>
           <Button asChild variant="secondary">
             <Link href="/notebook/new">
-              <Plus aria-hidden /> Add words
+              <Plus aria-hidden /> {t.review.addWords}
             </Link>
           </Button>
         </div>
       </Card>
-      <MasteryReady title="Finished their cycle: confirm mastery" className="mt-4" />
+      <MasteryReady afterReview className="mt-4" />
     </>
   );
 }
 
-function SummaryStat({ label, value, className }: { label: string; value: number; className?: string }) {
+function SummaryStat({ label, value, className }: { label: string; value: string; className?: string }) {
   return (
     <div className="flex flex-col-reverse rounded-xl bg-surface-2 px-3 py-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>

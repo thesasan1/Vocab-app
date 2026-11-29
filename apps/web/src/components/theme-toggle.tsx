@@ -3,23 +3,26 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const options = [
-  { value: 'light', label: 'Light', Icon: Sun },
-  { value: 'dark', label: 'Dark', Icon: Moon },
-  { value: 'system', label: 'System', Icon: Monitor },
+  { value: 'light', Icon: Sun },
+  { value: 'dark', Icon: Moon },
+  { value: 'system', Icon: Monitor },
 ] as const;
 
 /** Segmented light / dark / system control. */
 export function ThemeToggle({ className }: { className?: string }) {
+  const t = useT();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   return (
-    <div role="radiogroup" aria-label="Theme" className={cn('inline-flex rounded-xl border bg-surface-2 p-0.5', className)}>
-      {options.map(({ value, label, Icon }) => {
+    <div role="radiogroup" aria-label={t.common.theme} className={cn('inline-flex rounded-xl border bg-surface-2 p-0.5', className)}>
+      {options.map(({ value, Icon }) => {
         const active = mounted && theme === value;
+        const label = t.common.themes[value];
         return (
           <button
             key={value}

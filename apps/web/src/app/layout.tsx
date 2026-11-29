@@ -1,13 +1,23 @@
 import type { Metadata, Viewport } from 'next';
+import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { Providers } from '@/components/providers';
+import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_META, dictFor, isLocale, type Locale } from '@/lib/i18n/config';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: { default: 'Vocab', template: '%s · Vocab' },
-  description: 'Learn English vocabulary for good: a notebook, spaced review and practice that turn words into usable language.',
-  applicationName: 'Vocab',
-};
+async function requestLocale(): Promise<{ locale: Locale; explicit: boolean }> {
+  const v = (await cookies()).get(LOCALE_COOKIE)?.value;
+  return isLocale(v) ? { locale: v, explicit: true } : { locale: DEFAULT_LOCALE, explicit: false };
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await requestLocale();
+  return {
+    title: { default: 'Vocab', template: '%s · Vocab' },
+    description: dictFor(locale).meta.description,
+    applicationName: 'Vocab',
+  };
+}
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -19,11 +29,15 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+/** The locale comes from a cookie so the server renders the right language and direction from the first byte. */
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const { locale, explicit } = await requestLocale();
   return (
-    <html lang="en" dir="ltr" suppressHydrationWarning>
+    <html lang={locale} dir={LOCALE_META[locale].dir} suppressHydrationWarning>
       <body>
-        <Providers>{children}</Providers>
+        <Providers locale={locale} explicitLocale={explicit}>
+          {children}
+        </Providers>
       </body>
     </html>
   );

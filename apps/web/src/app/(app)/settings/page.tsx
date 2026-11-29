@@ -3,14 +3,17 @@
 import { LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { PageHeader } from '@/components/page-header';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/lib/i18n';
 
 export default function SettingsPage() {
   const { user, logout } = useAuth();
+  const t = useT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -22,40 +25,47 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Your account and preferences." />
+      <PageHeader title={t.settings.title} description={t.settings.subtitle} />
       <div className="space-y-4">
         <Card className="divide-y">
-          <Row label="Email" value={user?.email ?? ''} note={user?.emailVerified ? 'Confirmed' : 'Not confirmed yet'} />
-          <Row label="Name" value={user?.name ?? 'Not set'} />
-          <div className="flex items-center justify-between gap-4 p-5">
+          <Row label={t.settings.email} value={user?.email ?? ''} ltr note={user?.emailVerified ? t.settings.confirmed : t.settings.notConfirmed} />
+          <Row label={t.settings.name} value={user?.name ?? t.common.notSet} />
+          <div className="flex flex-wrap items-center justify-between gap-4 p-5">
             <div>
-              <p className="text-sm font-medium">Appearance</p>
-              <p className="text-sm text-muted-foreground">Light, dark, or follow your device.</p>
+              <p className="text-sm font-medium">{t.settings.language}</p>
+              <p className="text-sm text-muted-foreground">{t.settings.languageHint}</p>
+            </div>
+            <LanguageSwitcher />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+            <div>
+              <p className="text-sm font-medium">{t.settings.appearance}</p>
+              <p className="text-sm text-muted-foreground">{t.settings.appearanceHint}</p>
             </div>
             <ThemeToggle />
           </div>
         </Card>
         <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
-            <p className="text-sm font-medium">Sign out</p>
-            <p className="text-sm text-muted-foreground">End this session on this device.</p>
+            <p className="text-sm font-medium">{t.settings.signOut}</p>
+            <p className="text-sm text-muted-foreground">{t.settings.signOutHint}</p>
           </div>
           <Button variant="secondary" onClick={signOut} loading={busy}>
-            <LogOut aria-hidden /> Sign out
+            <LogOut className="rtl:rotate-180" aria-hidden /> {t.settings.signOut}
           </Button>
         </Card>
-        <p className="px-1 text-sm text-muted-foreground">Learning preferences, reminders, sessions and account deletion arrive with the next settings update.</p>
+        <p className="px-1 text-sm text-muted-foreground">{t.settings.comingSoon}</p>
       </div>
     </>
   );
 }
 
-function Row({ label, value, note }: { label: string; value: string; note?: string }) {
+function Row({ label, value, note, ltr }: { label: string; value: string; note?: string; ltr?: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 p-5">
       <p className="text-sm font-medium">{label}</p>
       <p className="min-w-0 truncate text-sm text-muted-foreground">
-        {value}
+        <bdi dir={ltr ? 'ltr' : 'auto'}>{value}</bdi>
         {note && <span className="ms-2 rounded-full bg-surface-2 px-2 py-0.5 text-xs">{note}</span>}
       </p>
     </div>

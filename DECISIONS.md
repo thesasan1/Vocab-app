@@ -105,3 +105,19 @@
 - **Review flow:** the answer stays hidden until the learner reveals it (button, Space or Enter); outcomes are Forgotten / Difficult / Remembered on keys 1 / 2 / 3, ordered worst to best so the default thumb position is not "Remembered". After each answer the client re-reads the session from the server, which stays the source of truth for order, progress and completion.
 - **Retries:** one `Idempotency-Key` per (session, entry) answer, kept until the server confirms, so a retry after a network error can never record twice. `NO_PENDING_REVIEW`, `REVIEW_NOT_DUE` and `ENTRY_NOT_FOUND` mean the card was settled elsewhere: the client refreshes and moves on.
 - **E2E time travel:** browser tests make reviews due by updating `ReviewSchedule.dueOn/targetOn` directly in the test database (`e2e/helpers.ts#makeDue`). We chose this over a test-only API endpoint so production code has no back door; real scheduling rules stay covered by the engine and API integration tests.
+
+## D-021 — Interface languages: English and Persian
+- **Date:** 2026-11-29
+- **Approach:** typed in-repo dictionaries (`apps/web/src/lib/i18n/en.ts`, `fa.ts`). English defines the contract; Persian is typed against it, and a unit test checks both have exactly the same keys. Plurals and interpolation are functions. No i18n library: two locales, no translation workflow yet, and full type safety.
+- **No locale in URLs.** The app is private (behind sign-in), so locale-prefixed routes add nothing for SEO and complicate every link. The choice lives in a `vocab_locale` cookie, read by the root layout so the server renders the right `lang`/`dir` and text from the first byte (no flash), and in the account's `interfaceLanguage` setting.
+- **Precedence:** a language chosen on this device (cookie) wins; a device with no choice adopts the account's language after sign-in; changing it while signed in saves to the account.
+- **Direction:** Persian sets `dir="rtl"` on `<html>`; layout uses logical utilities (`ms-`, `ps-`, `start-`, `border-s`), directional icons flip with `rtl:rotate-180`. Learner content keeps its own direction regardless of UI language: English terms and examples are `dir="ltr"`, Persian meanings `dir="rtl"`, aligned to the page's reading side.
+- **Formatting:** numbers and dates use `Intl` with `fa-IR` (Persian digits, Solar Hijri calendar) or `en`. Calendar days (`YYYY-MM-DD`) are formatted in UTC so they never shift.
+- **Validation messages:** shared zod schemas keep English messages for the API; the web maps zod issue codes (and the API's validation details) to translated messages.
+- **Not translated:** server-side domain error messages without a specific UI mapping fall back to the API's English text; emails are English for now.
+
+## D-023 — Refresh grace window re-issues instead of rejecting
+- **Date:** 2026-11-29 (amends D-012)
+- **Problem:** CI caught a flaky browser test, and the cause was a real bug. When a page navigation aborts an in-flight `/auth/refresh`, the server has already rotated the token, but the browser never stores the new cookie. The next page presents the replaced token and got `REFRESH_RACE`, so the user was sent to sign in. After 15 seconds it got `REFRESH_REUSED`, which **revoked the session**. Quick navigation or a flaky mobile connection could therefore log people out.
+- **Decision:** within the 15-second grace window, a replaced token is honoured: the session rotates again and returns fresh tokens. The window stays anchored to the original rotation (re-issues don't extend it). After it, replaying a replaced token still revokes the session (theft detection unchanged). The token whose response was lost stops working.
+- **Trade-off:** a token stolen in the same 15 seconds as a legitimate rotation could be used once. This is the standard "refresh token reuse interval" trade-off (Auth0, Okta).

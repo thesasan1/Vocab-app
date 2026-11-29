@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 9)_
+_Last updated: 2026-11-29 (session 10)_
 
 ## Current state
 Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. The web app foundation (1.4) and auth screens are in place; notebook and review screens are next.
@@ -33,7 +33,7 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Mastery confirmation (6.2): evidence form on the entry page, ready-for-mastery lists on the dashboard and after a review session, archive on success; API fix so archived entries no longer report `masteryEligible` (PR #9).
+English and Persian interface (D-021): every screen translated, RTL layout for Persian, locale-aware numbers and dates, language switcher on auth pages, the sidebar, the mobile More menu and Settings, saved to the account (PR #10).
 
 ## Exact next recommended task
 1. **1.5 PWA foundation**: web app manifest (name, icons in all required sizes incl. maskable, theme colours for light and dark, `display: standalone`, start URL `/dashboard`), a service worker that precaches the app shell and serves an offline fallback page (never caches `/api/*` responses with user data), an install prompt in Settings, and an E2E check that the manifest is valid and the offline page is served. Record the caching policy in DECISIONS.
@@ -46,8 +46,8 @@ Mastery confirmation (6.2): evidence form on the entry page, ready-for-mastery l
 | shared (Vitest) | 16 passed |
 | api unit (Jest) | 8 passed |
 | api integration (Jest + PostgreSQL 16) | 48 passed (12 learning, 20 auth/account, 10 vocabulary, 6 reviews/archive) |
-| web unit (Vitest) | 22 passed |
-| web E2E (Playwright, desktop + mobile) | 24 passed |
+| web unit (Vitest) | 28 passed |
+| web E2E (Playwright, desktop + mobile) | 26 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

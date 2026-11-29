@@ -11,25 +11,27 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { categoryName, fromEntryData, type Entry } from '@/lib/vocabulary';
+import { useT } from '@/lib/i18n';
+import { fromEntryData, type Entry } from '@/lib/vocabulary';
 
 export default function EditEntryPage() {
   const { id } = useParams<{ id: string }>();
   const { api } = useAuth();
+  const t = useT();
   const router = useRouter();
   const [entry, setEntry] = useState<Entry | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.request<Entry>(`/vocabulary/${id}`).then(setEntry, (e: unknown) => setError(errorMessage(e)));
-  }, [api, id]);
+    api.request<Entry>(`/vocabulary/${id}`).then(setEntry, (e: unknown) => setError(errorMessage(e, t)));
+  }, [api, id, t]);
 
   return (
     <div className="mx-auto max-w-2xl">
       <Link href={`/notebook/${id}`} className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden /> Back to entry
+        <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden /> {t.entry.backToEntry}
       </Link>
-      <PageHeader title="Edit entry" description={entry ? `${categoryName(entry.category)}. The category can’t change, so its learning history stays intact.` : undefined} />
+      <PageHeader title={t.entry.editTitle} description={entry ? t.entry.editSubtitle(t.categories[entry.category].name) : undefined} />
       {error ? (
         <Alert tone="error">{error}</Alert>
       ) : !entry ? (

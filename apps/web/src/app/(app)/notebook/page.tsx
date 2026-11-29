@@ -1,6 +1,6 @@
 'use client';
 
-import { CATEGORIES, ENTRY_STATUSES, type EntrySort } from '@vocab/shared';
+import { CATEGORY_SLUGS, ENTRY_STATUSES, type EntrySort } from '@vocab/shared';
 import { BookOpen, Plus, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -13,11 +13,11 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
 
-  SORT_LABELS,
-  STATUS_META,
+  SORTS,
   dueLabel,
   entrySummary,
   filtersFromParams,
@@ -34,6 +34,7 @@ const PAGE_SIZE = 20;
 
 function Notebook() {
   const { api } = useAuth();
+  const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -84,9 +85,9 @@ function Notebook() {
         setItems(page.items);
         setCursor(page.nextCursor);
       },
-      (e: unknown) => id === reqId.current && setError(errorMessage(e)),
+      (e: unknown) => id === reqId.current && setError(errorMessage(e, t)),
     );
-  }, [fetchPage]);
+  }, [fetchPage, t]);
   useEffect(load, [load]);
 
   useEffect(() => {
@@ -103,11 +104,11 @@ function Notebook() {
       setItems((xs) => [...(xs ?? []), ...page.items]);
       setCursor(page.nextCursor);
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorMessage(e, t));
     } finally {
       setLoadingMore(false);
     }
-  }, [cursor, loadingMore, fetchPage]);
+  }, [cursor, loadingMore, fetchPage, t]);
 
   // Infinite scroll, with the button as the accessible fallback.
   const sentinel = useRef<HTMLDivElement>(null);
@@ -124,19 +125,19 @@ function Notebook() {
   return (
     <>
       <PageHeader
-        title="My Notebook"
-        description="Everything you’re learning, in one place."
+        title={t.notebook.title}
+        description={t.notebook.subtitle}
         actions={
           <Button asChild className="hidden sm:inline-flex">
             <Link href="/notebook/new">
-              <Plus aria-hidden /> Quick Add
+              <Plus aria-hidden /> {t.common.quickAdd}
             </Link>
           </Button>
         }
       />
 
       <div className="mb-5 space-y-3">
-        <div role="tablist" aria-label="Collection" className="inline-flex rounded-xl border bg-surface-2 p-0.5">
+        <div role="tablist" aria-label={t.notebook.collection} className="inline-flex rounded-xl border bg-surface-2 p-0.5">
           {(['all', 'active', 'archive'] as const).map((c) => (
             <button
               key={c}
@@ -145,7 +146,7 @@ function Notebook() {
               onClick={() => setFilters({ collection: c })}
               className={cn('rounded-[10px] px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground', filters.collection === c && 'bg-surface text-foreground shadow-sm')}
             >
-              {c === 'all' ? 'All' : c === 'active' ? 'Active' : 'Archive'}
+              {t.notebook[c]}
             </button>
           ))}
         </div>
@@ -157,21 +158,21 @@ function Notebook() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search terms, meanings, examples…"
-              aria-label="Search notebook"
+              placeholder={t.notebook.searchPlaceholder}
+              aria-label={t.notebook.searchLabel}
               dir="auto"
               className="h-11 w-full rounded-xl border bg-surface ps-10 pe-3.5 text-[15px] shadow-xs placeholder:text-muted-foreground/70 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/15"
             />
           </div>
           <div className="grid grid-cols-3 gap-2 sm:flex">
-            <FilterSelect label="Category" value={filters.category} onChange={(v) => setFilters({ category: v as NotebookFilters['category'] })} options={CATEGORIES.map((c) => ({ value: c.slug, label: c.name }))} all="All categories" />
-            <FilterSelect label="Status" value={filters.status} onChange={(v) => setFilters({ status: v as NotebookFilters['status'] })} options={ENTRY_STATUSES.map((s) => ({ value: s, label: STATUS_META[s].label }))} all="Any status" />
-            <FilterSelect label="Sort" value={filters.sort} onChange={(v) => setFilters({ sort: (v || 'created_desc') as EntrySort })} options={Object.entries(SORT_LABELS).map(([value, label]) => ({ value, label }))} />
+            <FilterSelect label={t.notebook.category} value={filters.category} onChange={(v) => setFilters({ category: v as NotebookFilters['category'] })} options={CATEGORY_SLUGS.map((c) => ({ value: c, label: t.categories[c].name }))} all={t.notebook.allCategories} />
+            <FilterSelect label={t.notebook.statusLabel} value={filters.status} onChange={(v) => setFilters({ status: v as NotebookFilters['status'] })} options={ENTRY_STATUSES.map((s) => ({ value: s, label: t.status[s] }))} all={t.notebook.anyStatus} />
+            <FilterSelect label={t.notebook.sortLabel} value={filters.sort} onChange={(v) => setFilters({ sort: (v || 'created_desc') as EntrySort })} options={SORTS.map((value) => ({ value, label: t.sort[value] }))} />
           </div>
         </div>
 
         {tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5" aria-label="Filter by tag">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.notebook.filterByTag}>
             {tags.slice(0, 24).map((t) => {
               const on = filters.tag === t.name;
               return (
@@ -193,11 +194,11 @@ function Notebook() {
         <div className="space-y-3">
           <Alert tone="error">{error}</Alert>
           <Button variant="secondary" onClick={load}>
-            Try again
+            {t.common.tryAgain}
           </Button>
         </div>
       ) : items === null ? (
-        <ul className="space-y-2" aria-busy aria-label="Loading entries">
+        <ul className="space-y-2" aria-busy aria-label={t.notebook.loadingEntries}>
           {Array.from({ length: 5 }, (_, i) => (
             <li key={i}>
               <Card className="space-y-2 p-4">
@@ -211,7 +212,7 @@ function Notebook() {
         <EmptyState filtered={filtered} onClear={() => { setSearch(''); router.replace(pathname); }} />
       ) : (
         <>
-          <ul className="space-y-2" aria-label="Entries">
+          <ul className="space-y-2" aria-label={t.notebook.entries}>
             {items.map((e) => (
               <li key={e.id}>
                 <EntryRow entry={e} today={today} />
@@ -221,7 +222,7 @@ function Notebook() {
           <div ref={sentinel} className="mt-4 flex justify-center">
             {cursor && (
               <Button variant="secondary" onClick={loadMore} loading={loadingMore}>
-                Load more
+                {t.notebook.loadMore}
               </Button>
             )}
           </div>
@@ -232,17 +233,20 @@ function Notebook() {
 }
 
 function EntryRow({ entry, today }: { entry: Entry; today: string }) {
+  const { t, fmt, dir } = useI18n();
+  /** Mixed-direction text aligns with the page, whatever its own direction. */
+  const align = dir === 'rtl' ? 'text-right' : 'text-left';
   const summary = entrySummary(entry);
   const r = entry.nextReview;
   return (
     <Link href={`/notebook/${entry.id}`} className="block rounded-(--radius-card) focus-visible:outline-offset-4">
       <Card className="flex items-start gap-4 p-4 transition-[border-color,transform] duration-150 hover:border-accent/40 active:scale-[0.995]">
         <div className="min-w-0 flex-1">
-          <p dir="auto" className="truncate text-[16px] font-semibold">
+          <p dir="ltr" className={cn('truncate text-[16px] font-semibold', align)}>
             {entry.term}
           </p>
           {summary && (
-            <p dir={summary.fa ? 'rtl' : 'auto'} lang={summary.fa ? 'fa' : undefined} className={cn('mt-0.5 truncate text-sm text-muted-foreground', summary.fa && 'text-left')}>
+            <p dir={summary.fa ? 'rtl' : 'auto'} lang={summary.fa ? 'fa' : undefined} className={cn('mt-0.5 truncate text-sm text-muted-foreground', align)}>
               {summary.text}
             </p>
           )}
@@ -256,7 +260,7 @@ function EntryRow({ entry, today }: { entry: Entry; today: string }) {
             ))}
           </div>
         </div>
-        {r && <span className={cn('shrink-0 pt-0.5 text-xs font-medium', r.isOverdue ? 'text-warning' : r.isDue ? 'text-accent' : 'text-muted-foreground')}>{dueLabel(r, today)}</span>}
+        {r && <span className={cn('shrink-0 pt-0.5 text-xs font-medium', r.isOverdue ? 'text-warning' : r.isDue ? 'text-accent' : 'text-muted-foreground')}>{dueLabel(r, today, t, fmt)}</span>}
       </Card>
     </Link>
   );
@@ -281,23 +285,24 @@ function FilterSelect({ label, value, onChange, options, all }: { label: string;
 }
 
 function EmptyState({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
+  const { t } = useI18n();
   return (
     <Card className="flex flex-col items-center px-6 py-14 text-center">
       <span className="grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent-soft-foreground">
         {filtered ? <Search className="size-6" aria-hidden /> : <BookOpen className="size-6" aria-hidden />}
       </span>
-      <h2 className="mt-4 text-lg font-semibold">{filtered ? 'No matches' : 'Your notebook is empty'}</h2>
+      <h2 className="mt-4 text-lg font-semibold">{filtered ? t.notebook.noMatches : t.notebook.emptyTitle}</h2>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-        {filtered ? 'Nothing matches these filters. Try a different search or clear the filters.' : 'Add your first expression, phrasal verb or common mistake. Its review schedule starts automatically.'}
+        {filtered ? t.notebook.noMatchesBody : t.notebook.emptyBody}
       </p>
       {filtered ? (
         <Button variant="secondary" className="mt-6" onClick={onClear}>
-          <X aria-hidden /> Clear filters
+          <X aria-hidden /> {t.notebook.clearFilters}
         </Button>
       ) : (
         <Button asChild className="mt-6">
           <Link href="/notebook/new">
-            <Plus aria-hidden /> Add your first entry
+            <Plus aria-hidden /> {t.notebook.addFirst}
           </Link>
         </Button>
       )}
