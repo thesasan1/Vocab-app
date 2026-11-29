@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { CategoryBadge, StatusBadge } from '@/components/entry-badges';
+import { MasteryPanel } from '@/components/mastery-panel';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,7 @@ function EntryDetail() {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [archived, setArchived] = useState(false);
   const today = useMemo(localToday, []);
 
   const load = useCallback(() => {
@@ -98,6 +100,11 @@ function EntryDetail() {
       <BackLink />
       {created && <Alert tone="success">Saved to your notebook. Its first review is scheduled.</Alert>}
       {deleteError && <Alert tone="error">{deleteError}</Alert>}
+      {archived && entry.nextReview && (
+        <Alert tone="success">
+          Mastery confirmed. It’s in your Archive now. First check-in: {dueLabel(entry.nextReview, today).replace(/^Due /, '')}.
+        </Alert>
+      )}
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
@@ -121,6 +128,18 @@ function EntryDetail() {
           </Button>
         </div>
       </header>
+
+      {entry.status === 'mastered' && (
+        <MasteryPanel
+          entry={entry}
+          onConfirmed={(e) => {
+            setEntry(e);
+            setArchived(true);
+            api.request<EntryHistory>(`/vocabulary/${id}/history`).then(setHistory, () => undefined);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="p-5 sm:p-6 lg:col-span-2">

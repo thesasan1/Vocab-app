@@ -247,7 +247,8 @@ function toEntryDto(e: EntryRow, today: string) {
           isOverdue: fromDbDate(s.dueOn) < today,
         }
       : null,
-    masteryEligible: e.masteryEligibleAt !== null,
+    // Eligible = a completed active cycle awaiting confirmation (status MASTERED); once archived it no longer applies.
+    masteryEligible: e.status === 'MASTERED',
     createdAt: e.createdAt.toISOString(),
     updatedAt: e.updatedAt.toISOString(),
   };

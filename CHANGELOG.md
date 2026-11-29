@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phase 6.2 mastery confirmation UI)
+- Entry page: mastery check for entries that completed their active cycle (three criteria plus a new sentence of your own), then the entry moves to the Archive with its first archive check scheduled.
+- "Ready for a mastery check" lists on the dashboard and after a review session.
+- E2E: five remembered stages → mastery check (validation, then success) → Archive.
+
+### Fixed
+- API: `masteryEligible` stayed true after an entry was archived; it now reflects the current status (eligible only while `mastered`).
+
 ### Added — 2026-11-29 (Phase 5.4 Daily Review screen)
 - `/review`: today's queue at a glance (total, active, archive, overdue, recovery, time estimate), then one card at a time.
 - Answer hidden until revealed; Forgotten / Difficult / Remembered with keyboard shortcuts (Space, 1, 2, 3); focus moves to each new card.

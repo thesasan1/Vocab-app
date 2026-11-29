@@ -3,6 +3,7 @@
 import { ArrowRight, BookOpen, CheckCircle2, Plus, Repeat2 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { MasteryReady } from '@/components/mastery-ready';
 import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -101,6 +102,7 @@ export default function DashboardPage() {
             </Button>
           </div>
         </Card>
+        <MasteryReady className="md:col-span-5" />
       </div>
     </>
   );

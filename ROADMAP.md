@@ -63,7 +63,7 @@ Provider abstraction (mock + OpenAI adapter), prompt templates with versions (AI
 | Task | Status |
 | --- | --- |
 | 6.1 Engine: mastery evidence, archive cycles, archive outcomes, reactivation, multiple cycles | Completed |
-| 6.2 Mastery confirmation API + UI | In Progress (API done; UI pending) |
+| 6.2 Mastery confirmation API + UI | Completed |
 | 6.3 Archive list, archive due, archive history | Completed (Archive tab in the notebook; archive checks run in Daily Review) |
 
 ## Phase 7 — Notification system — Not Started
