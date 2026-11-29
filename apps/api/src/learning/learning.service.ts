@@ -100,11 +100,12 @@ export class LearningService {
           where: { id: input.entryId, userId: input.userId, deletedAt: null },
           include: { schedule: { include: { cycle: true } } },
         });
-        if (!entry) throw new NotFoundException('Entry not found');
+        if (!entry) throw new NotFoundException({ code: 'ENTRY_NOT_FOUND', message: 'Entry not found' });
         if (!entry.schedule) throw new ConflictException({ code: 'NO_PENDING_REVIEW', message: 'This entry has no pending review' });
         if (input.sessionId) {
           const session = await tx.reviewSession.findFirst({ where: { id: input.sessionId, userId: input.userId } });
-          if (!session) throw new NotFoundException('Review session not found');
+          if (!session) throw new NotFoundException({ code: 'SESSION_NOT_FOUND', message: 'Review session not found' });
+          if (session.completedAt) throw new ConflictException({ code: 'SESSION_COMPLETED', message: 'This review session is already complete' });
         }
 
         const timezone = await this.timezoneFor(input.userId, tx);
@@ -159,6 +160,7 @@ export class LearningService {
           await this.replaceSchedule(tx, input.userId, entry.id, targetCycle, t.nextReview, false);
         }
         await this.insertEvents(tx, input.userId, entry.id, t.events, { current: cycle.id, new: newCycleId }, attempt.id, now);
+        if (input.sessionId) await this.advanceSession(tx, input.sessionId, now);
 
         const nextCycleKind = t.newCycle ? t.newCycle.kind : cycleFromDb(cycle).kind;
         const result: ReviewResult = {
@@ -192,7 +194,7 @@ export class LearningService {
     const now = params.now ?? new Date();
     return this.prisma.$transaction(async (tx) => {
       const entry = await tx.vocabularyEntry.findFirst({ where: { id: params.entryId, userId: params.userId, deletedAt: null } });
-      if (!entry) throw new NotFoundException('Entry not found');
+      if (!entry) throw new NotFoundException({ code: 'ENTRY_NOT_FOUND', message: 'Entry not found' });
       const lastActive = await tx.learningCycle.findFirst({
         where: { entryId: entry.id, kind: 'ACTIVE' },
         orderBy: { sequence: 'desc' },
@@ -325,6 +327,23 @@ export class LearningService {
         data: e.data as Prisma.InputJsonValue,
         occurredAt: new Date(at.getTime() + i),
       })),
+    });
+  }
+
+  /**
+   * Session progress = distinct snapshot entries answered in this session. The
+   * session completes when every snapshot entry was answered or is no longer due.
+   */
+  private async advanceSession(tx: Tx, sessionId: string, now: Date) {
+    const session = await tx.reviewSession.findUniqueOrThrow({ where: { id: sessionId } });
+    const answered = await tx.reviewAttempt.findMany({ where: { sessionId }, distinct: ['entryId'], select: { entryId: true } });
+    const done = new Set(answered.map((a) => a.entryId));
+    const stillDue = await tx.reviewSchedule.count({
+      where: { entryId: { in: session.entryIds.filter((id) => !done.has(id)) }, dueOn: { lte: session.forDate }, entry: { deletedAt: null } },
+    });
+    await tx.reviewSession.update({
+      where: { id: sessionId },
+      data: { position: done.size, pausedAt: null, ...(stillDue === 0 ? { completedAt: now } : {}) },
     });
   }
 
