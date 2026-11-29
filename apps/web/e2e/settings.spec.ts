@@ -1,0 +1,106 @@
+import { expect, test } from '@playwright/test';
+import { PASSWORD, signUp } from './helpers';
+
+test('profile and learning preferences are saved', async ({ page }) => {
+  await signUp(page, 'Sara');
+  await page.goto('/settings');
+  const main = page.getByRole('main');
+
+  const profile = main.getByTestId('profile');
+  await profile.getByLabel('Name').fill('Sara Ahmadi');
+  await profile.getByRole('button', { name: 'Save name' }).click();
+  await expect(profile.getByRole('status')).toHaveText('Saved.');
+
+  const prefs = main.getByTestId('preferences');
+  await prefs.getByLabel('Daily review goal').fill('0');
+  await prefs.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(prefs.getByLabel('Daily review goal')).toHaveAttribute('aria-invalid', 'true');
+  await prefs.getByLabel('Daily review goal').fill('25');
+  await prefs.getByLabel('Default category for Quick Add').selectOption('phrasal_verbs');
+  await prefs.getByLabel('Time zone').selectOption('Asia/Tehran');
+  await prefs.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(prefs.getByRole('status')).toHaveText('Saved.');
+
+  // Persisted: reload shows the saved values, the greeting uses the new name, and Quick Add starts on the default category
+  await page.reload();
+  await expect(prefs.getByLabel('Daily review goal')).toHaveValue('25');
+  await expect(prefs.getByLabel('Time zone')).toHaveValue('Asia/Tehran');
+  await page.goto('/dashboard');
+  await expect(main.getByRole('heading', { level: 1 })).toContainText('Sara');
+  await page.goto('/notebook/new');
+  await expect(page.getByLabel('Phrasal verb', { exact: true })).toBeVisible();
+});
+
+test('changing the password signs out other devices; devices can be signed out', async ({ page, browser }) => {
+  const email = await signUp(page);
+
+  // A second device
+  const ctx = await browser.newContext({ timezoneId: 'UTC' });
+  const other = await ctx.newPage();
+  await other.goto('/login');
+  await other.getByLabel('Email').fill(email);
+  await other.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await other.getByRole('button', { name: 'Sign in' }).click();
+  await expect(other).toHaveURL(/\/dashboard$/);
+
+  await page.goto('/settings');
+  const devices = page.getByRole('main').getByTestId('devices');
+  await expect(devices.getByRole('listitem')).toHaveCount(2);
+  await expect(devices.getByText('This device')).toBeVisible();
+
+  // Sign the other device out from here
+  await devices.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(devices.getByRole('listitem')).toHaveCount(1);
+  await expect(devices.getByText('No other devices are signed in.')).toBeVisible();
+  await other.goto('/notebook');
+  await expect(other).toHaveURL(/\/login/);
+
+  // Password change: wrong current password, then success
+  const pw = page.getByRole('main').getByTestId('password');
+  await pw.getByLabel('Current password').fill('not my password');
+  await pw.getByLabel('New password').fill('a brand new passphrase');
+  await pw.getByLabel('Confirm password').fill('a brand new passphrase');
+  await pw.getByRole('button', { name: 'Change password' }).click();
+  await expect(pw.getByText('That password isn’t right.')).toBeVisible();
+  await pw.getByLabel('Current password').fill(PASSWORD);
+  await pw.getByLabel('New password').fill('a brand new passphrase');
+  await pw.getByLabel('Confirm password').fill('a brand new passphrase');
+  await pw.getByRole('button', { name: 'Change password' }).click();
+  await expect(pw.getByText('Password changed.')).toBeVisible();
+
+  // The old password no longer works on another device; the new one does
+  await other.goto('/login');
+  await other.getByLabel('Email').fill(email);
+  await other.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await other.getByRole('button', { name: 'Sign in' }).click();
+  await expect(other.getByRole('main').getByRole('alert')).toContainText('don’t match');
+  await other.getByLabel('Password', { exact: true }).fill('a brand new passphrase');
+  await other.getByRole('button', { name: 'Sign in' }).click();
+  await expect(other).toHaveURL(/\/dashboard$/);
+  await ctx.close();
+});
+
+test('deleting the account requires the password and DELETE, then it is gone', async ({ page }) => {
+  const email = await signUp(page);
+  await page.goto('/settings');
+  const danger = page.getByRole('main').getByTestId('delete-account');
+  await danger.getByRole('button', { name: 'Delete my account' }).click();
+  await danger.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await danger.getByLabel('Type DELETE to confirm').fill('delete');
+  await danger.getByRole('button', { name: 'Delete permanently' }).click();
+  await expect(danger.getByText('Type DELETE in capital letters.')).toBeVisible();
+  await danger.getByLabel('Password', { exact: true }).fill('wrong password');
+  await danger.getByLabel('Type DELETE to confirm').fill('DELETE');
+  await danger.getByRole('button', { name: 'Delete permanently' }).click();
+  await expect(danger.getByText('That password isn’t right.')).toBeVisible();
+  await danger.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await danger.getByRole('button', { name: 'Delete permanently' }).click();
+  await expect(page).toHaveURL(/\/signup\?deleted=1$/);
+  await expect(page.getByRole('main').getByRole('status')).toContainText('deleted');
+
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('don’t match');
+});

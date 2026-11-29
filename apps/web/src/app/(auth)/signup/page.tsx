@@ -2,6 +2,7 @@
 
 import { PASSWORD_MIN, signUpSchema } from '@vocab/shared';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useState, type FormEvent } from 'react';
 import { AuthCard } from '@/components/auth-card';
 import { Alert } from '@/components/ui/alert';
@@ -16,6 +17,7 @@ import { useRedirectIfAuthed } from '@/lib/use-redirect-if-authed';
 function SignUpForm() {
   const { signUp } = useAuth();
   const t = useT();
+  const deleted = useSearchParams().get('deleted') === '1';
   useRedirectIfAuthed();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -58,6 +60,7 @@ function SignUpForm() {
       }
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
+        {deleted && <Alert tone="success">{t.auth.accountDeleted}</Alert>}
         {formError && <Alert tone="error">{formError}</Alert>}
         <Field label={t.auth.name} name="name" dir="auto" autoComplete="name" hint={t.common.optional} error={errors.name} autoFocus />
         <Field label={t.auth.email} dir="ltr" name="email" type="email" autoComplete="email" inputMode="email" required error={errors.email} />
