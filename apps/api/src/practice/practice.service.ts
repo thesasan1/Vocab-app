@@ -1,0 +1,37 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import type { PracticeMode } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { MIN_ENTRIES, MODES, buildQuiz, correctAnswer, eligible, type Mode, type QuizEntry } from './quiz';
+
+const toDb = (m: Mode) => m.toUpperCase() as PracticeMode;
+
+@Injectable()
+export class PracticeService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async entries(userId: string): Promise<QuizEntry[]> {
+    const rows = await this.prisma.vocabularyEntry.findMany({ where: { userId, deletedAt: null }, select: { id: true, term: true, data: true, category: { select: { slug: true } } } });
+    return rows.map((r) => ({ id: r.id, term: r.term, category: r.category.slug, data: (r.data ?? {}) as Record<string, unknown> }));
+  }
+
+  /** How many entries can be practised in each mode, and the minimum each needs. */
+  async modes(userId: string) {
+    const all = await this.entries(userId);
+    return MODES.map((mode) => ({ mode, available: eligible(all, mode).length, minimum: MIN_ENTRIES[mode] }));
+  }
+
+  async quiz(userId: string, mode: Mode, count: number) {
+    return { mode, questions: buildQuiz(await this.entries(userId), mode, count) };
+  }
+
+  /** Checks an answer against the entry itself and records it. Never touches the review schedule. */
+  async answer(userId: string, entryId: string, mode: Mode, choice: string) {
+    const row = await this.prisma.vocabularyEntry.findFirst({ where: { id: entryId, userId, deletedAt: null }, select: { id: true, term: true, data: true, category: { select: { slug: true } } } });
+    if (!row) throw new NotFoundException({ code: 'ENTRY_NOT_FOUND', message: 'Entry not found' });
+    const answer = correctAnswer({ id: row.id, term: row.term, category: row.category.slug, data: (row.data ?? {}) as Record<string, unknown> }, mode);
+    if (answer === null) throw new BadRequestException({ code: 'MODE_NOT_APPLICABLE', message: 'This entry cannot be practised in this mode' });
+    const correct = choice.trim() === answer;
+    await this.prisma.practiceAttempt.create({ data: { userId, entryId, mode: toDb(mode), correct } });
+    return { correct, correctAnswer: answer };
+  }
+}

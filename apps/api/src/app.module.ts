@@ -10,6 +10,7 @@ import { HealthModule } from './health/health.module';
 import { LearningModule } from './learning/learning.module';
 import { AiModule } from './ai/ai.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { PracticeModule } from './practice/practice.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { VocabularyModule } from './vocabulary/vocabulary.module';
@@ -42,6 +43,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ReviewsModule,
     AiModule,
     AnalyticsModule,
+    PracticeModule,
     NotificationsModule,
   ],
   // Throttling runs before authentication so failed logins are counted.

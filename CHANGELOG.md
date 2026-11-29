@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (Phase 9: practice quizzes)
+- Practice page in English and Persian with three quiz modes built from your notebook: pick the meaning, complete the sentence, spot the correct version. Locked modes say how many more entries they need.
+- API: `GET /practice/modes`, `GET /practice/quiz`, `POST /practice/answer` (checked server-side). New `PracticeAttempt` table; practice never changes your review schedule.
+
 ### Added — 2026-11-29 (Phase 8: analytics)
 - API: `GET /analytics/summary` (streak, entry counts by status and category, 30-day outcomes and recall rate, recall by category, hardest items, due today) and `GET /analytics/activity?days=` (reviews per day by outcome).
 - Analytics page in English and Persian: streak, 30-day reviews and recall, an accessible daily activity chart, recall by category, status breakdown and hardest items; empty state for new learners.
