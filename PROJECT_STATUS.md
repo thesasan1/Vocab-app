@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 13)_
+_Last updated: 2026-11-29 (session 15)_
 
 ## Current state
 Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. The web app foundation (1.4) and auth screens are in place; notebook and review screens are next.
@@ -33,22 +33,22 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-AI-assisted Quick Add (Phase 4, D-024): provider abstraction (labelled mock + OpenAI-compatible adapter), versioned prompts, `POST /ai/suggest-entry` (preview only, hybrid, field-level validation, retry, timeout, DB-counted per-user limit, request and cost logging), and a bilingual "Suggest with AI" preview in Quick Add and edit that only fills what you select (PR #15).
+Daily review reminders (Phase 7, D-025): reminder settings, a once-a-minute scheduler that respects time zone and quiet hours, and a bilingual in-app Notifications page with unread badges (PRs #16, #17).
 
 ## Exact next recommended task
-1. **Blocked on the user for real AI:** a provider key (OpenAI or any OpenAI-compatible service) and a monthly budget; until then the mock runs in dev and production refuses to start with the mock.
-2. **Phase 7 notifications:** daily review reminder at the user's chosen time (settings: daily study time, quiet hours, notifications on/off), Web Push with VAPID keys, BullMQ/Redis scheduler, in-app notification list; bilingual.
-3. Then Phase 9 Practice (sentence writing with AI feedback, quizzes from the notebook).
+1. **Web Push (Phase 7.x):** VAPID keys (env; generate with `web-push generate-vapid-keys`), `GET /push/public-key`, `POST/DELETE /push/subscriptions` (PushSubscription model exists), send the daily reminder via push too (NotificationLog channel PUSH, revoke on 404/410), service worker `push` and `notificationclick` handlers, a bilingual "Enable push on this device" toggle in Settings › Reminders. E2E: subscription round-trip with a fake push service.
+2. Then Phase 8 dashboard analytics, and Phase 9 Practice.
+3. **Waiting on user:** a real AI provider key and budget (optional; the mock works).
 
 ## Latest test status (2026-11-29)
 | Package | Result |
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 16 passed |
-| api unit (Jest) | 12 passed |
-| api integration (Jest + PostgreSQL 16) | 56 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 7 AI) |
+| api unit (Jest) | 17 passed |
+| api integration (Jest + PostgreSQL 16) | 59 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 7 AI, 3 notifications) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 40 passed |
+| web E2E (Playwright, desktop + mobile) | 44 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

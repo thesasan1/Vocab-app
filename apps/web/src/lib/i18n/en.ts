@@ -428,6 +428,16 @@ export const en = {
     rateLimited: 'You’ve used the AI assistant a lot this hour. Try again later.',
     invalid: 'The AI returned something unusable. Try again.',
   },
+  inbox: {
+    subtitle: 'Reminders and updates about your learning.',
+    markAllRead: 'Mark all as read',
+    emptyTitle: 'No notifications',
+    emptyBody: 'Your daily review reminder shows up here. Set its time in Settings.',
+    openSettings: 'Reminder settings',
+    unread: 'Unread',
+    dismiss: 'Dismiss',
+    unreadCount: (n: number) => `${n} unread`,
+  },
   languages: { en: 'English', fa: 'Persian' } as Record<string, string>,
   offline: {
     title: 'You’re offline',
