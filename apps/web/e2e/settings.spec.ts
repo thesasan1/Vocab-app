@@ -104,3 +104,19 @@ test('deleting the account requires the password and DELETE, then it is gone', a
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('main').getByRole('alert')).toContainText('don’t match');
 });
+
+test('reminder preferences are saved and quiet hours need both times', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/settings');
+  const r = page.getByRole('main').getByTestId('reminders');
+  await r.getByLabel('Reminder time').fill('19:30');
+  await r.getByLabel('Quiet hours start').fill('23:00');
+  await r.getByRole('button', { name: 'Save reminders' }).click();
+  await expect(r.getByText('Set both times, or leave both empty.')).toBeVisible();
+  await r.getByLabel('Quiet hours end').fill('07:00');
+  await r.getByRole('button', { name: 'Save reminders' }).click();
+  await expect(r.getByRole('status')).toHaveText('Saved.');
+  await page.reload();
+  await expect(r.getByLabel('Reminder time')).toHaveValue('19:30');
+  await expect(r.getByLabel('Quiet hours end')).toHaveValue('07:00');
+});
