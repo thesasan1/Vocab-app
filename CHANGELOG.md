@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phase 2.8 settings)
+- Settings in English and Persian: profile name; learning preferences (daily goal, default Quick Add category, explanation language, time zone); appearance and language; install app; change password (signs out other devices); signed-in devices with per-device and all-others sign-out; permanent account deletion that needs your password and typing DELETE.
+
 ### Added — 2026-11-29 (Phase 1.5 PWA foundation)
 - Installable app: manifest, icons (incl. maskable and Apple touch), shortcuts to Daily Review and Quick Add.
 - Service worker with an offline page in the user's language; build assets cached, API data never cached.

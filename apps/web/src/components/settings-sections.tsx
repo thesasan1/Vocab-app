@@ -1,0 +1,403 @@
+'use client';
+
+import { CATEGORY_SLUGS, changePasswordSchema, PASSWORD_MIN, updateProfileSchema, updateSettingsSchema } from '@vocab/shared';
+import { Laptop, LogOut, Smartphone, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Field } from '@/components/ui/field';
+import { SelectField } from '@/components/ui/form-controls';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ApiError, errorMessage, type PublicUser } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { validate } from '@/lib/form';
+import { LOCALES, useI18n } from '@/lib/i18n';
+import { describeUserAgent } from '@/lib/user-agent';
+import { cn } from '@/lib/utils';
+
+export interface UserSettings {
+  timezone: string;
+  interfaceLanguage: string;
+  learningLanguage: string;
+  explanationLanguage: string;
+  dailyGoal: number;
+  defaultCategory: string | null;
+  theme: string;
+  dailyStudyTime: string | null;
+  quietHoursStart: string | null;
+  quietHoursEnd: string | null;
+  notificationsEnabled: boolean;
+}
+
+interface SessionRow {
+  id: string;
+  userAgent: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+  current: boolean;
+}
+
+export function Section({ title, hint, children, danger, testId }: { title: string; hint?: ReactNode; children: ReactNode; danger?: boolean; testId?: string }) {
+  return (
+    <Card className={cn('p-5 sm:p-6', danger && 'border-danger/40')} data-testid={testId}>
+      <h2 className={cn('font-semibold', danger && 'text-danger')}>{title}</h2>
+      {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
+      <div className="mt-5">{children}</div>
+    </Card>
+  );
+}
+
+/* ───────────── Profile ───────────── */
+
+export function ProfileSection() {
+  const { api, user, setUser } = useAuth();
+  const { t } = useI18n();
+  const [error, setError] = useState<string | undefined>();
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | { error: string }>('idle');
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const name = String(new FormData(e.currentTarget).get('name') ?? '').trim();
+    const v = validate(updateProfileSchema, { name: name || null }, t);
+    if (!v.data) return setError(v.errors.name);
+    setError(undefined);
+    setStatus('saving');
+    try {
+      setUser(await api.request<PublicUser>('/me', { method: 'PATCH', body: v.data }));
+      setStatus('saved');
+    } catch (err) {
+      setStatus({ error: errorMessage(err, t) });
+    }
+  }
+
+  return (
+    <Section title={t.settings.profile} testId="profile">
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2 px-4 py-3 text-sm">
+          <span className="text-muted-foreground">{t.settings.email}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <bdi dir="ltr" className="truncate">
+              {user?.email}
+            </bdi>
+            <Badge tone={user?.emailVerified ? 'success' : 'warning'}>{user?.emailVerified ? t.settings.confirmed : t.settings.notConfirmed}</Badge>
+          </span>
+        </div>
+        <Field label={t.settings.name} name="name" dir="auto" autoComplete="name" maxLength={80} defaultValue={user?.name ?? ''} hint={t.settings.nameHint} error={error} onChange={() => status !== 'idle' && setStatus('idle')} />
+        {typeof status === 'object' && <Alert tone="error">{status.error}</Alert>}
+        <div className="flex items-center gap-3">
+          <Button type="submit" variant="secondary" loading={status === 'saving'}>
+            {t.settings.saveName}
+          </Button>
+          {status === 'saved' && (
+            <span role="status" className="text-sm text-success">
+              {t.settings.saved}
+            </span>
+          )}
+        </div>
+      </form>
+    </Section>
+  );
+}
+
+/* ───────────── Learning preferences ───────────── */
+
+function timeZones(current: string): string[] {
+  let zones: string[] = [];
+  try {
+    zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? [];
+  } catch {
+    zones = [];
+  }
+  return zones.includes(current) ? zones : [current, ...zones];
+}
+
+export function PreferencesSection() {
+  const { api } = useAuth();
+  const { t } = useI18n();
+  const [settings, setSettings] = useState<UserSettings | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | { error: string }>('idle');
+
+  const load = useCallback(() => {
+    setLoadError(null);
+    api.request<UserSettings>('/me/settings').then(setSettings, (e: unknown) => setLoadError(errorMessage(e, t)));
+  }, [api, t]);
+  useEffect(load, [load]);
+
+  const zones = useMemo(() => (settings ? timeZones(settings.timezone) : []), [settings]);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const body = {
+      dailyGoal: Number(f.get('dailyGoal')),
+      defaultCategory: (f.get('defaultCategory') as string) || null,
+      explanationLanguage: String(f.get('explanationLanguage')),
+      timezone: String(f.get('timezone')),
+    };
+    const v = validate(updateSettingsSchema, body, t);
+    if (!v.data) return setErrors(v.errors);
+    setErrors({});
+    setStatus('saving');
+    try {
+      setSettings(await api.request<UserSettings>('/me/settings', { method: 'PATCH', body: v.data }));
+      setStatus('saved');
+    } catch (err) {
+      setErrors(err instanceof ApiError ? err.fieldErrors(t) : {});
+      setStatus({ error: errorMessage(err, t) });
+    }
+  }
+
+  return (
+    <Section title={t.settings.preferences} hint={t.settings.preferencesHint} testId="preferences">
+      {loadError ? (
+        <div className="space-y-3">
+          <Alert tone="error">{loadError}</Alert>
+          <Button variant="secondary" onClick={load}>
+            {t.common.tryAgain}
+          </Button>
+        </div>
+      ) : !settings ? (
+        <div className="grid gap-4 sm:grid-cols-2" aria-busy>
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-16" />
+          ))}
+        </div>
+      ) : (
+        <form onSubmit={onSubmit} noValidate onChange={() => status !== 'idle' && setStatus('idle')} className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t.settings.dailyGoal} name="dailyGoal" type="number" inputMode="numeric" min={1} max={500} dir="ltr" defaultValue={settings.dailyGoal} hint={t.settings.dailyGoalHint} error={errors.dailyGoal} />
+            <SelectField
+              label={t.settings.defaultCategory}
+              name="defaultCategory"
+              defaultValue={settings.defaultCategory ?? ''}
+              placeholder={t.settings.lastUsed}
+              options={CATEGORY_SLUGS.map((c) => ({ value: c, label: t.categories[c].name }))}
+              error={errors.defaultCategory}
+            />
+            <SelectField
+              label={t.settings.explanationLanguage}
+              name="explanationLanguage"
+              defaultValue={settings.explanationLanguage}
+              hint={t.settings.explanationLanguageHint}
+              options={LOCALES.map((l) => ({ value: l, label: t.languages[l] ?? l }))}
+              placeholder={t.common.notSet}
+              error={errors.explanationLanguage}
+            />
+            <SelectField label={t.settings.timezone} name="timezone" defaultValue={settings.timezone} hint={t.settings.timezoneHint} options={zones.map((z) => ({ value: z, label: z.replace(/_/g, ' ') }))} placeholder={t.common.notSet} error={errors.timezone} dir="ltr" />
+          </div>
+          {typeof status === 'object' && <Alert tone="error">{status.error}</Alert>}
+          <div className="flex items-center gap-3">
+            <Button type="submit" loading={status === 'saving'}>
+              {t.settings.savePreferences}
+            </Button>
+            {status === 'saved' && (
+              <span role="status" className="text-sm text-success">
+                {t.settings.saved}
+              </span>
+            )}
+          </div>
+        </form>
+      )}
+    </Section>
+  );
+}
+
+/* ───────────── Password ───────────── */
+
+export function PasswordSection({ onChanged }: { onChanged: () => void }) {
+  const { api } = useAuth();
+  const { t } = useI18n();
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | { error: string }>('idle');
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    const newPassword = String(f.get('newPassword') ?? '');
+    if (newPassword && newPassword !== f.get('confirm')) return setErrors({ confirm: t.auth.passwordsDontMatch });
+    const v = validate(changePasswordSchema, { currentPassword: f.get('currentPassword'), newPassword }, t);
+    if (!v.data) return setErrors(v.errors);
+    setErrors({});
+    setStatus('saving');
+    try {
+      await api.request('/me/password', { method: 'POST', body: v.data });
+      form.reset();
+      setStatus('saved');
+      onChanged();
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'WRONG_PASSWORD') {
+        setErrors({ currentPassword: t.settings.wrongPassword });
+        setStatus('idle');
+      } else setStatus({ error: errorMessage(err, t) });
+    }
+  }
+
+  return (
+    <Section title={t.settings.security} testId="password">
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
+        {status === 'saved' && <Alert tone="success">{t.settings.passwordChanged}</Alert>}
+        {typeof status === 'object' && <Alert tone="error">{status.error}</Alert>}
+        <Field label={t.settings.currentPassword} name="currentPassword" type="password" dir="ltr" autoComplete="current-password" error={errors.currentPassword} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t.auth.newPassword} name="newPassword" type="password" dir="ltr" autoComplete="new-password" hint={t.auth.passwordHint(PASSWORD_MIN)} error={errors.newPassword} />
+          <Field label={t.auth.confirmPassword} name="confirm" type="password" dir="ltr" autoComplete="new-password" error={errors.confirm} />
+        </div>
+        <Button type="submit" variant="secondary" loading={status === 'saving'}>
+          {t.settings.changePassword}
+        </Button>
+      </form>
+    </Section>
+  );
+}
+
+/* ───────────── Devices ───────────── */
+
+export function DevicesSection({ reloadKey }: { reloadKey: number }) {
+  const { api } = useAuth();
+  const { t, fmt } = useI18n();
+  const [rows, setRows] = useState<SessionRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setError(null);
+    api.request<SessionRow[]>('/me/sessions').then(setRows, (e: unknown) => setError(errorMessage(e, t)));
+  }, [api, t]);
+  useEffect(load, [load, reloadKey]);
+
+  async function revoke(ids: string[], key: string) {
+    setBusy(key);
+    setError(null);
+    try {
+      for (const id of ids) await api.request(`/me/sessions/${id}`, { method: 'DELETE' });
+    } catch (e) {
+      setError(errorMessage(e, t));
+    } finally {
+      setBusy(null);
+      load();
+    }
+  }
+
+  const others = rows?.filter((r) => !r.current) ?? [];
+  return (
+    <Section title={t.settings.devices} hint={t.settings.devicesHint} testId="devices">
+      {error && (
+        <Alert tone="error" className="mb-4">
+          {error}
+        </Alert>
+      )}
+      {!rows ? (
+        <div className="space-y-2" aria-busy>
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
+        </div>
+      ) : (
+        <>
+          <ul className="divide-y rounded-xl border" aria-label={t.settings.devices}>
+            {[...rows].sort((a, b) => Number(b.current) - Number(a.current)).map((s) => {
+              const d = describeUserAgent(s.userAgent);
+              const mobile = d && ['iPhone', 'Android', 'iPad'].includes(d.os);
+              const Icon = mobile ? Smartphone : Laptop;
+              return (
+                <li key={s.id} className="flex items-center gap-3 px-4 py-3">
+                  <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                      <span>{d ? t.settings.deviceOn(d.browser, d.os) : t.settings.unknownDevice}</span>
+                      {s.current && <Badge tone="accent">{t.settings.thisDevice}</Badge>}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{t.settings.lastActive(fmt.dateTime(s.lastUsedAt))}</p>
+                  </div>
+                  {!s.current && (
+                    <Button size="sm" variant="ghost" onClick={() => revoke([s.id], s.id)} loading={busy === s.id} disabled={busy !== null}>
+                      {t.settings.signOutDevice}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {others.length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">{t.settings.noOtherDevices}</p>
+          ) : (
+            others.length > 1 && (
+              <Button variant="secondary" className="mt-4" onClick={() => revoke(others.map((o) => o.id), 'all')} loading={busy === 'all'} disabled={busy !== null}>
+                <LogOut className="rtl:rotate-180" aria-hidden /> {t.settings.signOutOthers}
+              </Button>
+            )
+          )}
+        </>
+      )}
+    </Section>
+  );
+}
+
+/* ───────────── Delete account ───────────── */
+
+export function DeleteAccountSection() {
+  const { api } = useAuth();
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const password = String(f.get('password') ?? '');
+    const confirm = String(f.get('confirm') ?? '').trim();
+    const next: Record<string, string> = {};
+    if (!password) next.password = t.errors.field.required;
+    if (confirm !== 'DELETE') next.confirm = t.settings.deleteMismatch;
+    setErrors(next);
+    setFormError(null);
+    if (Object.keys(next).length) return;
+    setBusy(true);
+    try {
+      await api.request('/me', { method: 'DELETE', body: { password, confirm: 'DELETE' } });
+      // The server already ended every session and cleared the cookie; a full reload drops all in-memory state.
+      api.setAccessToken(null);
+      window.location.replace('/signup?deleted=1');
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'WRONG_PASSWORD') setErrors({ password: t.settings.wrongPassword });
+      else setFormError(errorMessage(err, t));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section title={t.settings.dangerZone} hint={t.settings.dangerHint} danger testId="delete-account">
+      {!open ? (
+        <Button variant="danger" onClick={() => setOpen(true)}>
+          <Trash2 aria-hidden /> {t.settings.deleteAccount}
+        </Button>
+      ) : (
+        <form onSubmit={onSubmit} noValidate className="space-y-4 rounded-xl border border-danger/40 bg-danger-soft/40 p-4" aria-labelledby="delete-title">
+          <div>
+            <h3 id="delete-title" className="font-semibold">
+              {t.settings.deleteTitle}
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">{t.settings.deleteBody}</p>
+          </div>
+          {formError && <Alert tone="error">{formError}</Alert>}
+          <Field label={t.auth.password} name="password" type="password" dir="ltr" autoComplete="current-password" autoFocus error={errors.password} />
+          <Field label={t.settings.deleteTypeLabel} name="confirm" dir="ltr" autoComplete="off" autoCapitalize="characters" spellCheck={false} error={errors.confirm} />
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" variant="danger" loading={busy}>
+              {t.settings.deleteConfirm}
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
+              {t.common.cancel}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Section>
+  );
+}

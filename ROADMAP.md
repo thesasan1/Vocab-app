@@ -23,7 +23,7 @@ Statuses: Not Started · In Progress · Blocked · Completed
 | 1.8 Structured logging + request IDs | Not Started | 1.2 | |
 | 1.9 Interface languages: English and Persian (RTL) | Completed | 1.4 | Every screen in both languages; direction, digits and dates follow the locale |
 
-## Phase 2 — Authentication and settings — In Progress (backend complete)
+## Phase 2 — Authentication and settings — Completed (OAuth optional, later)
 | Task | Status |
 | --- | --- |
 | 2.1 Register / login / logout, argon2id hashing | Completed |
@@ -33,10 +33,10 @@ Statuses: Not Started · In Progress · Blocked · Completed
 | 2.5 Profile, settings (timezone, languages, theme, goal, study time, quiet hours, default category) | Completed |
 | 2.6 Session list/revoke, change password, account deletion | Completed |
 | 2.7 Rate limiting (global + auth) | Completed (in-memory; Redis store in Phase 8) |
-| 2.8 Web UI: sign-up, login, verify, reset, settings screens | In Progress (auth screens done; settings: theme + sign-out only) |
+| 2.8 Web UI: sign-up, login, verify, reset, settings screens | Completed |
 | 2.9 OAuth providers | Not Started (architecture ready: sessions are provider-agnostic) |
 
-## Phase 3 — Vocabulary notebook — In Progress (API complete)
+## Phase 3 — Vocabulary notebook — **Completed**
 | Task | Status |
 | --- | --- |
 | 3.1 Category seeding + `GET /categories` with field lists | Completed |
