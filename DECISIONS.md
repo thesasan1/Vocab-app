@@ -105,3 +105,13 @@
 - **Review flow:** the answer stays hidden until the learner reveals it (button, Space or Enter); outcomes are Forgotten / Difficult / Remembered on keys 1 / 2 / 3, ordered worst to best so the default thumb position is not "Remembered". After each answer the client re-reads the session from the server, which stays the source of truth for order, progress and completion.
 - **Retries:** one `Idempotency-Key` per (session, entry) answer, kept until the server confirms, so a retry after a network error can never record twice. `NO_PENDING_REVIEW`, `REVIEW_NOT_DUE` and `ENTRY_NOT_FOUND` mean the card was settled elsewhere: the client refreshes and moves on.
 - **E2E time travel:** browser tests make reviews due by updating `ReviewSchedule.dueOn/targetOn` directly in the test database (`e2e/helpers.ts#makeDue`). We chose this over a test-only API endpoint so production code has no back door; real scheduling rules stay covered by the engine and API integration tests.
+
+## D-021 — Interface languages: English and Persian
+- **Date:** 2026-11-29
+- **Approach:** typed in-repo dictionaries (`apps/web/src/lib/i18n/en.ts`, `fa.ts`). English defines the contract; Persian is typed against it, and a unit test checks both have exactly the same keys. Plurals and interpolation are functions. No i18n library: two locales, no translation workflow yet, and full type safety.
+- **No locale in URLs.** The app is private (behind sign-in), so locale-prefixed routes add nothing for SEO and complicate every link. The choice lives in a `vocab_locale` cookie, read by the root layout so the server renders the right `lang`/`dir` and text from the first byte (no flash), and in the account's `interfaceLanguage` setting.
+- **Precedence:** a language chosen on this device (cookie) wins; a device with no choice adopts the account's language after sign-in; changing it while signed in saves to the account.
+- **Direction:** Persian sets `dir="rtl"` on `<html>`; layout uses logical utilities (`ms-`, `ps-`, `start-`, `border-s`), directional icons flip with `rtl:rotate-180`. Learner content keeps its own direction regardless of UI language: English terms and examples are `dir="ltr"`, Persian meanings `dir="rtl"`, aligned to the page's reading side.
+- **Formatting:** numbers and dates use `Intl` with `fa-IR` (Persian digits, Solar Hijri calendar) or `en`. Calendar days (`YYYY-MM-DD`) are formatted in UTC so they never shift.
+- **Validation messages:** shared zod schemas keep English messages for the API; the web maps zod issue codes (and the API's validation details) to translated messages.
+- **Not translated:** server-side domain error messages without a specific UI mapping fall back to the API's English text; emails are English for now.

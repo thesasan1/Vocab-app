@@ -9,12 +9,14 @@ import { Alert } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/lib/i18n';
 import type { Entry } from '@/lib/vocabulary';
 
 const LAST_CATEGORY = 'vocab.lastCategory';
 
 export default function QuickAddPage() {
   const { api } = useAuth();
+  const t = useT();
   const router = useRouter();
   const [defaultCategory, setDefaultCategory] = useState<CategorySlug | null>(null);
   const [saved, setSaved] = useState<{ id: string; term: string } | null>(null);
@@ -32,10 +34,10 @@ export default function QuickAddPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Quick Add" description="Save it now; fill in the details whenever you like." />
+      <PageHeader title={t.form.quickAddTitle} description={t.form.quickAddSubtitle} />
       {saved && (
         <Alert tone="success" className="mb-4">
-          Saved “<bdi>{saved.term}</bdi>”. Its first review is scheduled.
+          {t.form.savedAnother(saved.term)}
         </Alert>
       )}
       <Card className="p-5 sm:p-7">

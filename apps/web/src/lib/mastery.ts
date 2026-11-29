@@ -1,22 +1,20 @@
-/** The four mastery criteria (AGENTS.md §9.2); the sentence is the fourth piece of evidence. */
-export const MASTERY_CHECKS = [
-  { name: 'meaningRecalled', label: 'Recall the meaning', hint: 'You know what it means without a hint.' },
-  { name: 'structureUnderstood', label: 'Explain how it’s built', hint: 'Its grammar or pattern, and what it combines with.' },
-  { name: 'usageDemonstrated', label: 'Use it naturally', hint: 'You’d use it in the right situation without thinking twice.' },
-] as const;
+/** The three self-check criteria (AGENTS.md §9.2); the sentence is the fourth piece of evidence. Labels live in `t.mastery.checks`. */
+export const MASTERY_CHECKS = ['meaningRecalled', 'structureUnderstood', 'usageDemonstrated'] as const;
+
+export type SentenceProblem = 'empty' | 'tooShort' | 'tooLong' | 'justTerm';
 
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean);
 
 /**
  * Client-side check of the example sentence, mirroring the engine's rule
  * (at least three words) and nudging the learner to actually use the term.
- * Returns a message, or null when acceptable.
+ * Returns the problem key (see `t.mastery.sentence`), or null when acceptable.
  */
-export function masterySentenceProblem(sentence: string, term: string): string | null {
+export function masterySentenceProblem(sentence: string, term: string): SentenceProblem | null {
   const s = sentence.trim();
-  if (!s) return 'Write a sentence that uses it.';
-  if (words(s).length < 3) return 'Use at least three words.';
-  if (s.length > 1000) return 'Keep it under 1,000 characters.';
-  if (s.toLowerCase() === term.trim().toLowerCase()) return 'Write a full sentence, not just the term itself.';
+  if (!s) return 'empty';
+  if (words(s).length < 3) return 'tooShort';
+  if (s.length > 1000) return 'tooLong';
+  if (s.toLowerCase() === term.trim().toLowerCase()) return 'justTerm';
   return null;
 }

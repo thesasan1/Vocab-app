@@ -9,6 +9,9 @@
  *   the token a moment ago) is retried once after a short pause.
  */
 
+import type { Dict } from './i18n/en';
+import { serverFieldMessage } from './i18n/messages';
+
 export interface ApiErrorBody {
   code: string;
   message: string;
@@ -26,12 +29,12 @@ export class ApiError extends Error {
     this.name = 'ApiError';
   }
 
-  /** Field errors from a VALIDATION_ERROR, keyed by field path. */
-  fieldErrors(): Record<string, string> {
+  /** Field errors from a VALIDATION_ERROR, keyed by field path (messages translated when a dictionary is given). */
+  fieldErrors(t?: Dict): Record<string, string> {
     if (this.code !== 'VALIDATION_ERROR' || !Array.isArray(this.details)) return {};
     const out: Record<string, string> = {};
     for (const d of this.details as { path?: string; message?: string }[]) {
-      if (d.path && d.message && !out[d.path]) out[d.path] = d.message;
+      if (d.path && d.message && !out[d.path]) out[d.path] = t ? serverFieldMessage(d.message, t) : d.message;
     }
     return out;
   }
@@ -163,23 +166,30 @@ async function toError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, 'NETWORK_ERROR', 'Something went wrong. Check your connection and try again.');
 }
 
-/** User-facing message for an error from any call. */
-export function errorMessage(err: unknown): string {
+/** User-facing message for an error from any call, in the UI language. */
+export function errorMessage(err: unknown, t: Dict): string {
+  const e = t.errors;
   if (err instanceof ApiError) {
     switch (err.code) {
       case 'INVALID_CREDENTIALS':
-        return 'That email and password don’t match.';
+        return e.invalidCredentials;
       case 'EMAIL_TAKEN':
-        return 'An account with this email already exists. Try signing in.';
+        return e.emailTaken;
       case 'INVALID_TOKEN':
-        return 'This link is invalid or has expired. Request a new one.';
+        return e.invalidToken;
       case 'TOO_MANY_REQUESTS':
-        return 'Too many attempts. Please wait a minute and try again.';
+        return e.tooManyRequests;
       case 'VALIDATION_ERROR':
-        return 'Please check the highlighted fields.';
+        return e.validation;
+      case 'SERVICE_UNAVAILABLE':
+        return e.unavailable;
+      case 'NETWORK_ERROR':
+      case 'INTERNAL_ERROR':
+        return e.generic;
       default:
+        // Domain errors without a translation: the server's English message is better than nothing.
         return err.message;
     }
   }
-  return 'Something went wrong. Check your connection and try again.';
+  return e.generic;
 }

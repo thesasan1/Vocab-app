@@ -9,11 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { ApiError, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/lib/i18n';
 import { validate } from '@/lib/form';
 import { useRedirectIfAuthed } from '@/lib/use-redirect-if-authed';
 
 function SignUpForm() {
   const { signUp } = useAuth();
+  const t = useT();
   useRedirectIfAuthed();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -28,7 +30,7 @@ function SignUpForm() {
       password: f.get('password'),
       ...(name ? { name } : {}),
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    });
+    }, t);
     setFormError(null);
     if (!v.data) return setErrors(v.errors);
     setErrors({});
@@ -36,32 +38,32 @@ function SignUpForm() {
     try {
       await signUp(v.data);
     } catch (err) {
-      setErrors(err instanceof ApiError ? err.fieldErrors() : {});
-      setFormError(errorMessage(err));
+      setErrors(err instanceof ApiError ? err.fieldErrors(t) : {});
+      setFormError(errorMessage(err, t));
       setBusy(false);
     }
   }
 
   return (
     <AuthCard
-      title="Create your account"
-      description="Build a vocabulary you can actually use."
+      title={t.auth.createTitle}
+      description={t.auth.createSubtitle}
       footer={
         <>
-          Already have an account?{' '}
+          {t.auth.haveAccount}{' '}
           <Link href="/login" className="font-medium text-accent hover:underline">
-            Sign in
+            {t.auth.signIn}
           </Link>
         </>
       }
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         {formError && <Alert tone="error">{formError}</Alert>}
-        <Field label="Name" name="name" autoComplete="name" hint="Optional" error={errors.name} autoFocus />
-        <Field label="Email" name="email" type="email" autoComplete="email" inputMode="email" required error={errors.email} />
-        <Field label="Password" name="password" type="password" autoComplete="new-password" required hint={`At least ${PASSWORD_MIN} characters.`} error={errors.password} />
+        <Field label={t.auth.name} name="name" dir="auto" autoComplete="name" hint={t.common.optional} error={errors.name} autoFocus />
+        <Field label={t.auth.email} dir="ltr" name="email" type="email" autoComplete="email" inputMode="email" required error={errors.email} />
+        <Field label={t.auth.password} dir="ltr" name="password" type="password" autoComplete="new-password" required hint={t.auth.passwordHint(PASSWORD_MIN)} error={errors.password} />
         <Button type="submit" size="lg" className="w-full" loading={busy}>
-          Create account
+          {t.auth.createAccount}
         </Button>
       </form>
     </AuthCard>

@@ -1,6 +1,6 @@
 'use client';
 
-import { CATEGORIES, TERM_MAX, createEntrySchema, type CategorySlug } from '@vocab/shared';
+import { CATEGORY_SLUGS, TERM_MAX, createEntrySchema, type CategorySlug } from '@vocab/shared';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
@@ -10,8 +10,10 @@ import { Field } from '@/components/ui/field';
 import { SelectField, TextareaField } from '@/components/ui/form-controls';
 import { ApiError, errorMessage } from '@/lib/api';
 import { validate } from '@/lib/form';
+import { useT } from '@/lib/i18n';
+import type { Dict } from '@/lib/i18n/en';
 import { cn } from '@/lib/utils';
-import { CATEGORY_FIELDS, parseTags, termLabel, toEntryData, type FieldConfig, type FormValues } from '@/lib/vocabulary';
+import { CATEGORY_FIELDS, parseTags, toEntryData, type FieldConfig, type FormValues } from '@/lib/vocabulary';
 
 export interface EntryFormSubmit {
   category: CategorySlug;
@@ -34,6 +36,7 @@ interface Props {
  * the essentials show first and the rest sit under "More details".
  */
 export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSubmit, cancelHref }: Props) {
+  const t = useT();
   const [category, setCategory] = useState<CategorySlug>(initial?.category ?? defaultCategory);
   const [expanded, setExpanded] = useState(() => mode === 'edit' && hasSecondary(initial?.category ?? defaultCategory, initial?.values ?? {}));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -53,7 +56,7 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
     const input: EntryFormSubmit = { category, term, data: toEntryData(category, values), tags: parseTags(String(fd.get('tags') ?? '')) };
 
     setFormError(null);
-    const v = validate(createEntrySchema, input);
+    const v = validate(createEntrySchema, input, t);
     if (!v.data) {
       setErrors(v.errors);
       if (Object.keys(v.errors).some((k) => isSecondary(category, k))) setExpanded(true);
@@ -71,10 +74,10 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
     } catch (err) {
       if (err instanceof ApiError && err.code === 'DUPLICATE_ENTRY') {
         const existingId = (err.details as { existingId?: string } | undefined)?.existingId;
-        setFormError({ message: 'This is already in your notebook.', existingId });
+        setFormError({ message: t.form.duplicate, existingId });
       } else {
-        setErrors(err instanceof ApiError ? err.fieldErrors() : {});
-        setFormError({ message: errorMessage(err) });
+        setErrors(err instanceof ApiError ? err.fieldErrors(t) : {});
+        setFormError({ message: errorMessage(err, t) });
       }
     } finally {
       setBusy(false);
@@ -91,7 +94,7 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
           {formError.message}{' '}
           {formError.existingId && (
             <Link href={`/notebook/${formError.existingId}`} className="font-medium underline">
-              Open the existing entry
+              {t.form.openExisting}
             </Link>
           )}
         </Alert>
@@ -99,18 +102,18 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
 
       {mode === 'create' ? (
         <fieldset>
-          <legend className="mb-2 text-sm font-medium">Category</legend>
+          <legend className="mb-2 text-sm font-medium">{t.form.category}</legend>
           <div role="radiogroup" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {CATEGORIES.map((c) => (
+            {CATEGORY_SLUGS.map((slug) => (
               <label
-                key={c.slug}
+                key={slug}
                 className={cn(
                   'flex cursor-pointer items-center justify-center text-center rounded-xl border bg-surface px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-accent/15',
-                  category === c.slug && 'border-accent bg-accent-soft text-accent-soft-foreground hover:text-accent-soft-foreground',
+                  category === slug && 'border-accent bg-accent-soft text-accent-soft-foreground hover:text-accent-soft-foreground',
                 )}
               >
-                <input type="radio" name="category" value={c.slug} checked={category === c.slug} onChange={() => { setCategory(c.slug); setErrors({}); }} className="sr-only" />
-                {c.name}
+                <input type="radio" name="category" value={slug} checked={category === slug} onChange={() => { setCategory(slug); setErrors({}); }} className="sr-only" />
+                {t.categories[slug].name}
               </label>
             ))}
           </div>
@@ -120,40 +123,40 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
       <Field
         ref={termRef}
         key={`term-${category}`}
-        label={termLabel(category)}
+        label={t.categories[category].term}
         name="term"
-        dir="auto"
+        dir="ltr"
         autoComplete="off"
         autoFocus={mode === 'create'}
         maxLength={TERM_MAX[category]}
         defaultValue={initial?.term}
         error={errors.term}
-        placeholder={category === 'common_mistakes' ? 'e.g. I am boring in this class.' : category === 'phrasal_verbs' ? 'e.g. put off' : 'e.g. a piece of cake'}
+        placeholder={t.form.placeholders[category]}
       />
 
       <div key={`primary-${category}`} className="space-y-4">
         {primary.map((f) => (
-          <DataField key={f.name} f={f} initial={initial?.values[f.name]} error={errors[`data.${f.name}`]} />
+          <DataField key={f.name} f={f} t={t} initial={initial?.values[f.name]} error={errors[`data.${f.name}`]} />
         ))}
       </div>
 
       <div className="rounded-2xl border bg-surface-2/50">
         <button type="button" aria-expanded={expanded} aria-controls="more-details" onClick={() => setExpanded((x) => !x)} className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium">
-          More details
+          {t.form.moreDetails}
           <ChevronDown className={cn('size-4 transition-transform', expanded && 'rotate-180')} aria-hidden />
         </button>
         <div id="more-details" hidden={!expanded} key={`secondary-${category}`} className="space-y-4 border-t px-4 pb-4 pt-4">
           {secondary.map((f) => (
-            <DataField key={f.name} f={f} initial={initial?.values[f.name]} error={errors[`data.${f.name}`]} />
+            <DataField key={f.name} f={f} t={t} initial={initial?.values[f.name]} error={errors[`data.${f.name}`]} />
           ))}
         </div>
       </div>
 
-      <Field label="Tags" name="tags" autoComplete="off" defaultValue={initial?.tags.join(', ')} hint="Separate with commas, e.g. work, travel" error={errors.tags ?? Object.entries(errors).find(([k]) => k.startsWith('tags.'))?.[1]} />
+      <Field label={t.form.tags} name="tags" dir="auto" autoComplete="off" defaultValue={initial?.tags.join(', ')} hint={t.form.tagsHint} error={errors.tags ?? Object.entries(errors).find(([k]) => k.startsWith('tags.'))?.[1]} />
 
       <div className="flex flex-col-reverse gap-2 border-t pt-5 sm:flex-row sm:justify-end">
         <Button asChild variant="ghost">
-          <Link href={cancelHref}>Cancel</Link>
+          <Link href={cancelHref}>{t.common.cancel}</Link>
         </Button>
         {mode === 'create' && (
           <Button
@@ -163,29 +166,30 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
             disabled={busy !== false}
             onClick={() => formRef.current && submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, true)}
           >
-            Save and add another
+            {t.form.saveAndAddAnother}
           </Button>
         )}
         <Button type="submit" loading={busy === 'save'} disabled={busy !== false}>
-          {mode === 'create' ? 'Save to notebook' : 'Save changes'}
+          {mode === 'create' ? t.form.saveToNotebook : t.form.saveChanges}
         </Button>
       </div>
     </form>
   );
 }
 
-function DataField({ f, initial, error }: { f: FieldConfig; initial?: string; error?: string }) {
+function DataField({ f, t, initial, error }: { f: FieldConfig; t: Dict; initial?: string; error?: string }) {
   const common = {
     name: `data.${f.name}`,
-    label: f.label,
+    label: t.fields[f.name] ?? f.name,
     defaultValue: initial,
     error,
-    placeholder: f.placeholder,
-    ...(f.fa ? { dir: 'rtl' as const, lang: 'fa' } : { dir: 'auto' as const }),
+    placeholder: f.placeholder ? t.form.placeholders[f.placeholder] : undefined,
+    // Persian fields read right-to-left; English content stays left-to-right even in the Persian UI.
+    ...(f.fa ? { dir: 'rtl' as const, lang: 'fa' } : { dir: 'ltr' as const, lang: 'en' }),
   };
-  if (f.kind === 'select') return <SelectField {...common} options={f.options ?? []} />;
+  if (f.kind === 'select') return <SelectField {...common} dir={undefined} lang={undefined} placeholder={t.common.notSet} options={(f.options ?? []).map((v) => ({ value: v, label: t.options[v] ?? v }))} />;
   if (f.kind === 'textarea') return <TextareaField {...common} rows={2} />;
-  if (f.kind === 'list') return <TextareaField {...common} rows={2} hint="One per line" />;
+  if (f.kind === 'list') return <TextareaField {...common} rows={2} hint={t.common.onePerLine} />;
   return <Field {...common} autoComplete="off" />;
 }
 

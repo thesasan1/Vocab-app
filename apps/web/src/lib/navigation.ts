@@ -1,8 +1,10 @@
 import { BarChart3, Bell, BookOpen, Dumbbell, LayoutDashboard, Repeat2, Settings, Sparkles, type LucideIcon } from 'lucide-react';
+import type { Dict } from './i18n/en';
 
 export interface NavItem {
   href: string;
-  label: string;
+  /** Key into `t.nav`. */
+  key: keyof Dict['nav'];
   Icon: LucideIcon;
   /** Shown in the mobile bottom bar; the rest live under "More". */
   mobile?: boolean;
@@ -10,14 +12,14 @@ export interface NavItem {
 
 /** The eight primary sections (AGENTS.md §3). Daily Review is the primary action. */
 export const NAV: readonly NavItem[] = [
-  { href: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard, mobile: true },
-  { href: '/notebook', label: 'My Notebook', Icon: BookOpen, mobile: true },
-  { href: '/review', label: 'Daily Review', Icon: Repeat2, mobile: true },
-  { href: '/practice', label: 'Practice', Icon: Dumbbell, mobile: true },
-  { href: '/assistant', label: 'AI Assistant', Icon: Sparkles },
-  { href: '/analytics', label: 'Analytics', Icon: BarChart3 },
-  { href: '/notifications', label: 'Notifications', Icon: Bell },
-  { href: '/settings', label: 'Settings', Icon: Settings },
+  { href: '/dashboard', key: 'dashboard', Icon: LayoutDashboard, mobile: true },
+  { href: '/notebook', key: 'notebook', Icon: BookOpen, mobile: true },
+  { href: '/review', key: 'review', Icon: Repeat2, mobile: true },
+  { href: '/practice', key: 'practice', Icon: Dumbbell, mobile: true },
+  { href: '/assistant', key: 'assistant', Icon: Sparkles },
+  { href: '/analytics', key: 'analytics', Icon: BarChart3 },
+  { href: '/notifications', key: 'notifications', Icon: Bell },
+  { href: '/settings', key: 'settings', Icon: Settings },
 ];
 
 export function isActive(pathname: string, href: string): boolean {

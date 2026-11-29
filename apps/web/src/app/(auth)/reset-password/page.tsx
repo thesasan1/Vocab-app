@@ -10,10 +10,12 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/lib/i18n';
 import { validate } from '@/lib/form';
 
 function ResetForm() {
   const { api } = useAuth();
+  const t = useT();
   const router = useRouter();
   const token = useSearchParams().get('token') ?? '';
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -22,9 +24,9 @@ function ResetForm() {
 
   if (token.length < 16) {
     return (
-      <AuthCard title="Link not valid" description="This reset link is incomplete or has expired.">
+      <AuthCard title={t.auth.linkInvalidTitle} description={t.auth.linkInvalidBody}>
         <Button asChild className="w-full" size="lg">
-          <Link href="/forgot-password">Request a new link</Link>
+          <Link href="/forgot-password">{t.auth.requestNewLink}</Link>
         </Button>
       </AuthCard>
     );
@@ -34,8 +36,8 @@ function ResetForm() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const password = String(f.get('password') ?? '');
-    if (password !== f.get('confirm')) return setErrors({ confirm: 'Passwords don’t match' });
-    const v = validate(resetPasswordSchema, { token, password });
+    if (password !== f.get('confirm')) return setErrors({ confirm: t.auth.passwordsDontMatch });
+    const v = validate(resetPasswordSchema, { token, password }, t);
     setFormError(null);
     if (!v.data) return setErrors(v.errors);
     setErrors({});
@@ -44,19 +46,19 @@ function ResetForm() {
       await api.request('/auth/reset-password', { method: 'POST', body: v.data, noRefresh: true });
       router.replace('/login?reset=1');
     } catch (err) {
-      setFormError(errorMessage(err));
+      setFormError(errorMessage(err, t));
       setBusy(false);
     }
   }
 
   return (
-    <AuthCard title="Choose a new password" description="You’ll be signed out on your other devices.">
+    <AuthCard title={t.auth.chooseNewTitle} description={t.auth.chooseNewSubtitle}>
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         {formError && <Alert tone="error">{formError}</Alert>}
-        <Field label="New password" name="password" type="password" autoComplete="new-password" required autoFocus hint={`At least ${PASSWORD_MIN} characters.`} error={errors.password} />
-        <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password" required error={errors.confirm} />
+        <Field label={t.auth.newPassword} dir="ltr" name="password" type="password" autoComplete="new-password" required autoFocus hint={t.auth.passwordHint(PASSWORD_MIN)} error={errors.password} />
+        <Field label={t.auth.confirmPassword} dir="ltr" name="confirm" type="password" autoComplete="new-password" required error={errors.confirm} />
         <Button type="submit" size="lg" className="w-full" loading={busy}>
-          Update password
+          {t.auth.updatePassword}
         </Button>
       </form>
     </AuthCard>

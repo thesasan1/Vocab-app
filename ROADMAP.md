@@ -21,6 +21,7 @@ Statuses: Not Started · In Progress · Blocked · Completed
 | 1.6 CI workflow (GitHub Actions: install, typecheck, test, Postgres service) | Completed | 1.2 | Green on PRs |
 | 1.7 DB integration test harness (real Postgres per test run) | Completed | 1.3 | Integration tests run locally and in CI |
 | 1.8 Structured logging + request IDs | Not Started | 1.2 | |
+| 1.9 Interface languages: English and Persian (RTL) | Completed | 1.4 | Every screen in both languages; direction, digits and dates follow the locale |
 
 ## Phase 2 — Authentication and settings — In Progress (backend complete)
 | Task | Status |

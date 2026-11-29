@@ -9,9 +9,11 @@ import { Button } from '@/components/ui/button';
 import { FullPageSpinner } from '@/components/full-page-spinner';
 import { ApiError, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/lib/i18n';
 
 function Verify() {
   const { api, status, user, setUser } = useAuth();
+  const t = useT();
   const token = useSearchParams().get('token') ?? '';
   const [state, setState] = useState<'pending' | 'done' | { error: string }>('pending');
   const sent = useRef(false);
@@ -19,30 +21,31 @@ function Verify() {
   useEffect(() => {
     if (sent.current) return;
     sent.current = true;
-    if (token.length < 16) return setState({ error: 'This verification link is incomplete or has expired.' });
+    if (token.length < 16) return setState({ error: t.auth.verifyLinkInvalid });
     api
       .request('/auth/verify-email', { method: 'POST', body: { token }, noRefresh: true })
       .then(() => setState('done'))
       .catch((err: unknown) => {
         if (err instanceof ApiError && err.code === 'ALREADY_VERIFIED') setState('done');
-        else setState({ error: errorMessage(err) });
+        else setState({ error: errorMessage(err, t) });
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, token]);
 
   useEffect(() => {
     if (state === 'done' && user && !user.emailVerified) setUser({ ...user, emailVerified: true });
   }, [state, user, setUser]);
 
-  if (state === 'pending') return <FullPageSpinner label="Verifying your email" />;
-  const next = status === 'authenticated' ? { href: '/dashboard', label: 'Go to dashboard' } : { href: '/login', label: 'Sign in' };
+  if (state === 'pending') return <FullPageSpinner label={t.auth.verifying} />;
+  const next = status === 'authenticated' ? { href: '/dashboard', label: t.auth.goToDashboard } : { href: '/login', label: t.auth.signIn };
   return (
-    <AuthCard title={state === 'done' ? 'Email confirmed' : 'Couldn’t confirm your email'}>
+    <AuthCard title={state === 'done' ? t.auth.emailConfirmedTitle : t.auth.emailNotConfirmedTitle}>
       <div className="space-y-4">
-        {state === 'done' ? <Alert tone="success">Thanks! Your email address is confirmed.</Alert> : <Alert tone="error">{state.error}</Alert>}
+        {state === 'done' ? <Alert tone="success">{t.auth.emailConfirmedBody}</Alert> : <Alert tone="error">{state.error}</Alert>}
         <Button asChild size="lg" className="w-full">
           <Link href={next.href}>{next.label}</Link>
         </Button>
-        {state !== 'done' && status === 'authenticated' && <p className="text-center text-sm text-muted-foreground">You can send a new link from your dashboard.</p>}
+        {state !== 'done' && status === 'authenticated' && <p className="text-center text-sm text-muted-foreground">{t.auth.resendFromDashboard}</p>}
       </div>
     </AuthCard>
   );

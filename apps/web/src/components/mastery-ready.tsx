@@ -5,11 +5,14 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/lib/i18n';
 import type { EntryPage } from '@/lib/vocabulary';
 
 /** Entries that finished their active cycle and await a mastery check. Renders nothing when there are none. */
-export function MasteryReady({ title = 'Ready for a mastery check', className }: { title?: string; className?: string }) {
+export function MasteryReady({ afterReview, className }: { afterReview?: boolean; className?: string }) {
   const { api } = useAuth();
+  const t = useT();
+  const title = afterReview ? t.mastery.readyAfterReview : t.mastery.readyTitle;
   const [page, setPage] = useState<EntryPage | null>(null);
   useEffect(() => {
     api.request<EntryPage>('/vocabulary?status=mastered&sort=updated_desc&limit=5').then(setPage, () => setPage(null));
@@ -32,7 +35,7 @@ export function MasteryReady({ title = 'Ready for a mastery check', className }:
       </ul>
       {page.nextCursor && (
         <Link href="/notebook?status=mastered" className="block border-t px-5 py-3 text-sm font-medium text-accent hover:underline">
-          See all
+          {t.common.seeAll}
         </Link>
       )}
     </Card>

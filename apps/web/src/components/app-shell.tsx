@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/lib/i18n';
 import { isActive, NAV } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
@@ -18,27 +20,28 @@ import { cn } from '@/lib/utils';
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user } = useAuth();
+  const t = useT();
   const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => setMoreOpen(false), [pathname]);
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:shadow-card">
-        Skip to content
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:shadow-card">
+        {t.common.skipToContent}
       </a>
 
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-e bg-surface/60 px-4 py-5 backdrop-blur lg:flex">
-        <Link href="/dashboard" className="px-2" aria-label="Vocab home">
+        <Link href="/dashboard" className="px-2" aria-label={t.common.vocabHome}>
           <Logo />
         </Link>
         <Button asChild className="mt-6 w-full justify-start">
           <Link href="/notebook/new">
-            <Plus aria-hidden /> Quick Add
+            <Plus aria-hidden /> {t.common.quickAdd}
           </Link>
         </Button>
-        <nav aria-label="Main" className="mt-5 flex-1 space-y-0.5">
-          {NAV.map(({ href, label, Icon }) => {
+        <nav aria-label={t.nav.main} className="mt-5 flex-1 space-y-0.5">
+          {NAV.map(({ href, key, Icon }) => {
             const active = isActive(pathname, href);
             return (
               <Link
@@ -51,25 +54,28 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               >
                 <Icon className="size-[18px]" aria-hidden />
-                {label}
+                {t.nav[key]}
               </Link>
             );
           })}
         </nav>
         <div className="space-y-3 border-t pt-4">
-          <ThemeToggle />
+          <div className="flex flex-wrap gap-2">
+            <ThemeToggle />
+            <LanguageSwitcher />
+          </div>
           {user && <p className="truncate px-1 text-xs text-muted-foreground">{user.email}</p>}
         </div>
       </aside>
 
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/80 px-4 backdrop-blur lg:hidden">
-        <Link href="/dashboard" aria-label="Vocab home">
+        <Link href="/dashboard" aria-label={t.common.vocabHome}>
           <Logo />
         </Link>
         <Button asChild size="sm">
           <Link href="/notebook/new">
-            <Plus aria-hidden /> Add
+            <Plus aria-hidden /> {t.common.add}
           </Link>
         </Button>
       </header>
@@ -87,6 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function MobileNav({ pathname, moreOpen, setMoreOpen }: { pathname: string; moreOpen: boolean; setMoreOpen: (v: boolean) => void }) {
   const sheetRef = useRef<HTMLDivElement>(null);
+  const t = useT();
   const primary = NAV.filter((n) => n.mobile);
   const rest = NAV.filter((n) => !n.mobile);
   const moreActive = rest.some((n) => isActive(pathname, n.href));
@@ -103,24 +110,28 @@ function MobileNav({ pathname, moreOpen, setMoreOpen }: { pathname: string; more
     <>
       {moreOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <button aria-label="Close menu" className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setMoreOpen(false)} />
-          <div ref={sheetRef} role="dialog" aria-modal="true" aria-label="More sections" className="absolute inset-x-3 bottom-24 animate-enter rounded-2xl border bg-surface p-2 shadow-card">
-            {rest.map(({ href, label, Icon }) => (
+          <button aria-label={t.common.closeMenu} className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setMoreOpen(false)} />
+          <div ref={sheetRef} role="dialog" aria-modal="true" aria-label={t.common.moreSections} className="absolute inset-x-3 bottom-24 animate-enter rounded-2xl border bg-surface p-2 shadow-card">
+            {rest.map(({ href, key, Icon }) => (
               <Link key={href} href={href} aria-current={isActive(pathname, href) ? 'page' : undefined} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-surface-2 aria-[current=page]:text-accent">
-                <Icon className="size-[18px]" aria-hidden /> {label}
+                <Icon className="size-[18px]" aria-hidden /> {t.nav[key]}
               </Link>
             ))}
             <div className="flex items-center justify-between border-t px-3 pb-1 pt-3">
-              <span className="text-sm text-muted-foreground">Theme</span>
+              <span className="text-sm text-muted-foreground">{t.common.theme}</span>
               <ThemeToggle />
+            </div>
+            <div className="flex items-center justify-between px-3 pb-1 pt-3">
+              <span className="text-sm text-muted-foreground">{t.common.language}</span>
+              <LanguageSwitcher />
             </div>
           </div>
         </div>
       )}
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav aria-label={t.nav.main} className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
           {primary.slice(0, 2).map((n) => (
-            <TabLink key={n.href} {...n} active={isActive(pathname, n.href)} />
+            <TabLink key={n.href} href={n.href} navKey={n.key} Icon={n.Icon} active={isActive(pathname, n.href)} />
           ))}
           <li className="flex justify-center">
             <Link
@@ -129,11 +140,11 @@ function MobileNav({ pathname, moreOpen, setMoreOpen }: { pathname: string; more
               className="-mt-6 grid size-14 place-items-center rounded-2xl bg-accent text-accent-foreground shadow-card ring-4 ring-background transition-transform active:scale-95"
             >
               <NAVIcon href="/review" />
-              <span className="sr-only">Daily Review</span>
+              <span className="sr-only">{t.nav.review}</span>
             </Link>
           </li>
           {primary.slice(3).map((n) => (
-            <TabLink key={n.href} {...n} active={isActive(pathname, n.href)} />
+            <TabLink key={n.href} href={n.href} navKey={n.key} Icon={n.Icon} active={isActive(pathname, n.href)} />
           ))}
           <li>
             <button
@@ -143,7 +154,7 @@ function MobileNav({ pathname, moreOpen, setMoreOpen }: { pathname: string; more
               className={cn('flex w-full flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground', (moreOpen || moreActive) && 'text-accent')}
             >
               {moreOpen ? <X className="size-5" aria-hidden /> : <MoreHorizontal className="size-5" aria-hidden />}
-              More
+              {t.common.more}
             </button>
           </li>
         </ul>
@@ -157,12 +168,13 @@ function NAVIcon({ href }: { href: string }) {
   return <item.Icon className="size-6" aria-hidden />;
 }
 
-function TabLink({ href, label, Icon, active }: { href: string; label: string; Icon: (typeof NAV)[number]['Icon']; active: boolean }) {
+function TabLink({ href, navKey, Icon, active }: { href: string; navKey: (typeof NAV)[number]['key']; Icon: (typeof NAV)[number]['Icon']; active: boolean }) {
+  const t = useT();
   return (
     <li>
       <Link href={href} aria-current={active ? 'page' : undefined} className={cn('flex flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground', active && 'text-accent')}>
         <Icon className="size-5" aria-hidden />
-        {label.replace('My ', '')}
+        {navKey === 'notebook' ? t.nav.notebookShort : t.nav[navKey]}
       </Link>
     </li>
   );

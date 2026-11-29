@@ -1,4 +1,6 @@
-import { CATEGORIES, type CategorySlug, type EntrySort, type EntryStatusValue } from '@vocab/shared';
+import type { CategorySlug, EntrySort, EntryStatusValue } from '@vocab/shared';
+import type { Dict } from './i18n/en';
+import type { Formatters } from './i18n/config';
 
 /* ───────────── API shapes (mirrors apps/api vocabulary + learning DTOs) ───────────── */
 
@@ -49,92 +51,56 @@ export type FieldKind = 'text' | 'textarea' | 'list' | 'select';
 
 export interface FieldConfig {
   name: string;
-  label: string;
   kind: FieldKind;
   /** Persian content: right-to-left with the Persian font. */
   fa?: boolean;
-  options?: readonly { value: string; label: string }[];
+  /** Option values; labels come from the dictionary (`t.options`). */
+  options?: readonly string[];
   /** Shown in Quick Add without expanding "More details". */
   primary?: boolean;
-  placeholder?: string;
+  /** Key into `t.form.placeholders`. */
+  placeholder?: 'verbPattern';
 }
 
-const REGISTER = [
-  { value: 'neutral', label: 'Neutral' },
-  { value: 'informal', label: 'Informal' },
-  { value: 'formal', label: 'Formal' },
-] as const;
+const REGISTER = ['neutral', 'informal', 'formal'] as const;
 
 export const CATEGORY_FIELDS: Record<CategorySlug, readonly FieldConfig[]> = {
   expressions: [
-    { name: 'meaningFa', label: 'Meaning (Persian)', kind: 'text', fa: true, primary: true },
-    { name: 'meaningEn', label: 'Meaning (English)', kind: 'text', primary: true },
-    { name: 'example', label: 'Example sentence', kind: 'textarea', primary: true },
-    { name: 'additionalExample', label: 'Another example', kind: 'textarea' },
-    { name: 'context', label: 'When to use it', kind: 'textarea' },
-    { name: 'register', label: 'Register', kind: 'select', options: REGISTER },
-    { name: 'commonCombinations', label: 'Common combinations', kind: 'list' },
-    { name: 'relatedExpressions', label: 'Related expressions', kind: 'list' },
-    { name: 'pronunciation', label: 'Pronunciation', kind: 'text' },
-    { name: 'notes', label: 'Notes', kind: 'textarea' },
+    { name: 'meaningFa', kind: 'text', fa: true, primary: true },
+    { name: 'meaningEn', kind: 'text', primary: true },
+    { name: 'example', kind: 'textarea', primary: true },
+    { name: 'additionalExample', kind: 'textarea' },
+    { name: 'context', kind: 'textarea' },
+    { name: 'register', kind: 'select', options: REGISTER },
+    { name: 'commonCombinations', kind: 'list' },
+    { name: 'relatedExpressions', kind: 'list' },
+    { name: 'pronunciation', kind: 'text' },
+    { name: 'notes', kind: 'textarea' },
   ],
   phrasal_verbs: [
-    { name: 'meaningFa', label: 'Meaning (Persian)', kind: 'text', fa: true, primary: true },
-    { name: 'explanationEn', label: 'Explanation (English)', kind: 'text', primary: true },
-    { name: 'example', label: 'Example sentence', kind: 'textarea', primary: true },
-    { name: 'verbPattern', label: 'Pattern', kind: 'text', placeholder: 'e.g. put sth off' },
-    {
-      name: 'transitivity',
-      label: 'Transitivity',
-      kind: 'select',
-      options: [
-        { value: 'transitive', label: 'Transitive' },
-        { value: 'intransitive', label: 'Intransitive' },
-        { value: 'both', label: 'Both' },
-      ],
-    },
-    {
-      name: 'separability',
-      label: 'Separability',
-      kind: 'select',
-      options: [
-        { value: 'separable', label: 'Separable' },
-        { value: 'inseparable', label: 'Inseparable' },
-        { value: 'both', label: 'Both' },
-        { value: 'not_applicable', label: 'Not applicable' },
-      ],
-    },
-    { name: 'additionalExamples', label: 'More examples', kind: 'list' },
-    { name: 'commonObjects', label: 'Common objects', kind: 'list' },
-    { name: 'synonyms', label: 'Synonyms', kind: 'list' },
-    { name: 'relatedPhrasalVerbs', label: 'Related phrasal verbs', kind: 'list' },
-    { name: 'register', label: 'Register', kind: 'select', options: REGISTER },
-    { name: 'pronunciation', label: 'Pronunciation', kind: 'text' },
-    { name: 'notes', label: 'Notes', kind: 'textarea' },
+    { name: 'meaningFa', kind: 'text', fa: true, primary: true },
+    { name: 'explanationEn', kind: 'text', primary: true },
+    { name: 'example', kind: 'textarea', primary: true },
+    { name: 'verbPattern', kind: 'text', placeholder: 'verbPattern' },
+    { name: 'transitivity', kind: 'select', options: ['transitive', 'intransitive', 'both'] },
+    { name: 'separability', kind: 'select', options: ['separable', 'inseparable', 'both', 'not_applicable'] },
+    { name: 'additionalExamples', kind: 'list' },
+    { name: 'commonObjects', kind: 'list' },
+    { name: 'synonyms', kind: 'list' },
+    { name: 'relatedPhrasalVerbs', kind: 'list' },
+    { name: 'register', kind: 'select', options: REGISTER },
+    { name: 'pronunciation', kind: 'text' },
+    { name: 'notes', kind: 'textarea' },
   ],
   common_mistakes: [
-    { name: 'correctSentence', label: 'Correct sentence', kind: 'textarea', primary: true },
-    { name: 'explanationFa', label: 'Explanation (Persian)', kind: 'textarea', fa: true, primary: true },
-    { name: 'explanationEn', label: 'Explanation (English)', kind: 'textarea' },
-    { name: 'grammarRule', label: 'Grammar rule', kind: 'textarea' },
-    { name: 'whyItHappens', label: 'Why it happens', kind: 'textarea' },
-    { name: 'additionalCorrectExamples', label: 'More correct examples', kind: 'list' },
-    { name: 'relatedMistakes', label: 'Related mistakes', kind: 'list' },
+    { name: 'correctSentence', kind: 'textarea', primary: true },
+    { name: 'explanationFa', kind: 'textarea', fa: true, primary: true },
+    { name: 'explanationEn', kind: 'textarea' },
+    { name: 'grammarRule', kind: 'textarea' },
+    { name: 'whyItHappens', kind: 'textarea' },
+    { name: 'additionalCorrectExamples', kind: 'list' },
+    { name: 'relatedMistakes', kind: 'list' },
   ],
-};
-
-export function categoryName(slug: CategorySlug): string {
-  return CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;
-}
-
-export function termLabel(slug: CategorySlug): string {
-  return CATEGORIES.find((c) => c.slug === slug)?.termLabel ?? 'Term';
-}
-
-export const CATEGORY_SHORT: Record<CategorySlug, string> = {
-  expressions: 'Expression',
-  phrasal_verbs: 'Phrasal verb',
-  common_mistakes: 'Common mistake',
 };
 
 /** The one-line gloss shown under a term in lists. */
@@ -190,59 +156,42 @@ export function parseTags(raw: string): string[] {
 
 /* ───────────── Status & timeline labels ───────────── */
 
-export const STATUS_META: Record<EntryStatusValue, { label: string; tone: 'neutral' | 'accent' | 'warning' | 'success' | 'muted' }> = {
-  new: { label: 'New', tone: 'accent' },
-  learning: { label: 'Learning', tone: 'neutral' },
-  difficult: { label: 'Difficult', tone: 'warning' },
-  mastered: { label: 'Mastered', tone: 'success' },
-  archived: { label: 'Archived', tone: 'muted' },
-  reactivated: { label: 'Reactivated', tone: 'warning' },
+export const STATUS_TONE: Record<EntryStatusValue, 'neutral' | 'accent' | 'warning' | 'success' | 'muted'> = {
+  new: 'accent',
+  learning: 'neutral',
+  difficult: 'warning',
+  mastered: 'success',
+  archived: 'muted',
+  reactivated: 'warning',
 };
 
-export const SORT_LABELS: Record<EntrySort, string> = {
-  created_desc: 'Newest first',
-  created_asc: 'Oldest first',
-  updated_desc: 'Recently edited',
-  term_asc: 'A to Z',
-  term_desc: 'Z to A',
-};
+export const SORTS: readonly EntrySort[] = ['created_desc', 'created_asc', 'updated_desc', 'term_asc', 'term_desc'];
 
-const EVENT_LABELS: Record<string, string> = {
-  entry_created: 'Added to notebook',
-  entry_edited: 'Edited',
-  cycle_started: 'Learning cycle started',
-  review_recorded: 'Reviewed',
-  stage_advanced: 'Moved to the next stage',
-  reinforcement_scheduled: 'Extra practice scheduled',
-  cycle_completed: 'Learning cycle completed',
-  mastery_eligible: 'Ready for mastery check',
-  mastery_confirmed: 'Mastery confirmed',
-  archived: 'Moved to Archive',
-  archive_retention_completed: 'Archive check passed',
-  cycle_closed_forgotten: 'Cycle restarted after forgetting',
-  archive_reactivated: 'Back in active learning',
-  recovery_cycle_started: 'Recovery cycle started',
-  status_changed: 'Status changed',
-  manual_status_change: 'Status changed manually',
-  correction: 'Correction recorded',
-};
-
-export function eventLabel(type: string, data?: unknown): string {
+export function eventLabel(type: string, data: unknown, t: Dict): string {
   if (type === 'review_recorded' && data && typeof data === 'object' && 'outcome' in data) {
-    const o = String((data as { outcome: unknown }).outcome).toLowerCase();
-    return `Reviewed: ${o === 'remembered' ? 'Remembered' : o === 'difficult' ? 'Difficult' : o === 'forgotten' ? 'Forgotten' : o}`;
+    const o = String((data as { outcome: unknown }).outcome).toLowerCase() as keyof Dict['outcomes'];
+    return t.reviewedWith(t.outcomes[o] ?? o);
   }
-  return EVENT_LABELS[type] ?? type.replace(/_/g, ' ');
+  return t.events[type] ?? type.replace(/_/g, ' ');
 }
 
 /** "Due today", "Overdue by 3 days", "Due in 2 days", "Due Dec 4". `today` is YYYY-MM-DD. */
-export function dueLabel(r: NextReview, today: string): string {
+export function dueLabel(r: Pick<NextReview, 'dueOn'>, today: string, t: Dict, fmt: Formatters): string {
   const days = Math.round((Date.parse(`${r.dueOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
-  if (days === 0) return 'Due today';
-  if (days < 0) return `Overdue by ${-days} ${-days === 1 ? 'day' : 'days'}`;
-  if (days === 1) return 'Due tomorrow';
-  if (days < 7) return `Due in ${days} days`;
-  return `Due ${new Date(`${r.dueOn}T00:00:00Z`).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`;
+  if (days === 0) return t.due.today;
+  if (days < 0) return t.due.overdueBy(-days);
+  if (days === 1) return t.due.tomorrow;
+  if (days < 7) return t.due.inDays(days);
+  return t.due.on(fmt.day(r.dueOn));
+}
+
+/** "today", "tomorrow", "in 3 days" or a short date, for sentences like "First check-in: …". */
+export function whenLabel(dueOn: string, today: string, t: Dict, fmt: Formatters): string {
+  const days = Math.round((Date.parse(`${dueOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+  if (days <= 0) return t.review.next.today;
+  if (days === 1) return t.review.next.tomorrow;
+  if (days < 7) return t.review.next.inDays(days);
+  return fmt.day(dueOn);
 }
 
 export function localToday(): string {
@@ -274,7 +223,7 @@ export function filtersFromParams(p: URLSearchParams): NotebookFilters {
     category: pick('category', ['', 'expressions', 'phrasal_verbs', 'common_mistakes'] as const, ''),
     status: pick('status', ['', 'new', 'learning', 'difficult', 'mastered', 'archived', 'reactivated'] as const, ''),
     tag: (p.get('tag') ?? '').slice(0, 40),
-    sort: pick('sort', Object.keys(SORT_LABELS) as EntrySort[], 'created_desc'),
+    sort: pick('sort', SORTS, 'created_desc'),
   };
 }
 

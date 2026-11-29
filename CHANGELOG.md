@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (English and Persian interface)
+- Full Persian (فارسی) translation of every screen, with right-to-left layout, Vazirmatn typography, Persian digits and Solar Hijri dates.
+- Language switcher on sign-in pages, in the sidebar, the mobile More menu and Settings; remembered per device and saved to the account (`interfaceLanguage`), so a new device follows the account.
+- English vocabulary stays left-to-right inside the Persian interface; Persian meanings stay right-to-left inside the English one.
+- Translated validation messages; dictionary parity test; Persian E2E journey.
+
 ### Added — 2026-11-29 (Phase 6.2 mastery confirmation UI)
 - Entry page: mastery check for entries that completed their active cycle (three criteria plus a new sentence of your own), then the entry moves to the Archive with its first archive check scheduled.
 - "Ready for a mastery check" lists on the dashboard and after a review session.
