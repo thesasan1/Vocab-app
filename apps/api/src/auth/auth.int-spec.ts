@@ -94,10 +94,26 @@ describe('Auth & account (HTTP, PostgreSQL)', () => {
       const cookie2 = refreshCookie(r1);
       expect(cookie2).not.toBe(cookie);
       await authed('get', '/me', r1.body.accessToken).expect(200);
-      // Immediate reuse of the old token looks like a two-tab race: rejected, session kept.
-      const race = await http().post('/api/v1/auth/refresh').set('Cookie', cookie).set('Origin', ORIGIN).expect(401);
-      expect(race.body.error.code).toBe('REFRESH_RACE');
-      await http().post('/api/v1/auth/refresh').set('Cookie', cookie2).set('Origin', ORIGIN).expect(200);
+      // Immediate reuse of the old token (the response carrying its successor was lost,
+      // or a second tab raced): honoured once more within the grace window and rotated again.
+      const race = await http().post('/api/v1/auth/refresh').set('Cookie', cookie).set('Origin', ORIGIN).expect(200);
+      const cookie3 = refreshCookie(race);
+      expect(cookie3).not.toBe(cookie2);
+      await authed('get', '/me', race.body.accessToken).expect(200);
+      // The newest token works; the lost one no longer does.
+      await http().post('/api/v1/auth/refresh').set('Cookie', cookie3).set('Origin', ORIGIN).expect(200);
+    });
+
+    it('anchors the grace window to the original rotation', async () => {
+      const auth = app.get(AuthService);
+      const { cookie } = await register();
+      const t0 = cookie.split('=')[1]!;
+      const rotatedAt = new Date();
+      await auth.refresh(t0, {}, rotatedAt);
+      const again = await auth.refresh(t0, {}, new Date(rotatedAt.getTime() + 10_000));
+      expect(again.refreshToken).toBeTruthy();
+      // Re-issues don't extend the window: 20 s after the original rotation the old token is treated as theft.
+      await expect(auth.refresh(t0, {}, new Date(rotatedAt.getTime() + 20_000))).rejects.toMatchObject({ response: { code: 'REFRESH_REUSED' } });
     });
 
     it('revokes the session when a replaced token is replayed later (theft detection)', async () => {

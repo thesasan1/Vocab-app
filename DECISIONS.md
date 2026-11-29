@@ -123,3 +123,9 @@
 - **Offline scope for now:** a clear offline page. Offline reviewing with a sync queue is a later, separate decision, because it needs conflict rules for the learning engine.
 - **Registration** is in production builds only. The offline page follows the interface language: the page asks the worker to refresh its copy when the language changes.
 - **Install:** Settings shows an Install button when the browser offers the prompt, iOS instructions on iPhone and iPad, and "Installed" in standalone mode.
+
+## D-023 — Refresh grace window re-issues instead of rejecting
+- **Date:** 2026-11-29 (amends D-012)
+- **Problem:** CI caught a flaky browser test, and the cause was a real bug. When a page navigation aborts an in-flight `/auth/refresh`, the server has already rotated the token, but the browser never stores the new cookie. The next page presents the replaced token and got `REFRESH_RACE`, so the user was sent to sign in. After 15 seconds it got `REFRESH_REUSED`, which **revoked the session**. Quick navigation or a flaky mobile connection could therefore log people out.
+- **Decision:** within the 15-second grace window, a replaced token is honoured: the session rotates again and returns fresh tokens. The window stays anchored to the original rotation (re-issues don't extend it). After it, replaying a replaced token still revokes the session (theft detection unchanged). The token whose response was lost stops working.
+- **Trade-off:** a token stolen in the same 15 seconds as a legitimate rotation could be used once. This is the standard "refresh token reuse interval" trade-off (Auth0, Okta).
