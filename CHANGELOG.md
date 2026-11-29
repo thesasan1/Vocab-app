@@ -9,6 +9,9 @@ All notable changes to this project are documented here.
 - PostgreSQL integration test harness (isolated schema per run, real migrations and triggers); 12 integration tests covering Journeys B, C and D, idempotency, concurrency, rollback, ownership, queue priority and append-only enforcement.
 - Category seeding (`seedCategories`, `prisma/seed.ts`). CI now runs integration tests.
 
+### Fixed
+- Entry timeline order was nondeterministic when two events shared a timestamp (e.g. `entry_created` and `cycle_started`), which failed CI intermittently. Added `EntryEvent.seq` (migration `20261129000200_entry_event_seq`) and order by `(occurredAt, seq)`.
+
 ### Added — 2026-11-29 (Phase 0 / Phase 1 foundation)
 - pnpm monorepo: `apps/api`, `packages/learning-engine`, `packages/shared`.
 - `@vocab/learning-engine`: timezone-aware calendar scheduling, active Day 1/3/7/14/30 cycles, Difficult reinforcement, Forgotten recovery cycles, mastery confirmation, archive 7d/1m/3m/6m retention cycles, archive reactivation, daily review queue with spec priority ordering. 32 unit tests.

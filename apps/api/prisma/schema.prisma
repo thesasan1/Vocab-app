@@ -323,11 +323,13 @@ model EntryEvent {
   type       EntryEventType
   data       Json           @default("{}")
   occurredAt DateTime       @default(now()) @db.Timestamptz(3)
+  /// Monotonic insertion order; breaks ties between events with the same occurredAt.
+  seq        BigInt         @unique @default(autoincrement())
 
   user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   entry VocabularyEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
 
-  @@index([entryId, occurredAt])
+  @@index([entryId, occurredAt, seq])
   @@index([userId, type, occurredAt])
 }
 

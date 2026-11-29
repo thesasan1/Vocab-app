@@ -244,7 +244,7 @@ export class LearningService {
     const [cycles, attempts, events] = await Promise.all([
       this.prisma.learningCycle.findMany({ where: { entryId }, orderBy: [{ createdAt: 'asc' }] }),
       this.prisma.reviewAttempt.findMany({ where: { entryId }, orderBy: { reviewedAt: 'asc' } }),
-      this.prisma.entryEvent.findMany({ where: { entryId }, orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }] }),
+      this.prisma.entryEvent.findMany({ where: { entryId }, orderBy: [{ occurredAt: 'asc' }, { seq: 'asc' }] }),
     ]);
     return {
       entry,

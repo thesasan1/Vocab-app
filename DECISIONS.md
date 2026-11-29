@@ -45,3 +45,9 @@
 
 ## D-010 — Configuration validated at startup
 - **Decision:** Zod-validated environment; production rejects mock AI, console email, missing Redis, and short or reused JWT secrets. Error messages never print values.
+
+## D-011 — Timeline ordering uses a database sequence
+- **Date:** 2026-11-29
+- **Context:** Several events from one transition share a timestamp; ordering by UUID made the history order random.
+- **Decision:** `EntryEvent.seq` (BIGSERIAL) records insertion order; timelines sort by `(occurredAt, seq)`.
+- **Consequences:** Deterministic history; one extra indexed column.
