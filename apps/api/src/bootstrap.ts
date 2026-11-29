@@ -5,7 +5,9 @@ import { AllExceptionsFilter } from './common/http-exception.filter';
 import type { Env } from './config/env';
 
 /** Shared app configuration for main.ts and integration tests. */
-export function configureApp(app: INestApplication, env: Pick<Env, 'WEB_ORIGIN' | 'NODE_ENV'>): void {
+export function configureApp(app: INestApplication, env: Pick<Env, 'WEB_ORIGIN' | 'NODE_ENV'> & Partial<Pick<Env, 'TRUST_PROXY_HOPS'>>): void {
+  // Client IPs (rate limiting, session metadata) come from X-Forwarded-For only through trusted proxies.
+  if (env.TRUST_PROXY_HOPS) (app as INestApplication & { set(k: string, v: unknown): void }).set('trust proxy', env.TRUST_PROXY_HOPS);
   app.use(helmet());
   app.enableCors({ origin: env.WEB_ORIGIN, credentials: true });
   app.setGlobalPrefix('api/v1', { exclude: ['health/live', 'health/ready'] });

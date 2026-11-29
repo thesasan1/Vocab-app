@@ -22,6 +22,11 @@ export const envSchema = z
     /** Requests per minute per client on sensitive auth endpoints. */
     AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(300),
+    /**
+     * Number of reverse proxies in front of the API whose X-Forwarded-For is trusted
+     * (the web app's /api/v1 proxy counts as one). 0 = use the socket address.
+     */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     AI_PROVIDER: z.enum(['mock', 'openai']).default('mock'),
     OPENAI_API_KEY: z.string().optional(),
     VAPID_PUBLIC_KEY: z.string().optional(),

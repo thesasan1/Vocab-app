@@ -1,9 +1,9 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 5)_
+_Last updated: 2026-11-29 (session 6)_
 
 ## Current state
-Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. There is no web frontend yet.
+Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. The web app foundation (1.4) and auth screens are in place; notebook and review screens are next.
 
 ## Completed
 - Monorepo (pnpm workspaces), strict TypeScript base config.
@@ -19,7 +19,8 @@ Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and 
 
 ## In progress
 - Phase 1: web foundation (1.4), PWA (1.5) and structured logging (1.8) not started.
-- Phases 2, 3, 5 and 6: web screens pending (needs 1.4).
+- Web: notebook, Quick Add, review, archive, full settings screens pending. Sections without screens show an honest upcoming state.
+- PWA (1.5) not started.
 
 ## Pending
 Phases 2–4 and 7–10 entirely; persistence/API/UI parts of Phases 5 and 6.
@@ -32,11 +33,11 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Review and archive API with 6 HTTP integration tests (PR #5).
+Web foundation (1.4) with auth screens, app shell and Playwright E2E in CI (PR #6).
 
 ## Exact next recommended task
-1. **1.4 Web foundation** (`apps/web`, Next.js App Router + TypeScript): design tokens, light/dark/system theme, RTL-ready layout (Persian text), app shell with navigation and Quick Add entry point, typed API client using `@vocab/shared` schemas, auth flow (access token in memory, refresh via cookie, `REFRESH_RACE` retry), sign-up, login, verify, forgot/reset password screens, protected routes, Playwright smoke test, CI job.
-2. Then notebook screens (list, details, Quick Add), then the review screen (prompt, reveal, outcome, progress, summary).
+1. **3.7 Notebook screens**: list with search, category/status/tag filters, Active/Archive tabs and infinite scroll (`GET /vocabulary`); entry details with the learning timeline (`GET /vocabulary/:id/history`), edit and delete; Quick Add form per category (fields from `GET /categories`) with duplicate handling (`DUPLICATE_ENTRY` → link to the existing entry). Persian fields use `dir="auto"`. E2E: add → appears in list → edit → delete.
+2. Then 5.4 review screen (session start/resume, prompt → reveal → outcome, progress, summary) and 6.2 mastery confirmation UI.
 
 ## Latest test status (2026-11-29)
 | Package | Result |
@@ -45,6 +46,8 @@ Review and archive API with 6 HTTP integration tests (PR #5).
 | shared (Vitest) | 16 passed |
 | api unit (Jest) | 8 passed |
 | api integration (Jest + PostgreSQL 16) | 48 passed (12 learning, 20 auth/account, 10 vocabulary, 6 reviews/archive) |
+| web unit (Vitest) | 8 passed |
+| web E2E (Playwright, desktop + mobile) | 14 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

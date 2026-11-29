@@ -16,7 +16,7 @@ Statuses: Not Started · In Progress · Blocked · Completed
 | 1.1 Monorepo, TS config, workspace scripts | Completed | — | `pnpm test` / `pnpm typecheck` run all packages |
 | 1.2 API foundation (Nest, config validation, Prisma service, health, error envelope, Helmet, Swagger) | Completed | 1.1 | API tests pass |
 | 1.3 Prisma schema + initial migration + append-only triggers | Completed | — | Migrations apply on PostgreSQL 16 |
-| 1.4 Web foundation (Next.js, Tailwind, shadcn/ui, design tokens, light/dark, RTL/LTR, app shell + navigation) | Not Started | 1.1 | Builds; responsive shell with all 8 sections |
+| 1.4 Web foundation (Next.js, Tailwind, shadcn/ui, design tokens, light/dark, RTL/LTR, app shell + navigation) | Completed | 1.1 | Builds; responsive shell with all 8 sections |
 | 1.5 PWA foundation (manifest, service worker, offline fallback) | Not Started | 1.4 | Installable, offline page served |
 | 1.6 CI workflow (GitHub Actions: install, typecheck, test, Postgres service) | Completed | 1.2 | Green on PRs |
 | 1.7 DB integration test harness (real Postgres per test run) | Completed | 1.3 | Integration tests run locally and in CI |
@@ -32,7 +32,7 @@ Statuses: Not Started · In Progress · Blocked · Completed
 | 2.5 Profile, settings (timezone, languages, theme, goal, study time, quiet hours, default category) | Completed |
 | 2.6 Session list/revoke, change password, account deletion | Completed |
 | 2.7 Rate limiting (global + auth) | Completed (in-memory; Redis store in Phase 8) |
-| 2.8 Web UI: sign-up, login, verify, reset, settings screens | Not Started (needs 1.4) |
+| 2.8 Web UI: sign-up, login, verify, reset, settings screens | In Progress (auth screens done; settings: theme + sign-out only) |
 | 2.9 OAuth providers | Not Started (architecture ready: sessions are provider-agnostic) |
 
 ## Phase 3 — Vocabulary notebook — In Progress (API complete)
