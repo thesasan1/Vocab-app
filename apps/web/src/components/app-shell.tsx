@@ -1,0 +1,169 @@
+'use client';
+
+import { MoreHorizontal, Plus, X } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Logo } from '@/components/logo';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/lib/auth';
+import { isActive, NAV } from '@/lib/navigation';
+import { cn } from '@/lib/utils';
+
+/**
+ * Responsive shell: a sidebar on desktop, a bottom bar on mobile with Daily
+ * Review in the centre and Quick Add always one tap away (AGENTS.md §3).
+ */
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const { user } = useAuth();
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => setMoreOpen(false), [pathname]);
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:shadow-card">
+        Skip to content
+      </a>
+
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-dvh flex-col border-e bg-surface/60 px-4 py-5 backdrop-blur lg:flex">
+        <Link href="/dashboard" className="px-2" aria-label="Vocab home">
+          <Logo />
+        </Link>
+        <Button asChild className="mt-6 w-full justify-start">
+          <Link href="/notebook/new">
+            <Plus aria-hidden /> Quick Add
+          </Link>
+        </Button>
+        <nav aria-label="Main" className="mt-5 flex-1 space-y-0.5">
+          {NAV.map(({ href, label, Icon }) => {
+            const active = isActive(pathname, href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground',
+                  active && 'bg-accent-soft text-accent-soft-foreground hover:bg-accent-soft hover:text-accent-soft-foreground',
+                )}
+              >
+                <Icon className="size-[18px]" aria-hidden />
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="space-y-3 border-t pt-4">
+          <ThemeToggle />
+          {user && <p className="truncate px-1 text-xs text-muted-foreground">{user.email}</p>}
+        </div>
+      </aside>
+
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/80 px-4 backdrop-blur lg:hidden">
+        <Link href="/dashboard" aria-label="Vocab home">
+          <Logo />
+        </Link>
+        <Button asChild size="sm">
+          <Link href="/notebook/new">
+            <Plus aria-hidden /> Add
+          </Link>
+        </Button>
+      </header>
+
+      <main id="main" tabIndex={-1} className="min-w-0 px-4 pb-28 pt-6 outline-none sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">
+        <div key={pathname} className="mx-auto max-w-5xl animate-enter">
+          {children}
+        </div>
+      </main>
+
+      <MobileNav pathname={pathname} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />
+    </div>
+  );
+}
+
+function MobileNav({ pathname, moreOpen, setMoreOpen }: { pathname: string; moreOpen: boolean; setMoreOpen: (v: boolean) => void }) {
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const primary = NAV.filter((n) => n.mobile);
+  const rest = NAV.filter((n) => !n.mobile);
+  const moreActive = rest.some((n) => isActive(pathname, n.href));
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    sheetRef.current?.querySelector<HTMLElement>('a,button')?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMoreOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreOpen, setMoreOpen]);
+
+  return (
+    <>
+      {moreOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <button aria-label="Close menu" className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setMoreOpen(false)} />
+          <div ref={sheetRef} role="dialog" aria-modal="true" aria-label="More sections" className="absolute inset-x-3 bottom-24 animate-enter rounded-2xl border bg-surface p-2 shadow-card">
+            {rest.map(({ href, label, Icon }) => (
+              <Link key={href} href={href} aria-current={isActive(pathname, href) ? 'page' : undefined} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-surface-2 aria-[current=page]:text-accent">
+                <Icon className="size-[18px]" aria-hidden /> {label}
+              </Link>
+            ))}
+            <div className="flex items-center justify-between border-t px-3 pb-1 pt-3">
+              <span className="text-sm text-muted-foreground">Theme</span>
+              <ThemeToggle />
+            </div>
+          </div>
+        </div>
+      )}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
+          {primary.slice(0, 2).map((n) => (
+            <TabLink key={n.href} {...n} active={isActive(pathname, n.href)} />
+          ))}
+          <li className="flex justify-center">
+            <Link
+              href="/review"
+              aria-current={isActive(pathname, '/review') ? 'page' : undefined}
+              className="-mt-6 grid size-14 place-items-center rounded-2xl bg-accent text-accent-foreground shadow-card ring-4 ring-background transition-transform active:scale-95"
+            >
+              <NAVIcon href="/review" />
+              <span className="sr-only">Daily Review</span>
+            </Link>
+          </li>
+          {primary.slice(3).map((n) => (
+            <TabLink key={n.href} {...n} active={isActive(pathname, n.href)} />
+          ))}
+          <li>
+            <button
+              type="button"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen(!moreOpen)}
+              className={cn('flex w-full flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground', (moreOpen || moreActive) && 'text-accent')}
+            >
+              {moreOpen ? <X className="size-5" aria-hidden /> : <MoreHorizontal className="size-5" aria-hidden />}
+              More
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </>
+  );
+}
+
+function NAVIcon({ href }: { href: string }) {
+  const item = NAV.find((n) => n.href === href)!;
+  return <item.Icon className="size-6" aria-hidden />;
+}
+
+function TabLink({ href, label, Icon, active }: { href: string; label: string; Icon: (typeof NAV)[number]['Icon']; active: boolean }) {
+  return (
+    <li>
+      <Link href={href} aria-current={active ? 'page' : undefined} className={cn('flex flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground', active && 'text-accent')}>
+        <Icon className="size-5" aria-hidden />
+        {label.replace('My ', '')}
+      </Link>
+    </li>
+  );
+}

@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-29 (Phase 1.4 web foundation, Phase 2.8 auth screens)
+- `apps/web`: Next.js 16 app with design tokens, light/dark/system themes, Inter + Vazirmatn, reduced-motion support.
+- Responsive app shell: desktop sidebar; mobile bottom bar with Daily Review in the centre, a More sheet and an always-visible Add button; skip link.
+- All eight sections routed. Dashboard shows today's review count (with loading, error and caught-up states) and an email-confirmation banner with resend. Settings has theme and sign-out. Other sections show what they will do until their phase lands.
+- Sign-up, sign-in, forgot password, reset password and verify email screens, validated with the shared schemas.
+- Typed API client with single-flight token refresh; same-origin `/api/v1` proxy.
+- 8 Vitest unit tests, 7 Playwright E2E scenarios on desktop and mobile (14 runs), added to CI.
+- API: `TRUST_PROXY_HOPS` setting.
+
 ### Added — 2026-11-29 (Phases 5.3, 5.6, 6.2, 6.3 review and archive API)
 - `GET /reviews/today`, `GET /reviews/overdue`: the daily queue in spec priority order, with card content.
 - `POST /reviews/:entryId/attempt` with a required `Idempotency-Key` header.

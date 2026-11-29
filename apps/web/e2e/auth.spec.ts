@@ -1,0 +1,100 @@
+import { expect, test, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+const password = 'correct horse battery staple';
+
+async function signUp(page: Page) {
+  const email = `e2e-${randomUUID()}@example.com`;
+  await page.goto('/signup');
+  await page.getByLabel('Name').fill('Sara Ahmadi');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  return email;
+}
+
+test('sign up lands on the dashboard with an empty review queue', async ({ page }) => {
+  await signUp(page);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Sara');
+  await expect(page.getByText('All caught up')).toBeVisible();
+  await expect(page.getByText('Confirm your email address')).toBeVisible();
+});
+
+test('the session survives a reload and protected pages redirect when signed out', async ({ page }) => {
+  await signUp(page);
+  await page.reload();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByText('All caught up')).toBeVisible();
+
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login/);
+
+  await page.goto('/notebook');
+  await expect(page).toHaveURL(/\/login\?next=%2Fnotebook$/);
+});
+
+test('login shows errors and returns to the requested page', async ({ page }) => {
+  const email = await signUp(page);
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login/);
+
+  await page.goto('/login?next=/settings');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('wrong password here');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('don’t match');
+
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole('main').getByText(email)).toBeVisible();
+});
+
+test('sign up rejects an email that is already registered', async ({ page, browser }) => {
+  const email = await signUp(page);
+  const other = await browser.newPage();
+  await other.goto('/signup');
+  await other.getByLabel('Email').fill(email);
+  await other.getByLabel('Password').fill(password);
+  await other.getByRole('button', { name: 'Create account' }).click();
+  await expect(other.getByRole('main').getByRole('alert')).toContainText('already exists');
+  await other.close();
+});
+
+test('every primary section is reachable from the navigation', async ({ page, isMobile }) => {
+  await signUp(page);
+  const sections = ['My Notebook', 'Daily Review', 'Practice', 'AI Assistant', 'Analytics', 'Notifications', 'Settings', 'Dashboard'];
+  for (const name of sections) {
+    const nav = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
+    const link = nav.getByRole('link', { name: name.replace('My ', ''), exact: false });
+    if (isMobile && (await link.count()) === 0) {
+      await nav.getByRole('button', { name: 'More' }).click();
+      await page.getByRole('dialog', { name: 'More sections' }).getByRole('link', { name }).click();
+    } else {
+      await link.first().click();
+    }
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name === 'Dashboard' ? /Good (morning|afternoon|evening)/ : name);
+  }
+});
+
+test('theme can be switched to dark', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/settings');
+  await page.getByRole('main').getByRole('radio', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+});
+
+test('reset-password without a token offers a new link', async ({ page }) => {
+  await page.goto('/reset-password');
+  await expect(page.getByRole('heading', { name: 'Link not valid' })).toBeVisible();
+  await page.goto('/forgot-password');
+  await page.getByLabel('Email').fill('nobody@example.com');
+  await page.getByRole('button', { name: 'Send reset link' }).click();
+  await expect(page.getByRole('main').getByRole('status')).toContainText('reset link is on its way');
+});
