@@ -10,6 +10,9 @@ All notable changes to this project are documented here.
 - English vocabulary stays left-to-right inside the Persian interface; Persian meanings stay right-to-left inside the English one.
 - Translated validation messages; dictionary parity test; Persian E2E journey.
 
+### Fixed
+- Auth: a refresh whose response was lost (page navigation aborting it, a flaky connection) no longer signs the user out or revokes the session; within the 15-second grace window the old token is honoured once more (D-023).
+
 ### Added — 2026-11-29 (Phase 6.2 mastery confirmation UI)
 - Entry page: mastery check for entries that completed their active cycle (three criteria plus a new sentence of your own), then the entry moves to the Archive with its first archive check scheduled.
 - "Ready for a mastery check" lists on the dashboard and after a review session.

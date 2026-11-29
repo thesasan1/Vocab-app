@@ -115,3 +115,9 @@
 - **Formatting:** numbers and dates use `Intl` with `fa-IR` (Persian digits, Solar Hijri calendar) or `en`. Calendar days (`YYYY-MM-DD`) are formatted in UTC so they never shift.
 - **Validation messages:** shared zod schemas keep English messages for the API; the web maps zod issue codes (and the API's validation details) to translated messages.
 - **Not translated:** server-side domain error messages without a specific UI mapping fall back to the API's English text; emails are English for now.
+
+## D-023 — Refresh grace window re-issues instead of rejecting
+- **Date:** 2026-11-29 (amends D-012)
+- **Problem:** CI caught a flaky browser test, and the cause was a real bug. When a page navigation aborts an in-flight `/auth/refresh`, the server has already rotated the token, but the browser never stores the new cookie. The next page presents the replaced token and got `REFRESH_RACE`, so the user was sent to sign in. After 15 seconds it got `REFRESH_REUSED`, which **revoked the session**. Quick navigation or a flaky mobile connection could therefore log people out.
+- **Decision:** within the 15-second grace window, a replaced token is honoured: the session rotates again and returns fresh tokens. The window stays anchored to the original rotation (re-issues don't extend it). After it, replaying a replaced token still revokes the session (theft detection unchanged). The token whose response was lost stops working.
+- **Trade-off:** a token stolen in the same 15 seconds as a legitimate rotation could be used once. This is the standard "refresh token reuse interval" trade-off (Auth0, Okta).
