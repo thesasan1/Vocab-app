@@ -80,3 +80,32 @@ export function renderMail(kind: 'verify' | 'reset', lang: MailLang, link: strin
 </body></html>`;
   return { subject: c.subject, text, html };
 }
+
+const NOTICE: Record<MailLang, { button: string; footer: string }> = {
+  en: { button: 'Open Vocab', footer: 'You get this email because email notifications are on for this type. Change it any time in Settings → Notifications.' },
+  fa: { button: 'باز کردن Vocab', footer: 'این ایمیل را می‌گیرید چون اعلان ایمیلی برای این نوع روشن است. هر وقت خواستید از تنظیمات ← اعلان‌ها تغییرش دهید.' },
+};
+
+/** A notification sent by email (D-043): the same title and body as in the app, plus a link and a way to turn it off. */
+export function renderNotificationMail(lang: MailLang, title: string, body: string, link: string, settingsLink: string): { subject: string; text: string; html: string } {
+  const c = NOTICE[lang];
+  const dir = lang === 'fa' ? 'rtl' : 'ltr';
+  const font = lang === 'fa' ? "Tahoma, 'Segoe UI', sans-serif" : "-apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+  const text = `${title}\n\n${body}\n\n${c.button}:\n${link}\n\n${c.footer}\n${settingsLink}\n`;
+  const html = `<!doctype html>
+<html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:24px;background:#f5f6fa;font-family:${font};color:#1c1f2a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
+    <table role="presentation" width="100%" style="max-width:480px;background:#ffffff;border-radius:16px;padding:32px;" cellspacing="0" cellpadding="0">
+      <tr><td dir="${dir}" style="text-align:${lang === 'fa' ? 'right' : 'left'};">
+        <p style="margin:0 0 4px;font-size:14px;font-weight:600;color:#3b5bdb;">Vocab</p>
+        <h1 style="margin:0 0 16px;font-size:22px;">${esc(title)}</h1>
+        <p style="margin:0 0 24px;font-size:15px;line-height:1.6;">${esc(body)}</p>
+        <p style="margin:0 0 24px;"><a href="${esc(link)}" style="display:inline-block;background:#3b5bdb;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px;">${esc(c.button)}</a></p>
+        <p style="margin:0;font-size:12px;color:#8a8f9c;">${esc(c.footer)} <a href="${esc(settingsLink)}" style="color:#3b5bdb;">${esc(settingsLink)}</a></p>
+      </td></tr>
+    </table>
+  </td></tr></table>
+</body></html>`;
+  return { subject: title, text, html };
+}

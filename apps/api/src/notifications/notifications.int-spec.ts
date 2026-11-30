@@ -40,8 +40,8 @@ describe('Reminders & in-app notifications (HTTP, PostgreSQL)', () => {
   const mine = (userId: string) => prisma.notification.findMany({ where: { userId } });
 
   it('creates one daily reminder after the reminder time, with the due count, in the user’s language', async () => {
-    const en = await user({ dailyStudyTime: '09:00', notificationsEnabled: true });
-    const fa = await user({ dailyStudyTime: '09:00', interfaceLanguage: 'fa' }, 3);
+    const en = await user({ dailyStudyTime: '10:00', notificationsEnabled: true });
+    const fa = await user({ dailyStudyTime: '10:00', interfaceLanguage: 'fa' }, 3);
     const late = await user({ dailyStudyTime: '18:00' });
     await notifications.runReminders(noon());
     await notifications.runReminders(new Date(noon().getTime() + 60_000)); // next tick: no duplicate
@@ -56,18 +56,18 @@ describe('Reminders & in-app notifications (HTTP, PostgreSQL)', () => {
 
   it('skips users who turned reminders off, are in quiet hours, or have nothing due', async () => {
     const off = await user({ dailyStudyTime: '09:00', notificationsEnabled: false });
-    const quiet = await user({ dailyStudyTime: '09:00', quietHoursStart: '11:00', quietHoursEnd: '13:00' });
+    const quiet = await user({ dailyStudyTime: '10:31', quietHoursStart: '11:00', quietHoursEnd: '13:00' });
     const empty = await user({ dailyStudyTime: '09:00' }, 0);
     await notifications.runReminders(noon());
     for (const u of [off, quiet, empty]) expect(await mine(u.userId)).toHaveLength(0);
-    // After quiet hours end, the held reminder arrives
+    // After quiet hours end, the held reminder arrives (10:31 reminder, overdue slot not until 13:31)
     await notifications.runReminders(new Date(noon().getTime() + 90 * 60_000));
     expect(await mine(quiet.userId)).toHaveLength(1);
   });
 
   it('lists, counts, reads and dismisses only the user’s own notifications', async () => {
-    const a = await user({ dailyStudyTime: '09:00' });
-    const b = await user({ dailyStudyTime: '09:00' });
+    const a = await user({ dailyStudyTime: '10:00' });
+    const b = await user({ dailyStudyTime: '10:00' });
     await notifications.runReminders(noon());
     const list = (await a.call('get', '/notifications').expect(200)).body;
     expect(list).toHaveLength(1);

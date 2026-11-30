@@ -9,7 +9,7 @@ Schema: `apps/api/prisma/schema.prisma`. Migrations: `apps/api/prisma/migrations
 | Learning | LearningCycle (active + archive), ReviewSchedule (one pending per entry), ReviewAttempt (append-only), ReviewSession, EntryEvent (append-only timeline), IdempotencyKey |
 | Practice | PracticeSession, PracticeAnswer |
 | AI | AIPromptVersion, AIRequest (usage, cost, latency) |
-| Notifications | NotificationPreference, PushSubscription, Notification (dedupe key), NotificationLog |
+| Notifications | NotificationPreference (per type and channel, D-043), PushSubscription, Notification (dedupe key), NotificationLog; `UserSettings.reminderDays` |
 
 Rules:
 - `timestamptz` for instants; `date` for calendar due dates in the user's timezone.

@@ -122,3 +122,43 @@ test('reminder preferences are saved and quiet hours need both times', async ({ 
   // No VAPID keys in the test environment: the push control explains instead of offering a broken switch
   await expect(r.getByTestId('push')).toContainText('aren’t set up on this server');
 });
+
+test('reminder days and per-type notification channels are saved', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/settings');
+  const main = page.getByRole('main');
+  const r = main.getByTestId('reminders');
+  const days = r.getByTestId('reminder-days');
+  await expect(days.getByRole('checkbox')).toHaveCount(7);
+  await days.getByRole('checkbox', { name: 'Sat' }).uncheck();
+  await r.getByRole('button', { name: 'Save reminders' }).click();
+  await expect(r.getByRole('status')).toHaveText('Saved.');
+
+  const n = main.getByTestId('notifications');
+  await expect(n.getByRole('checkbox', { name: 'Daily review: In app' })).toBeChecked();
+  await expect(n.getByRole('checkbox', { name: 'Nothing due: In app' })).not.toBeChecked();
+  // Email needs a confirmed address first
+  await expect(n.getByRole('checkbox', { name: 'Streak: Email' })).toBeDisabled();
+  await expect(n.getByText('Confirm your email address')).toBeVisible();
+  await n.getByRole('checkbox', { name: 'Nothing due: In app' }).check();
+  await n.getByRole('checkbox', { name: 'Streak: Push' }).uncheck();
+  await n.getByRole('button', { name: 'Save notifications' }).click();
+  await expect(n.getByRole('status')).toHaveText('Saved.');
+
+  await page.reload();
+  await expect(days.getByRole('checkbox', { name: 'Sat' })).not.toBeChecked();
+  await expect(days.getByRole('checkbox', { name: 'Mon' })).toBeChecked();
+  await expect(n.getByRole('checkbox', { name: 'Nothing due: In app' })).toBeChecked();
+  await expect(n.getByRole('checkbox', { name: 'Streak: Push' })).not.toBeChecked();
+});
+
+test('notification settings read naturally in Persian, with the week starting on Saturday', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/settings');
+  const main = page.getByRole('main');
+  await main.getByRole('radio', { name: 'فارسی' }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  const days = main.getByTestId('reminder-days').getByRole('checkbox');
+  await expect(days.first()).toHaveAccessibleName('شنبه');
+  await expect(main.getByTestId('notifications').getByRole('checkbox', { name: 'مرور روزانه: درون برنامه' })).toBeChecked();
+});

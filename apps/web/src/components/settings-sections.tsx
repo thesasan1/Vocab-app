@@ -1,6 +1,6 @@
 'use client';
 
-import { CATEGORY_SLUGS, changePasswordSchema, PASSWORD_MIN, updateProfileSchema, updateSettingsSchema } from '@vocab/shared';
+import { CATEGORY_SLUGS, changePasswordSchema, NOTIFICATION_TYPES, PASSWORD_MIN, updateProfileSchema, updateSettingsSchema, type NotificationTypeKey } from '@vocab/shared';
 import { Laptop, LogOut, Smartphone, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Alert } from '@/components/ui/alert';
@@ -30,6 +30,7 @@ export interface UserSettings {
   quietHoursStart: string | null;
   quietHoursEnd: string | null;
   notificationsEnabled: boolean;
+  reminderDays: number[];
 }
 
 interface SessionRow {
@@ -407,7 +408,7 @@ export function DeleteAccountSection() {
 
 export function RemindersSection() {
   const { api } = useAuth();
-  const { t } = useI18n();
+  const { t, fmt, locale } = useI18n();
   const [s, setS] = useState<UserSettings | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | { error: string }>('idle');
@@ -423,7 +424,8 @@ export function RemindersSection() {
     const quietHoursStart = v('quietHoursStart');
     const quietHoursEnd = v('quietHoursEnd');
     if (!!quietHoursStart !== !!quietHoursEnd) return setErrors({ quietHoursEnd: t.settings.quietBoth });
-    const body = { notificationsEnabled: f.get('notificationsEnabled') === 'on', dailyStudyTime: v('dailyStudyTime'), quietHoursStart, quietHoursEnd };
+    const reminderDays = f.getAll('reminderDays').map(Number).sort((a, b) => a - b);
+    const body = { notificationsEnabled: f.get('notificationsEnabled') === 'on', dailyStudyTime: v('dailyStudyTime'), quietHoursStart, quietHoursEnd, reminderDays };
     const r = validate(updateSettingsSchema, body, t);
     if (!r.data) return setErrors(r.errors);
     setErrors({});
@@ -452,6 +454,18 @@ export function RemindersSection() {
             <Field label={t.settings.quietEnd} name="quietHoursEnd" type="time" dir="ltr" defaultValue={s.quietHoursEnd ?? ''} error={errors.quietHoursEnd} />
           </div>
           <p className="text-xs text-muted-foreground">{t.settings.quietHint}</p>
+          <fieldset data-testid="reminder-days">
+            <legend className="text-sm font-medium">{t.settings.reminderDays}</legend>
+            <p className="text-sm text-muted-foreground">{t.settings.reminderDaysHint}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {(locale === 'fa' ? [6, 0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6]).map((d) => (
+                <label key={d} className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--ring)]">
+                  <input type="checkbox" name="reminderDays" value={d} defaultChecked={s.reminderDays.includes(d)} className="size-4 accent-[var(--accent)]" />
+                  {fmt.weekday(d)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <PushControl />
           {typeof status === 'object' && <Alert tone="error">{status.error}</Alert>}
           <div className="flex items-center gap-3">
@@ -465,6 +479,116 @@ export function RemindersSection() {
             )}
           </div>
         </form>
+      )}
+    </Section>
+  );
+}
+
+/* ───────────── Notification types ───────────── */
+
+interface TypePrefs {
+  type: NotificationTypeKey;
+  inApp: boolean;
+  push: boolean;
+  email: boolean;
+}
+
+interface PrefsResponse {
+  types: TypePrefs[];
+  emailAvailable: boolean;
+  pushAvailable: boolean;
+}
+
+const CHANNELS = ['inApp', 'push', 'email'] as const;
+
+export function NotificationTypesSection() {
+  const { api } = useAuth();
+  const { t } = useI18n();
+  const [prefs, setPrefs] = useState<PrefsResponse | null>(null);
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | { error: string }>('idle');
+
+  useEffect(() => {
+    api.request<PrefsResponse>('/notifications/preferences').then(setPrefs, (e: unknown) => setStatus({ error: errorMessage(e, t) }));
+  }, [api, t]);
+
+  function toggle(type: NotificationTypeKey, channel: (typeof CHANNELS)[number], on: boolean) {
+    setStatus('idle');
+    setPrefs((p) => p && { ...p, types: p.types.map((x) => (x.type === type ? { ...x, [channel]: on } : x)) });
+  }
+
+  async function save() {
+    if (!prefs) return;
+    setStatus('saving');
+    try {
+      setPrefs(await api.request<PrefsResponse>('/notifications/preferences', { method: 'PATCH', body: { types: prefs.types } }));
+      setStatus('saved');
+    } catch (err) {
+      setStatus({ error: errorMessage(err, t) });
+    }
+  }
+
+  const channelLabel = { inApp: t.settings.channelInApp, push: t.settings.channelPush, email: t.settings.channelEmail };
+  const ordered = prefs ? NOTIFICATION_TYPES.map((k) => prefs.types.find((x) => x.type === k)).filter((x): x is TypePrefs => !!x) : [];
+
+  return (
+    <Section title={t.settings.notifTypes} hint={t.settings.notifTypesHint} testId="notifications">
+      {!prefs ? (
+        typeof status === 'object' ? <Alert tone="error">{status.error}</Alert> : <Skeleton className="h-48" />
+      ) : (
+        <div className="space-y-4">
+          <div className="-mx-1 overflow-x-auto">
+            <table className="w-full min-w-[20rem] text-sm">
+              <caption className="sr-only">{t.settings.notifTypes}</caption>
+              <thead>
+                <tr className="border-b text-xs text-muted-foreground">
+                  <th scope="col" className="px-1 py-2 text-start font-medium">
+                    {t.settings.notifType}
+                  </th>
+                  {CHANNELS.map((c) => (
+                    <th key={c} scope="col" className="w-16 px-1 py-2 text-center font-medium">
+                      {channelLabel[c]}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {ordered.map((row) => (
+                  <tr key={row.type} className="border-b last:border-0" data-testid={`notif-${row.type}`}>
+                    <th scope="row" className="px-1 py-3 text-start align-top font-normal">
+                      <span className="block font-medium">{t.settings.notifTypeNames[row.type].label}</span>
+                      <span className="block text-muted-foreground">{t.settings.notifTypeNames[row.type].hint}</span>
+                    </th>
+                    {CHANNELS.map((c) => (
+                      <td key={c} className="px-1 py-3 text-center align-top">
+                        <input
+                          type="checkbox"
+                          checked={row[c]}
+                          disabled={c === 'email' && !prefs.emailAvailable && !row.email}
+                          onChange={(e) => toggle(row.type, c, e.target.checked)}
+                          aria-label={`${t.settings.notifTypeNames[row.type].label}: ${channelLabel[c]}`}
+                          className="size-4 accent-[var(--accent)] disabled:cursor-not-allowed"
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!prefs.emailAvailable && <p className="text-xs text-muted-foreground">{t.settings.emailNeedsVerify}</p>}
+          {!prefs.pushAvailable && <p className="text-xs text-muted-foreground">{t.settings.pushNotConfigured}</p>}
+          {typeof status === 'object' && <Alert tone="error">{status.error}</Alert>}
+          <div className="flex items-center gap-3">
+            <Button type="button" variant="secondary" onClick={save} loading={status === 'saving'}>
+              {t.settings.saveTypes}
+            </Button>
+            {status === 'saved' && (
+              <span role="status" className="text-sm text-success">
+                {t.settings.saved}
+              </span>
+            )}
+          </div>
+        </div>
       )}
     </Section>
   );

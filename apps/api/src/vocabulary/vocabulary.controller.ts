@@ -3,13 +3,17 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { createEntrySchema, listEntriesQuerySchema, updateEntrySchema, type CreateEntryInput, type ListEntriesQuery, type UpdateEntryInput } from '@vocab/shared';
 import { CurrentUser, type AuthContext } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { NotificationsService } from '../notifications/notifications.service';
 import { VocabularyService } from './vocabulary.service';
 
 @ApiTags('vocabulary')
 @ApiBearerAuth()
 @Controller()
 export class VocabularyController {
-  constructor(private readonly vocabulary: VocabularyService) {}
+  constructor(
+    private readonly vocabulary: VocabularyService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   @Get('categories')
   categories() {
@@ -27,8 +31,10 @@ export class VocabularyController {
   }
 
   @Post('vocabulary')
-  create(@CurrentUser() u: AuthContext, @Body(new ZodValidationPipe(createEntrySchema)) body: CreateEntryInput) {
-    return this.vocabulary.create(u.userId, body);
+  async create(@CurrentUser() u: AuthContext, @Body(new ZodValidationPipe(createEntrySchema)) body: CreateEntryInput) {
+    const entry = await this.vocabulary.create(u.userId, body);
+    await this.notifications.checkMilestones(u.userId);
+    return entry;
   }
 
   @Get('vocabulary/:id')

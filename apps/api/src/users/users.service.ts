@@ -62,5 +62,6 @@ function toSettingsDto(s: UserSettings) {
     quietHoursStart: s.quietHoursStart,
     quietHoursEnd: s.quietHoursEnd,
     notificationsEnabled: s.notificationsEnabled,
+    reminderDays: [...s.reminderDays].sort((a, b) => a - b),
   };
 }

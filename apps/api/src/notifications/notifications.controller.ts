@@ -1,4 +1,6 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { notificationPreferencesSchema, type NotificationPreferencesInput } from '@vocab/shared';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, type AuthContext } from '../auth/decorators';
 import { NotificationsService } from './notifications.service';
@@ -12,6 +14,17 @@ export class NotificationsController {
   @Get()
   list(@CurrentUser() u: AuthContext) {
     return this.notifications.list(u.userId);
+  }
+
+  /** Per-type channel choices (in app, push, email), with defaults for types never set (D-043). */
+  @Get('preferences')
+  preferences(@CurrentUser() u: AuthContext) {
+    return this.notifications.getPreferences(u.userId);
+  }
+
+  @Patch('preferences')
+  setPreferences(@CurrentUser() u: AuthContext, @Body(new ZodValidationPipe(notificationPreferencesSchema)) body: NotificationPreferencesInput) {
+    return this.notifications.setPreferences(u.userId, body);
   }
 
   @Get('unread-count')
