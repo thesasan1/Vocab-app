@@ -12,8 +12,14 @@ jobs:
         env: { POSTGRES_USER: vocab, POSTGRES_PASSWORD: vocab, POSTGRES_DB: vocab }
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U vocab" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://vocab:vocab@localhost:5432/vocab
+      # Shared rate-limit tests (D-036) run against this; they are skipped locally without it.
+      REDIS_TEST_URL: redis://localhost:6379/1
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

@@ -18,6 +18,7 @@ Where each control lives and what to check before and after a deploy. Decisions 
 | AI | Suggestions are preview-only, never auto-saved; output is schema-validated; requests are logged without secrets; AI can be turned off | D-024, D-029, D-030 |
 | Push | Same-origin click targets only; dead subscriptions are revoked | D-026 |
 | Containers | Non-root `node` user, slim images, health checks | D-030 |
+| Rate-limit storage | Counters in Redis when `REDIS_URL` is set, shared by all API instances; falls back to per-instance memory (still limiting) and alerts if Redis is down | D-036 |
 | Alerts and uptime | Optional webhook alerts for 5xx, unhandled rejections, reminder and backup failures (throttled, no learner data); `/readyz` for external uptime checks | D-035 |
 | Backups | Nightly verified dumps with retention; restore script refuses to overwrite live data without `CONFIRM=yes` | D-034 |
 | Logging | JSON lines in production with request ids. The path only, never query strings, tokens, passwords or learner content. Errors return the request id to the client for support. | D-031 |

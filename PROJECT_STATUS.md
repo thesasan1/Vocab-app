@@ -33,10 +33,10 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Operator alerts and uptime (D-035): webhook alerts for server errors, reminder and backup failures; `/readyz` for uptime monitors; both checked in CI (PR #28).
+Rate-limit counters in Redis (D-036): shared across API instances, with an in-memory fallback and an alert if Redis is down (PR #29).
 
 ## Exact next recommended task
-1. **Redis-backed rate limiting** (D-015 follow-up): throttler storage in Redis when `REDIS_URL` is set (in-memory otherwise), so limits hold across API replicas; integration test against an in-process Redis-compatible server or a mock storage; update SECURITY.md. Then a **v1.0 release checklist**: README quick start refresh, an end-to-end manual QA pass on mobile (screenshots in both languages), and tagging `v1.0.0`.
+1. **v1.0 release checklist**: README quick start refresh, an end-to-end manual QA pass on mobile (screenshots in both languages), and tagging `v1.0.0`.
 2. **Waiting on user:** AI provider key and budget (optional), and VAPID keys for production push (can be generated at deploy time).
 
 ## Latest test status (2026-11-29)
@@ -45,7 +45,7 @@ Operator alerts and uptime (D-035): webhook alerts for server errors, reminder a
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 16 passed |
 | api unit (Jest) | 30 passed |
-| api integration (Jest + PostgreSQL 16) | 73 passed (12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids) |
+| api integration (Jest + PostgreSQL 16 + Redis 7) | 77 (74 locally: 3 need Redis; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
 | web unit (Vitest) | 30 passed |
 | web E2E (Playwright, desktop + mobile) | 62 passed |
 | api typecheck, package typechecks | clean |

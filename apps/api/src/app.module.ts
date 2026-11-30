@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerModule, type ThrottlerStorage } from '@nestjs/throttler';
+import { THROTTLER_STORAGE, ThrottlerStorageModule } from './common/redis-throttler.storage';
 import { AUTH_RATE_LIMITED } from './auth/auth.controller';
 import { AuthModule } from './auth/auth.module';
 import { ConfigModule, ENV } from './config/config.module';
@@ -23,10 +24,12 @@ import { AlertsModule } from './common/alerts';
     AlertsModule,
     PrismaModule,
     EmailModule,
-    // In-memory counters per instance; move to Redis storage with the worker in Phase 8.
+    ThrottlerStorageModule,
     ThrottlerModule.forRootAsync({
-      inject: [ENV],
-      useFactory: (env: Env) => ({
+      inject: [ENV, THROTTLER_STORAGE],
+      // Shared Redis counters when REDIS_URL is set (D-036), otherwise per-instance memory.
+      useFactory: (env: Env, storage: ThrottlerStorage | null) => ({
+        ...(storage ? { storage } : {}),
         throttlers: [
           { name: 'default', ttl: 60_000, limit: env.RATE_LIMIT_PER_MINUTE },
           {
