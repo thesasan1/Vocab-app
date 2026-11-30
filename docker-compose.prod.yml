@@ -34,6 +34,25 @@ services:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }
 
+  # Nightly verified pg_dump to ./backups with retention (D-034). Copy that folder off the server too.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    command: ["sh", "/ops/loop.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-vocab}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-vocab}
+      BACKUP_AT: ${BACKUP_AT:-02:30}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_ON_START: ${BACKUP_ON_START:-false}
+    volumes:
+      - ./ops/backup:/ops:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      postgres: { condition: service_healthy }
+
   web:
     build: { context: ., dockerfile: apps/web/Dockerfile }
     restart: unless-stopped

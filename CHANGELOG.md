@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (backups)
+- Nightly verified database backups in the production stack (`backup` service), with 14-day retention, plus a restore script with a safe scratch-database drill. CI tests backup, restore and retention.
+
 ### Added — 2026-11-30 (email verification)
 - Verification and password-reset emails in English or Persian (matching your language), with a styled HTML version and a button.
 - Signing up keeps the language you picked on the sign-up page.

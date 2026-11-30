@@ -18,6 +18,7 @@ Where each control lives and what to check before and after a deploy. Decisions 
 | AI | Suggestions are preview-only, never auto-saved; output is schema-validated; requests are logged without secrets; AI can be turned off | D-024, D-029, D-030 |
 | Push | Same-origin click targets only; dead subscriptions are revoked | D-026 |
 | Containers | Non-root `node` user, slim images, health checks | D-030 |
+| Backups | Nightly verified dumps with retention; restore script refuses to overwrite live data without `CONFIRM=yes` | D-034 |
 | Logging | JSON lines in production with request ids. The path only, never query strings, tokens, passwords or learner content. Errors return the request id to the client for support. | D-031 |
 
 ## Before going live
@@ -27,7 +28,7 @@ Where each control lives and what to check before and after a deploy. Decisions 
 - [ ] `TRUST_PROXY_HOPS` matches the number of proxies that append `X-Forwarded-For`.
 - [ ] Postgres and Redis not exposed publicly (the compose file publishes only web).
 - [ ] SMTP credentials scoped to sending only. SPF/DKIM set for the sender domain.
-- [ ] Backups scheduled and one restore tested (docs/DEPLOYMENT.md).
+- [ ] Backups land in `BACKUP_DIR` (check `docker compose logs backup` the next morning), are copied off the server, and one restore drill is done (docs/DEPLOYMENT.md).
 - [ ] If using real AI: a spending limit set at the provider, and `AI_RATE_LIMIT_PER_HOUR` reviewed.
 - [ ] `pnpm audit --prod` reviewed.
 

@@ -212,3 +212,11 @@
 - **Clicking a used link** for an already-verified account returns `409 ALREADY_VERIFIED`, which the page shows as "Email confirmed". An unknown or expired link stays `403 INVALID_TOKEN`.
 - **Verification stays optional for using the app** (D-013). It protects recovery: the dashboard banner and the Settings badge nudge until it's done, and a password reset also marks the email verified.
 - **E2E:** with `MAIL_OUTBOX_FILE` set (refused in production), console-mode emails are also written as JSON lines, so browser tests follow the real emailed link.
+
+## D-034 — Automated, verified backups
+- **Date:** 2026-11-30
+- **How:** a `backup` service in `docker-compose.prod.yml` (the plain `postgres:16-alpine` image, so client and server versions always match) runs `ops/backup/loop.sh`, which calls `ops/backup/backup.sh` daily at `BACKUP_AT` UTC.
+- **Each run:** `pg_dump --format=custom` to a `.partial` file, then `pg_restore --list` to verify it, then an atomic rename, then pruning of dumps older than `BACKUP_KEEP_DAYS`. The newest dump is never pruned, and logs are JSON lines.
+- **Restore:** `ops/backup/restore.sh` restores into a scratch database (`TARGET_DB`, a safe drill) or over the live one only with `CONFIRM=yes`, in a single transaction.
+- **Off-site copies** are the operator's job (documented). A same-disk backup isn't a backup against disk loss.
+- **Verified in CI:** backup, scratch restore with a data check, refusal without `CONFIRM`, and retention.

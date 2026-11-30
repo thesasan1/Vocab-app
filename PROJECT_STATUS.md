@@ -33,7 +33,7 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Email verification finished (D-033, PR #26), on top of notifications on the dashboard (D-032, PR #25): bilingual text + HTML emails, sign-up language carried to the account, a 1-minute resend cooldown, a friendly re-click, and a full E2E through the emailed link.
+Automated nightly backups (D-034): a backup service with verified dumps, retention and a guarded restore script, drilled end to end in CI (PR #27).
 
 ## Exact next recommended task
 1. **Redis-backed rate limiting** (D-015 follow-up): throttler storage in Redis when `REDIS_URL` is set (in-memory otherwise), so limits hold across API replicas; integration test against an in-process Redis-compatible server or a mock storage; update SECURITY.md. Then a **v1.0 release checklist**: README quick start refresh, an end-to-end manual QA pass on mobile (screenshots in both languages), and tagging `v1.0.0`.
