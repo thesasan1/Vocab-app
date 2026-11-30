@@ -1,3 +1,13 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Security patches for transitive dependencies pinned by NestJS 10 (D-040).
+# Same major versions as the pinned ones. Remove when NestJS 11 is adopted.
+overrides:
+  multer: ^2.3.0
+  body-parser: ^1.20.6
+  qs: ^6.16.0
+  lodash: ^4.18.0
+  js-yaml: ^4.3.2
+

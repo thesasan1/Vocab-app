@@ -33,12 +33,12 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-OpenRouter AI provider with free models (D-039, PR #33). The owner adds `OPENROUTER_API_KEY` to `.env`.
+Hardening (D-040, PR #34): dependency audit gate in CI with patched transitive deps, keyboard E2E with a mobile sheet focus fix, and a performance budget E2E.
 
 ## Exact next recommended task
 1. **Privacy policy and terms pages** (`/privacy`, `/terms`, linked from sign-up and Settings) in English and Persian, once the owner supplies or approves the text.
 2. **Tag `v1.0.0`** after the owner works through docs/RELEASE_CHECKLIST.md sections A–D (owner approves the tag).
-3. **Waiting on user:** server/domain, SMTP, AI provider decision, VAPID keys, alert webhook, account-deletion policy, off-site backups (all listed in RELEASE_CHECKLIST §A).
+3. **Waiting on user:** server/domain, SMTP, `OPENROUTER_API_KEY` in `.env`, VAPID keys, alert webhook, account-deletion policy, off-site backups (all listed in RELEASE_CHECKLIST §A).
 
 ## Latest test status (2026-11-30)
 | Package | Result |
@@ -48,7 +48,7 @@ OpenRouter AI provider with free models (D-039, PR #33). The owner adds `OPENROU
 | api unit (Jest) | 33 passed |
 | api integration (Jest + PostgreSQL 16 + Redis 7) | 77 (74 locally: 3 need Redis; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 73 passed, 1 skipped (phone-only test on desktop) |
+| web E2E (Playwright, desktop + mobile) | 75 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

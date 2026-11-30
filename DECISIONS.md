@@ -271,3 +271,14 @@
 - **Robustness:** a fenced or text-wrapped JSON reply is unwrapped. Validation, retries on 429/5xx, the per-user hourly limit and the "AI unavailable" fallback are unchanged. Free models have tight rate limits, so expect the occasional "unavailable".
 - **Privacy:** free endpoints may log or train on prompts, and OpenRouter requires opting in to them in its privacy settings. Prompts carry no account data, only the vocabulary item, its category and context, and the learner's practice sentence. The privacy policy should say so.
 - **Rejected:** a separate SDK, since one fetch-based adapter covers both.
+
+## D-040 — Hardening: dependency audit gate, keyboard and performance budgets
+- **Date:** 2026-11-30
+- **Dependency audit:** CI runs `pnpm audit --prod --audit-level=moderate`. NestJS 10 pins vulnerable multer, body-parser and qs versions. pnpm `overrides` (in `pnpm-workspace.yaml`) lift them, along with lodash and js-yaml, within the same major versions. All tests pass.
+- **Accepted advisories** (`package.json` → `pnpm.auditConfig.ignoreGhsas`), each with a reason:
+  - GHSA-mrhx-c7xc-m3w5 (zod < 4.6.6, memory use on huge arrays): request bodies are capped at 100 kB by the JSON parser, and every array schema has a `.max()`. Revisit with a zod 4 migration.
+  - GHSA-36xv-jgw5-4q75 (@nestjs/core ≤ 11.1.17, SSE field injection): the API has no SSE endpoints.
+  - GHSA-5v7r-6r5c-r473 and GHSA-j47w-4g3g-c36v (file-type, malformed-file DoS): file-type is reached only through Nest's `FileTypeValidator`, and the API accepts no file uploads.
+- **Follow-up (not blocking v1.0):** upgrade to NestJS 11 (Express 5), which removes the overrides and two exceptions. It changes route wildcards and the default query parser, so it gets its own PR and full regression run.
+- **Keyboard:** `e2e/keyboard.spec.ts` covers tab order, visible focus on every stop, the skip link, dialog focus return, and the mobile sheet focus trap. Screen-reader announcements remain a manual check (RELEASE_CHECKLIST §C).
+- **Performance budget:** `e2e/perf.spec.ts` loads the main screens uncached and fails on compressed JS > 300 KB, CSS > 40 KB, total > 600 KB, or LCP > 2.5 s (4 s on CI). We chose this over Lighthouse CI to avoid another Chrome install and flaky scores. Real-network numbers come from the production smoke test.

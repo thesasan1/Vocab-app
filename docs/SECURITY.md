@@ -33,7 +33,7 @@ Where each control lives and what to check before and after a deploy. Decisions 
 - [ ] Backups land in `BACKUP_DIR` (check `docker compose logs backup` the next morning), are copied off the server, and one restore drill is done (docs/DEPLOYMENT.md).
 - [ ] If using real AI: a spending limit set at the provider, and `AI_RATE_LIMIT_PER_HOUR` reviewed. Free OpenRouter models may log prompts. Prompts carry no account data (no email or name), but mention this in the privacy policy.
 - [ ] `ALERT_WEBHOOK_URL` set and tested (stop the api briefly: the uptime monitor should alert on `/readyz`).
-- [ ] `pnpm audit --prod` reviewed.
+- [ ] `pnpm audit --prod` reviewed (CI enforces it; accepted advisories and reasons are in D-040).
 
 ## Known limitations and planned work
 

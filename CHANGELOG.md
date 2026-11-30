@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security and quality — 2026-11-30 (hardening)
+- Dependency audit in CI: `pnpm audit --prod --audit-level=moderate` fails the build on any new advisory. Reviewed exceptions are listed in `package.json` with their reasons in D-040.
+- Patched transitive dependencies pinned by NestJS 10 (multer, body-parser, qs, lodash, js-yaml) through pnpm overrides. This clears 13 high and 8 moderate advisories.
+- The AI suggestion request now caps its `fields` list.
+- Keyboard E2E: logical tab order and keyboard-only sign-up, a visible focus ring on every focus stop, the skip link, the delete dialog (Escape returns focus), and the mobile "More" sheet.
+- The mobile "More" sheet now keeps Tab inside it and gives focus back to the More button when closed with Escape.
+- Performance budget E2E: compressed JS ≤ 300 KB, CSS ≤ 40 KB, total ≤ 600 KB and LCP ≤ 2.5 s (4 s on CI) on the main screens, uncached. Today's figures are about 185–200 KB of JS and under 1 s LCP locally.
+
 ### Added — 2026-11-30 (OpenRouter)
 - `AI_PROVIDER=openrouter` (D-039): real AI through OpenRouter, using free models by default (`OPENROUTER_MODEL=openrouter/free`). Paste `OPENROUTER_API_KEY` into `.env` to switch it on.
 - AI responses wrapped in a ```json fence or surrounded by text are unwrapped before validation, as free models sometimes do.
