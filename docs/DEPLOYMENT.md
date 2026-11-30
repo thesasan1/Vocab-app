@@ -61,6 +61,10 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 
 Migrations are forward-only and run on start. Take a backup before upgrading.
 
+## Logs
+
+The API writes one JSON object per line in production (`LOG_FORMAT=json`). Every line and every error response carries a `requestId`, so you can find a user's failed request with `docker compose logs api | grep <id>`. See docs/SECURITY.md for what's never logged.
+
 ## CI
 
 The `docker` CI job builds both images, starts this stack with throwaway secrets, and checks the health endpoints, the login page, and a sign-up through the web proxy.

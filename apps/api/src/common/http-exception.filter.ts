@@ -2,9 +2,10 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logge
 import { LearningEngineError } from '@vocab/learning-engine';
 import { ZodError } from 'zod';
 import type { Response } from 'express';
+import { currentRequestId } from './request-context';
 
 /**
- * Consistent error envelope: { error: { code, message, details? } }.
+ * Consistent error envelope: { error: { code, message, details?, requestId } }.
  * Unknown errors are logged and never leak internals to the client.
  */
 @Catch()
@@ -35,6 +36,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     } else {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
     }
-    res.status(status).json({ error: body });
+    // The request id lets support match a user's error to the server logs.
+    const requestId = currentRequestId();
+    res.status(status).json({ error: { ...body, ...(requestId ? { requestId } : {}) } });
   }
 }

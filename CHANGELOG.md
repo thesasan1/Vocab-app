@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (Phase 10: hardening)
+- Request ids: `X-Request-Id` on every API response, in every log line, and in error bodies (`error.requestId`).
+- JSON structured logs in production (`LOG_FORMAT`), with one access line per request (no query strings).
+- Content-Security-Policy on the web app, plus an E2E check for violations.
+- docs/SECURITY.md: controls in place, a go-live checklist and known limitations.
+
 ### Changed — 2026-11-30
 - When AI is turned off on the server (`AI_PROVIDER=none`), the AI buttons and the Write-a-sentence practice mode are hidden; `GET /ai/status` now includes `enabled`.
 

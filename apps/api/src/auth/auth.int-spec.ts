@@ -73,7 +73,8 @@ describe('Auth & account (HTTP, PostgreSQL)', () => {
       expect(ok.body.accessToken).toBeTruthy();
       const wrong = await http().post('/api/v1/auth/login').send({ email: addr, password: 'wrong password!!' }).expect(401);
       const unknown = await http().post('/api/v1/auth/login').send({ email: newEmail(), password: PASSWORD }).expect(401);
-      expect(wrong.body).toEqual(unknown.body);
+      const strip = (b: { error: Record<string, unknown> }) => ({ ...b.error, requestId: undefined });
+      expect(strip(wrong.body)).toEqual(strip(unknown.body)); // only the request id differs
       expect(wrong.body.error.code).toBe('INVALID_CREDENTIALS');
     });
   });

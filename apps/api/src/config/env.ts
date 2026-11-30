@@ -12,6 +12,8 @@ export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(4000),
+    /** `json` = one JSON object per log line (default in production), `pretty` = Nest's coloured output. */
+    LOG_FORMAT: z.enum(['json', 'pretty']).optional(),
     DATABASE_URL: z.string().url().refine((u) => u.startsWith('postgres'), 'must be a PostgreSQL URL'),
     REDIS_URL: z.string().url().optional(),
     WEB_ORIGIN: z.string().url().default('http://localhost:3000'),
