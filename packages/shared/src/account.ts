@@ -35,6 +35,8 @@ export const signUpSchema = z.object({
   password: passwordSchema,
   name: nameSchema.optional(),
   timezone: timezoneSchema.optional(),
+  /** The language the learner chose before signing up; used for their emails and the app. */
+  interfaceLanguage: z.enum(['en', 'fa']).optional(),
 });
 export type SignUpInput = z.infer<typeof signUpSchema>;
 

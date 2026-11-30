@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PASSWORD as password, signUp } from './helpers';
+import { emailLink, PASSWORD as password, signUp } from './helpers';
 
 test('sign up lands on the dashboard with an empty review queue', async ({ page }) => {
   await signUp(page);
@@ -84,4 +84,39 @@ test('reset-password without a token offers a new link', async ({ page }) => {
   await page.getByLabel('Email').fill('nobody@example.com');
   await page.getByRole('button', { name: 'Send reset link' }).click();
   await expect(page.getByRole('main').getByRole('status')).toContainText('reset link is on its way');
+});
+
+test('email verification: banner, emailed link, confirmed everywhere, resend cooldown', async ({ page }) => {
+  const email = await signUp(page);
+  const main = page.getByRole('main');
+  await expect(main.getByText('Confirm your email address to keep your account secure.')).toBeVisible();
+  // A second email right away is refused politely
+  await main.getByRole('button', { name: 'Resend email' }).click();
+  await expect(main.getByText(/We just sent you an email/)).toBeVisible();
+
+  const { url, subject } = await emailLink(email, '/verify-email');
+  expect(subject).toBe('Confirm your email for Vocab');
+  await page.goto(new URL(url).pathname + new URL(url).search);
+  await expect(page.getByRole('heading', { name: 'Email confirmed' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to dashboard' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(main.getByText('Confirm your email address to keep your account secure.')).toHaveCount(0);
+  await page.goto('/settings');
+  await expect(main.getByTestId('profile')).toContainText('Confirmed');
+
+  // The link only works once
+  await page.goto(new URL(url).pathname + new URL(url).search);
+  await expect(page.getByRole('heading', { name: 'Email confirmed' })).toBeVisible(); // already verified counts as done
+});
+
+test('signing up in Persian sends the email in Persian', async ({ page }) => {
+  await page.goto('/signup');
+  await page.getByRole('radio', { name: 'فارسی' }).click();
+  const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
+  await page.getByLabel('نام').fill('سارا');
+  await page.getByLabel('ایمیل').fill(email);
+  await page.getByLabel('رمز عبور').fill('correct horse battery staple');
+  await page.getByRole('button', { name: 'ساخت حساب' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  expect((await emailLink(email, '/verify-email')).subject).toBe('تأیید ایمیل حساب Vocab');
 });

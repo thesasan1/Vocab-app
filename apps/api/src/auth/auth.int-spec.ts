@@ -173,8 +173,10 @@ describe('Auth & account (HTTP, PostgreSQL)', () => {
       const token = tokenFromEmail(email, addr, '/verify-email');
       await http().post('/api/v1/auth/verify-email').send({ token }).expect(204);
       expect((await authed('get', '/me', access)).body.emailVerified).toBe(true);
-      const again = await http().post('/api/v1/auth/verify-email').send({ token }).expect(403);
-      expect(again.body.error.code).toBe('INVALID_TOKEN');
+      // Single-use: a second click doesn't verify again, it reports the account is already verified
+      const again = await http().post('/api/v1/auth/verify-email').send({ token }).expect(409);
+      expect(again.body.error.code).toBe('ALREADY_VERIFIED');
+      await http().post('/api/v1/auth/verify-email').send({ token: 'x'.repeat(43) }).expect(403);
       const resend = await authed('post', '/auth/resend-verification', access).expect(409);
       expect(resend.body.error.code).toBe('ALREADY_VERIFIED');
     });
@@ -182,10 +184,29 @@ describe('Auth & account (HTTP, PostgreSQL)', () => {
     it('resending invalidates the earlier verification link', async () => {
       const { access, email: addr } = await register();
       const first = tokenFromEmail(email, addr, '/verify-email');
+      // One email per minute
+      const tooSoon = await authed('post', '/auth/resend-verification', access).expect(429);
+      expect(tooSoon.body.error).toMatchObject({ code: 'RESEND_TOO_SOON', details: { retryAfterSeconds: expect.any(Number) } });
+      await prisma.authToken.updateMany({ where: { user: { email: addr }, purpose: 'EMAIL_VERIFICATION' }, data: { createdAt: new Date(Date.now() - 61_000) } });
       await authed('post', '/auth/resend-verification', access).expect(204);
       const second = tokenFromEmail(email, addr, '/verify-email');
       await http().post('/api/v1/auth/verify-email').send({ token: first }).expect(403);
       await http().post('/api/v1/auth/verify-email').send({ token: second }).expect(204);
+      // The same link again: already verified, not an error
+      expect((await http().post('/api/v1/auth/verify-email').send({ token: second }).expect(409)).body.error.code).toBe('ALREADY_VERIFIED');
+    });
+
+    it('sends verification and reset emails in the learner’s language, as text and HTML', async () => {
+      const { email: addr, res } = await register(newEmail(), { interfaceLanguage: 'fa' });
+      expect(res.body.user).toBeDefined();
+      const sent = [...email.outbox].reverse().find((m) => m.to === addr)!;
+      expect(sent.subject).toBe('تأیید ایمیل حساب Vocab');
+      expect(sent.html).toContain('dir="rtl"');
+      expect(sent.html).toContain('/verify-email?token=');
+      await http().post('/api/v1/auth/forgot-password').send({ email: addr }).expect(202);
+      expect([...email.outbox].reverse().find((m) => m.to === addr)!.subject).toBe('بازنشانی رمز عبور Vocab');
+      const en = await register();
+      expect([...email.outbox].reverse().find((m) => m.to === en.email)!.subject).toBe('Confirm your email for Vocab');
     });
 
     it('resets a password, ends all sessions and does not reveal unknown emails', async () => {

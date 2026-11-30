@@ -179,6 +179,8 @@ export function errorMessage(err: unknown, t: Dict): string {
         return e.invalidToken;
       case 'TOO_MANY_REQUESTS':
         return e.tooManyRequests;
+      case 'RESEND_TOO_SOON':
+        return e.resendTooSoon;
       case 'VALIDATION_ERROR':
         return e.validation;
       case 'AI_UNAVAILABLE':

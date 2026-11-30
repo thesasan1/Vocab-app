@@ -204,3 +204,11 @@
   - The reminder schedule ("Daily reminder at 8:00 PM", in the locale's format) with a link to Settings › Reminders
   - A one-tap "turn on" for Web Push when the device supports it and it's off
 - Settings sections now have anchors (`/settings#reminders`).
+
+## D-033 — Email verification, finished
+- **Date:** 2026-11-30
+- **Bilingual emails:** verification and password-reset emails are written in the learner's interface language (English or Persian, RTL), as plain text plus a simple inline-styled HTML version with a button (`email/templates.ts`). The link is escaped in HTML and on its own line in the text. Sign-up sends the language chosen on the sign-up page (`interfaceLanguage`), so a Persian sign-up gets a Persian email and a Persian account.
+- **Resend cooldown:** one verification email per minute per account (`429 RESEND_TOO_SOON` with `retryAfterSeconds`), shown as a friendly message.
+- **Clicking a used link** for an already-verified account returns `409 ALREADY_VERIFIED`, which the page shows as "Email confirmed". An unknown or expired link stays `403 INVALID_TOKEN`.
+- **Verification stays optional for using the app** (D-013). It protects recovery: the dashboard banner and the Settings badge nudge until it's done, and a password reset also marks the email verified.
+- **E2E:** with `MAIL_OUTBOX_FILE` set (refused in production), console-mode emails are also written as JSON lines, so browser tests follow the real emailed link.

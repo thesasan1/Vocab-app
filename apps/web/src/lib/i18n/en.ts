@@ -34,6 +34,7 @@ export const en = {
     emailTaken: 'An account with this email already exists. Try signing in.',
     invalidToken: 'This link is invalid or has expired. Request a new one.',
     tooManyRequests: 'Too many attempts. Please wait a minute and try again.',
+    resendTooSoon: 'We just sent you an email. Check your inbox (and spam), or try again in a minute.',
     validation: 'Please check the highlighted fields.',
     unavailable: 'The service is unavailable. Please try again shortly.',
     field: {
