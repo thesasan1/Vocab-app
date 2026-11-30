@@ -3,7 +3,7 @@
 import { MoreHorizontal, Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -101,19 +101,41 @@ function MobileNav({ pathname, moreOpen, setMoreOpen, unread }: { pathname: stri
   const rest = NAV.filter((n) => !n.mobile);
   const moreActive = rest.some((n) => isActive(pathname, n.href));
 
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const closeSheet = useCallback(() => {
+    setMoreOpen(false);
+    moreButtonRef.current?.focus(); // give focus back to the control that opened the sheet
+  }, [setMoreOpen]);
+
   useEffect(() => {
     if (!moreOpen) return;
     sheetRef.current?.querySelector<HTMLElement>('a,button')?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMoreOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return closeSheet();
+      if (e.key !== 'Tab' || !sheetRef.current) return;
+      // Keep Tab inside the modal sheet (aria-modal).
+      const items = [...sheetRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])')];
+      if (!items.length) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      const inside = sheetRef.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [moreOpen, setMoreOpen]);
+  }, [moreOpen, closeSheet]);
 
   return (
     <>
       {moreOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <button aria-label={t.common.closeMenu} className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setMoreOpen(false)} />
+          <button aria-label={t.common.closeMenu} tabIndex={-1} className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={closeSheet} />
           <div ref={sheetRef} role="dialog" aria-modal="true" aria-label={t.common.moreSections} className="absolute inset-x-3 bottom-24 animate-enter rounded-2xl border bg-surface p-2 shadow-card">
             {rest.map(({ href, key, Icon }) => (
               <Link key={href} href={href} aria-current={isActive(pathname, href) ? 'page' : undefined} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-surface-2 aria-[current=page]:text-accent">
@@ -152,6 +174,7 @@ function MobileNav({ pathname, moreOpen, setMoreOpen, unread }: { pathname: stri
           ))}
           <li>
             <button
+              ref={moreButtonRef}
               type="button"
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen(!moreOpen)}

@@ -17,7 +17,7 @@ export const aiGenerateRequestSchema = z.object({
   /** Existing user values (hybrid). These fields are never regenerated. */
   existing: z.record(z.unknown()).default({}),
   /** Restrict generation to these fields (regenerate selected fields). */
-  fields: z.array(z.string()).optional(),
+  fields: z.array(z.string().max(60)).max(40).optional(),
 });
 export type AiGenerateRequest = z.infer<typeof aiGenerateRequestSchema>;
 
