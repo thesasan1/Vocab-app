@@ -10,6 +10,7 @@ All notable changes to this project are documented here.
 ### Fixed
 - Contrast: warning text ("Not confirmed yet", "Difficult") and the dark-theme red button now meet 4.5:1. Analytics tiles with zero items are no longer faded below the contrast minimum.
 - The logo link's accessible name now matches its visible text.
+- A flaky E2E test (notebook filters on mobile) now waits for the filters to render.
 
 ### Added — 2026-11-30 (app icon)
 - New app icon and brand mark: a flashcard showing "Aa" on an indigo tile, with a gold spark for the AI assistant.
