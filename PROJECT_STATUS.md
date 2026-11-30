@@ -48,7 +48,7 @@ NestJS 11 / Express 5 upgrade (D-042, PR #36). Dependency overrides and three au
 | api unit (Jest) | 33 passed |
 | api integration (Jest + PostgreSQL 16 + Redis 7) | 77 (74 locally: 3 need Redis; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 79 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
+| web E2E (Playwright, desktop + mobile) | 87 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 
