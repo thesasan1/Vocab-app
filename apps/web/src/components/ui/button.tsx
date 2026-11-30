@@ -12,7 +12,7 @@ const buttonVariants = cva(
         primary: 'bg-accent text-accent-foreground shadow-sm hover:brightness-110',
         secondary: 'border bg-surface text-foreground hover:bg-surface-2',
         ghost: 'text-muted-foreground hover:bg-surface-2 hover:text-foreground',
-        danger: 'bg-danger text-white hover:brightness-110',
+        danger: 'bg-danger text-danger-foreground hover:brightness-110',
       },
       size: { sm: 'h-8 px-3', md: 'h-10 px-4', lg: 'h-12 px-5 text-base', icon: 'size-10' },
     },

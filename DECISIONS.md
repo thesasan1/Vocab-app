@@ -250,3 +250,13 @@
   - `badge.svg`: a white silhouette, since Android tints notification badges
 - **Rendering:** headless Chromium (`scripts/render-icons.mjs`), so the output matches browser rendering. Strokes use `userSpaceOnUse` gradients, because a bounding-box gradient on a straight line paints nothing.
 - The service worker cache version is bumped to v3, so installed apps pick up the new icons.
+
+## D-038 — Accessibility gate: WCAG 2.1 AA with axe-core
+- **Date:** 2026-11-30
+- **What:** `e2e/a11y.spec.ts` runs axe-core with the `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa` tags, on desktop and mobile. It covers the public auth pages, all eight main app screens in English and in Persian (RTL), and five screens in dark mode. Any violation fails CI.
+- **Fixes it drove:**
+  - light-theme `--warning` darkened to `oklch(0.48 0.12 62)`
+  - a new `--danger-foreground` (dark text on the dark-theme red button)
+  - zero-count analytics tiles use muted text, not `opacity`
+  - the logo is an image with empty alt, so link names match their visible text
+- **Not covered automatically:** screen-reader flow and keyboard order. These are listed for the manual pass in RELEASE_CHECKLIST §C.

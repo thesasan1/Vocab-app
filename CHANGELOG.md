@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (accessibility)
+- Automated WCAG 2.1 A/AA audit (axe-core) of every main screen in English, Persian and dark mode, run in CI.
+
+### Fixed
+- Contrast: warning text ("Not confirmed yet", "Difficult") and the dark-theme red button now meet 4.5:1. Analytics tiles with zero items are no longer faded below the contrast minimum.
+- The logo link's accessible name now matches its visible text.
+- A flaky E2E test (notebook filters on mobile) now waits for the filters to render.
+
 ### Added — 2026-11-30 (app icon)
 - New app icon and brand mark: a flashcard showing "Aa" on an indigo tile, with a gold spark for the AI assistant.
 - Exported for every surface: browser tab (SVG, 16, 32, favicon.ico), iPhone home screen (180, full bleed), Android and install (192/512 "any", 192/512 maskable within the safe zone), and a white silhouette badge for Android push notifications.

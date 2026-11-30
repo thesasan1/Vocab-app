@@ -91,6 +91,8 @@ test('notebook filters fit on a phone without cutting off their labels', async (
   test.skip(info.project.name !== 'mobile', 'phone layout only');
   await signUp(page);
   await page.goto('/notebook');
+  // The filters render once the notebook query settles; wait for them instead of racing.
+  await expect(page.locator('main select')).toHaveCount(3);
   const clipped = await page.locator('main select').evaluateAll((els) =>
     els.map((el) => {
       const s = el as HTMLSelectElement;
