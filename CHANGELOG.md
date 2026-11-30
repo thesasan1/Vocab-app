@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (app icon)
+- New app icon and brand mark: a flashcard showing "Aa" on an indigo tile, with a gold spark for the AI assistant.
+- Exported for every surface: browser tab (SVG, 16, 32, favicon.ico), iPhone home screen (180, full bleed), Android and install (192/512 "any", 192/512 maskable within the safe zone), and a white silhouette badge for Android push notifications.
+- The in-app logo now uses the same mark.
+- `apps/web/scripts/render-icons.mjs` regenerates every PNG from the SVG sources with headless Chromium.
+
 ### Added — 2026-11-30 (v1.0 preparation)
 - `docs/RELEASE_CHECKLIST.md`: owner decisions, deploy, real-device smoke test in both languages, security sign-off, release steps.
 - README rewritten with a 5-minute local quick start and the current stack.

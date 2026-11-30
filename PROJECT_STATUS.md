@@ -33,7 +33,7 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-v1.0 preparation (PR #30): release checklist, README quick start, mobile QA pass of 7 screens × 2 languages × 2 viewports (one layout bug fixed, no horizontal overflow anywhere), and a tightened review-session test.
+App icon and brand mark (D-037, PR #31): every icon size, maskable and Apple variants, notification badge, and the in-app logo.
 
 ## Exact next recommended task
 1. **Privacy policy and terms pages** (`/privacy`, `/terms`, linked from sign-up and Settings) in English and Persian, once the owner supplies or approves the text.
@@ -48,7 +48,7 @@ v1.0 preparation (PR #30): release checklist, README quick start, mobile QA pass
 | api unit (Jest) | 30 passed |
 | api integration (Jest + PostgreSQL 16 + Redis 7) | 77 (74 locally: 3 need Redis; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 63 passed, 1 skipped (phone-only test on desktop) |
+| web E2E (Playwright, desktop + mobile) | 65 passed, 1 skipped (phone-only test on desktop) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Android notification badge: a white silhouette on transparency (the OS tints it). -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M86 404 L166 140 L246 404 M114 318 H218"/>
+    <circle cx="352" cy="346" r="58"/>
+  </g>
+  <path d="M432 290 V404" fill="none" stroke="#FFFFFF" stroke-width="44"/>
+  <path d="M420 60 C426 92 440 106 472 112 C440 118 426 132 420 164 C414 132 400 118 368 112 C400 106 414 92 420 60Z" fill="#FFFFFF"/>
+</svg>

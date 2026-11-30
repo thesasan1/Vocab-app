@@ -5,7 +5,7 @@
  * - Hashed build assets (/_next/static/*): cache first (they never change).
  * - Never caches /api/* or anything carrying user data.
  */
-const VERSION = 'v2';
+const VERSION = 'v3'; // v3: new app icon (old cached icons are dropped on activate)
 const STATIC_CACHE = `vocab-static-${VERSION}`;
 const PAGES_CACHE = `vocab-pages-${VERSION}`;
 const OFFLINE_URL = '/offline';
@@ -51,7 +51,7 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(data.title || 'Vocab', {
       body: data.body || '',
       icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
+      badge: '/icons/badge-96.png',
       tag: data.tag || undefined,
       data: { link },
     }),
