@@ -86,3 +86,24 @@ test('an unknown entry shows a not-found state', async ({ page }) => {
   await page.goto('/notebook/00000000-0000-4000-8000-000000000000');
   await expect(page.getByRole('heading', { name: 'Entry not found' })).toBeVisible();
 });
+
+test('notebook filters fit on a phone without cutting off their labels', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'phone layout only');
+  await signUp(page);
+  await page.goto('/notebook');
+  const clipped = await page.locator('main select').evaluateAll((els) =>
+    els.map((el) => {
+      const s = el as HTMLSelectElement;
+      const probe = document.createElement('span');
+      probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${getComputedStyle(s).font}`;
+      probe.textContent = s.options[s.selectedIndex]?.text ?? '';
+      document.body.appendChild(probe);
+      // text + padding + the native arrow (~24px) must fit in the box
+      const fits = probe.offsetWidth + 24 + 24 <= s.clientWidth;
+      probe.remove();
+      return fits;
+    }),
+  );
+  expect(clipped).toEqual([true, true, true]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

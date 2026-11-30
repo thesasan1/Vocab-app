@@ -107,7 +107,8 @@ describe('Reviews & archive (HTTP, PostgreSQL)', () => {
     // A forgotten item restarted as a recovery cycle must not reappear in this session.
     expect(done.body.remaining).toEqual([]);
     const late = await answer(call, a.id, 'remembered', randomUUID(), id);
-    expect([409, 422]).toContain(late.status);
+    expect(late.status).toBe(409);
+    expect(late.body.error.code).toBe('SESSION_COMPLETED');
     await call('post', `/reviews/sessions/${id}/pause`).expect(409);
 
     const next = await call('post', '/reviews/sessions').expect(200);
