@@ -33,10 +33,10 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Production containers (Phase 10, D-030): API and web Dockerfiles, docker-compose.prod.yml, deploy and backup guide (docs/DEPLOYMENT.md), CI job that builds and smoke-tests the stack, AI_PROVIDER=none, and sign-up resilient to email outages (PR #22).
+Hardening (Phase 10, D-031): request ids on every request, log line and error; JSON logs in production; a Content-Security-Policy for the web app with an E2E violation check; docs/SECURITY.md (PR #24).
 
 ## Exact next recommended task
-1. **Phase 10, part 2:** structured JSON request logging with request ids (no secrets/PII), Redis-backed rate limiting (multi-instance), and a Content-Security-Policy for the web app, plus a security review checklist in docs/SECURITY.md.
+1. **Redis-backed rate limiting** (D-015 follow-up): throttler storage in Redis when `REDIS_URL` is set (in-memory otherwise), so limits hold across API replicas; integration test against an in-process Redis-compatible server or a mock storage; update SECURITY.md. Then a **v1.0 release checklist**: README quick start refresh, an end-to-end manual QA pass on mobile (screenshots in both languages), and tagging `v1.0.0`.
 2. **Waiting on user:** AI provider key and budget (optional), and VAPID keys for production push (can be generated at deploy time).
 
 ## Latest test status (2026-11-29)
@@ -44,10 +44,10 @@ Production containers (Phase 10, D-030): API and web Dockerfiles, docker-compose
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 16 passed |
-| api unit (Jest) | 23 passed |
-| api integration (Jest + PostgreSQL 16) | 69 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 6 notifications/push, 3 analytics, 3 practice) |
+| api unit (Jest) | 24 passed |
+| api integration (Jest + PostgreSQL 16) | 70 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 6 notifications/push, 3 analytics, 3 practice, 1 request ids) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 50 passed |
+| web E2E (Playwright, desktop + mobile) | 54 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

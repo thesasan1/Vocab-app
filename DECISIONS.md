@@ -186,3 +186,10 @@
 - **`AI_PROVIDER=none`:** the assistant can be turned off in production (calls answer `AI_UNAVAILABLE`), so a deploy doesn't require an AI key. `mock` stays refused in production.
 - **AI off in the UI:** `GET /ai/status` returns `enabled`. When it's false, the web app hides "Suggest with AI" and the Write-a-sentence practice mode instead of showing errors.
 - **Sign-up no longer fails when email delivery fails.** The failure is logged and the learner can resend from the dashboard.
+
+## D-031 — Request ids, structured logs and the web CSP
+- **Date:** 2026-11-30
+- **Request ids:** every API request gets an id. A well-formed incoming `X-Request-Id` (8–64 of `[A-Za-z0-9._-]`, e.g. from a load balancer) is reused, otherwise a UUID is minted. It's echoed in the `X-Request-Id` response header, carried through the code with `AsyncLocalStorage`, added to every log line, and included in error bodies (`error.requestId`) so support can match a user's error to the logs. The web proxy passes it through unchanged.
+- **Logs:** `LOG_FORMAT=json` (the default in production) writes one JSON object per line (`time`, `level`, `context`, `msg`, fields, `requestId`); `pretty` is Nest's default. There's one access-log line per request (method, path, status, ms). Query strings are never logged because they can carry tokens; health checks and tests aren't logged.
+- **CSP (web):** same-origin for everything, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri` and `form-action` `'self'`. Scripts and styles allow `'unsafe-inline'`, because Next.js inlines its bootstrap into statically rendered pages and nonces would force dynamic rendering of every page; dev also allows `'unsafe-eval'`. An E2E test visits the main pages and fails on any CSP violation.
+- **Security overview and checklist:** docs/SECURITY.md.
