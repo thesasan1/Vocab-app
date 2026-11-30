@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { MasteryReady } from '@/components/mastery-ready';
 import { StreakCard } from '@/components/streak-card';
+import { DashboardInbox } from '@/components/dashboard-inbox';
+import { TodayReviews } from '@/components/today-reviews';
 import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -13,11 +15,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import type { TodayQueue } from '@/lib/review';
+import { cn } from '@/lib/utils';
 
-interface TodayQueue {
-  today: string;
-  counts: { total: number; overdue: number; active: number; archive: number; recovery: number };
-}
 
 function dayPart(): 'morning' | 'afternoon' | 'evening' {
   const h = new Date().getHours();
@@ -89,7 +89,10 @@ export default function DashboardPage() {
           )}
         </Card>
 
-        <Card className="flex flex-col p-6 md:col-span-2">
+        {/* Notifications sit beside today's count, so they're the second thing you see (also on phones). */}
+        <DashboardInbox className="md:col-span-2" />
+        {queue && <TodayReviews queue={queue} className="md:col-span-3" />}
+        <Card className={cn('flex flex-col p-6', queue && queue.items.length > 0 ? 'md:col-span-2' : 'md:col-span-5')}>
           <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
             <BookOpen className="size-4" aria-hidden /> {t.nav.notebook}
           </div>

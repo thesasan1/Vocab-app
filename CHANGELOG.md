@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (notifications on the dashboard)
+- Dashboard: "To review today" (the words waiting, answers hidden), a Notifications card (latest three, tap to open), your reminder time with a Change link, and a one-tap push opt-in, in English and Persian.
+
+### Changed
+- Daily review reminders are on by default at 20:00 local time for every account.
+- Today's reminder is marked read automatically once all of today's reviews are done.
+
 ### Added — 2026-11-30 (Phase 10: hardening)
 - Request ids: `X-Request-Id` on every API response, in every log line, and in error bodies (`error.requestId`).
 - JSON structured logs in production (`LOG_FORMAT`), with one access line per request (no query strings).

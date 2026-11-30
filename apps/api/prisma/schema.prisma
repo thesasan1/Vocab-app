@@ -53,7 +53,7 @@ model UserSettings {
   dailyGoal            Int      @default(20)
   defaultCategory      String?
   theme                Theme    @default(SYSTEM)
-  dailyStudyTime       String? // "HH:mm" local time
+  dailyStudyTime       String?  @default("20:00") // "HH:mm" local time; null = no daily reminder
   quietHoursStart      String? // "HH:mm"
   quietHoursEnd        String? // "HH:mm"
   notificationsEnabled Boolean  @default(true)

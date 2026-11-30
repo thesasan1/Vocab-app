@@ -193,3 +193,14 @@
 - **Logs:** `LOG_FORMAT=json` (the default in production) writes one JSON object per line (`time`, `level`, `context`, `msg`, fields, `requestId`); `pretty` is Nest's default. There's one access-log line per request (method, path, status, ms). Query strings are never logged because they can carry tokens; health checks and tests aren't logged.
 - **CSP (web):** same-origin for everything, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri` and `form-action` `'self'`. Scripts and styles allow `'unsafe-inline'`, because Next.js inlines its bootstrap into statically rendered pages and nonces would force dynamic rendering of every page; dev also allows `'unsafe-eval'`. An E2E test visits the main pages and fails on any CSP violation.
 - **Security overview and checklist:** docs/SECURITY.md.
+
+## D-032 — Reminders on by default; notifications on the dashboard
+- **Date:** 2026-11-30
+- **Default reminder:** new accounts get the daily review reminder at **20:00 local time** (DB default; migration `20261130000700_default_reminder_time` also backfills existing accounts that never set one). Before this, `dailyStudyTime` was null by default, so nobody got reminders unless they found the setting. Clearing the time, or the master switch, still turns reminders off.
+- **No stale nags:** when today's reviews are all done, the day's unread "Time for your daily review" notification is marked read automatically (checked when the inbox or unread count is read, so it's cheap and needs no extra job).
+- **Dashboard:**
+  - "To review today": the first five due items with their bucket (overdue, due today, archive, recovery), answers hidden, then "and N more"
+  - A Notifications card: the latest three, unread ones marked, tap to read and open
+  - The reminder schedule ("Daily reminder at 8:00 PM", in the locale's format) with a link to Settings › Reminders
+  - A one-tap "turn on" for Web Push when the device supports it and it's off
+- Settings sections now have anchors (`/settings#reminders`).

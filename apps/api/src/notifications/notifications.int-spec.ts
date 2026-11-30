@@ -4,6 +4,7 @@ import request from 'supertest';
 import { createTestApp } from '../../test/app';
 import { PrismaService } from '../prisma/prisma.service';
 import { VocabularyService } from '../vocabulary/vocabulary.service';
+import { LearningService } from '../learning/learning.service';
 import { NotificationsService } from './notifications.service';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -80,5 +81,23 @@ describe('Reminders & in-app notifications (HTTP, PostgreSQL)', () => {
     await b.call('post', '/notifications/read-all').expect(204);
     expect((await b.call('get', '/notifications/unread-count').expect(200)).body).toEqual({ count: 0 });
     await a.call('post', '/notifications/not-a-uuid/read').expect(400);
+  });
+
+  it('turns daily reminders on at 20:00 for new accounts', async () => {
+    const u = await user({});
+    expect((await u.call('get', '/me/settings').expect(200)).body).toMatchObject({ dailyStudyTime: '20:00', notificationsEnabled: true });
+  });
+
+  it('marks today’s reminder read once every due review is done', async () => {
+    const u = await user({ dailyStudyTime: '00:00' }, 2);
+    await notifications.runReminders(new Date());
+    expect((await u.call('get', '/notifications/unread-count').expect(200)).body).toEqual({ count: 1 });
+    const learning = app.get(LearningService);
+    const queue = await learning.dailyQueue(u.userId, new Date());
+    await learning.submitReview({ userId: u.userId, entryId: queue.items[0]!.entryId, outcome: 'remembered', idempotencyKey: randomUUID(), now: new Date() });
+    expect((await u.call('get', '/notifications/unread-count').expect(200)).body).toEqual({ count: 1 }); // one still due
+    await learning.submitReview({ userId: u.userId, entryId: queue.items[1]!.entryId, outcome: 'remembered', idempotencyKey: randomUUID(), now: new Date() });
+    expect((await u.call('get', '/notifications/unread-count').expect(200)).body).toEqual({ count: 0 });
+    expect((await u.call('get', '/notifications').expect(200)).body[0]).toMatchObject({ type: 'daily_review', read: true });
   });
 });

@@ -127,12 +127,26 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     return sent;
   }
 
+  /**
+   * Once today's reviews are done, today's "time for your review" reminder is stale:
+   * mark it read so the badge doesn't nag (D-032). Cheap when there's nothing to settle.
+   */
+  private async settleDailyReview(userId: string) {
+    const pending = await this.prisma.notification.findFirst({ where: { userId, type: 'DAILY_REVIEW', readAt: null, dismissedAt: null }, orderBy: { createdAt: 'desc' }, select: { id: true, dedupeKey: true } });
+    if (!pending) return;
+    const queue = await this.learning.dailyQueue(userId, new Date());
+    if (queue.counts.total > 0) return;
+    await this.prisma.notification.updateMany({ where: { userId, type: 'DAILY_REVIEW', readAt: null }, data: { readAt: new Date() } });
+  }
+
   async list(userId: string, limit = 50) {
+    await this.settleDailyReview(userId);
     const rows = await this.prisma.notification.findMany({ where: { userId, dismissedAt: null }, orderBy: { createdAt: 'desc' }, take: limit });
     return rows.map((n) => ({ id: n.id, type: n.type.toLowerCase(), title: n.title, body: n.body, link: n.link, read: n.readAt !== null, createdAt: n.createdAt.toISOString() }));
   }
 
   async unreadCount(userId: string) {
+    await this.settleDailyReview(userId);
     return { count: await this.prisma.notification.count({ where: { userId, readAt: null, dismissedAt: null } }) };
   }
 
