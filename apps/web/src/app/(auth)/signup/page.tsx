@@ -10,13 +10,13 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { ApiError, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { useT } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
 import { validate } from '@/lib/form';
 import { useRedirectIfAuthed } from '@/lib/use-redirect-if-authed';
 
 function SignUpForm() {
   const { signUp } = useAuth();
-  const t = useT();
+  const { t, locale } = useI18n();
   const deleted = useSearchParams().get('deleted') === '1';
   useRedirectIfAuthed();
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -32,6 +32,7 @@ function SignUpForm() {
       password: f.get('password'),
       ...(name ? { name } : {}),
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      interfaceLanguage: locale,
     }, t);
     setFormError(null);
     if (!v.data) return setErrors(v.errors);

@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (email verification)
+- Verification and password-reset emails in English or Persian (matching your language), with a styled HTML version and a button.
+- Signing up keeps the language you picked on the sign-up page.
+- Resending the verification email is limited to once a minute, with a friendly message.
+
+### Fixed
+- Opening a verification link a second time now says "Email confirmed" instead of "invalid link".
+
 ### Added — 2026-11-30 (notifications on the dashboard)
 - Dashboard: "To review today" (the words waiting, answers hidden), a Notifications card (latest three, tap to open), your reminder time with a Change link, and a one-tap push opt-in, in English and Persian.
 

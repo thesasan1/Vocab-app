@@ -47,6 +47,8 @@ export const envSchema = z
     EMAIL_PROVIDER: z.enum(['console', 'smtp']).default('console'),
     SMTP_URL: z.string().optional(),
     EMAIL_FROM: z.string().default('Vocab <no-reply@example.com>'),
+    /** Development/test only: console-mode emails are also appended to this file as JSON lines (E2E reads links from it). */
+    MAIL_OUTBOX_FILE: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.AI_PROVIDER === 'openai' && !env.OPENAI_API_KEY) {
@@ -57,6 +59,7 @@ export const envSchema = z
     }
     if (env.NODE_ENV === 'production') {
       if (env.AI_PROVIDER === 'mock') ctx.addIssue({ code: 'custom', path: ['AI_PROVIDER'], message: 'mock AI is not allowed in production (use openai or none)' });
+      if (env.MAIL_OUTBOX_FILE) ctx.addIssue({ code: 'custom', path: ['MAIL_OUTBOX_FILE'], message: 'not allowed in production' });
       if (env.EMAIL_PROVIDER === 'console') ctx.addIssue({ code: 'custom', path: ['EMAIL_PROVIDER'], message: 'console email is not allowed in production' });
       if (!env.REDIS_URL) ctx.addIssue({ code: 'custom', path: ['REDIS_URL'], message: 'required in production' });
     }

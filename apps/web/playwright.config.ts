@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { MAIL_OUTBOX } from './e2e/mail';
 
 /**
  * End-to-end tests run the built API and the built web app against a real
@@ -34,6 +35,7 @@ export default defineConfig({
         JWT_ACCESS_SECRET: 'e2e-access-secret-at-least-32-characters',
         JWT_REFRESH_SECRET: 'e2e-refresh-secret-at-least-32-characters',
         EMAIL_PROVIDER: 'console',
+        MAIL_OUTBOX_FILE: MAIL_OUTBOX,
         AUTH_RATE_LIMIT_PER_MINUTE: '200',
       },
     },

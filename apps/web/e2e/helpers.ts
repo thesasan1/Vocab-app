@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { MAIL_OUTBOX } from './mail';
 
 export const PASSWORD = 'correct horse battery staple';
 
@@ -62,4 +64,18 @@ export async function addNotification(email: string, title: string, body: string
   } finally {
     await client.end();
   }
+}
+
+/** The newest link to `path` in an email sent to `to` (console mode writes them to MAIL_OUTBOX). Polls briefly. */
+export async function emailLink(to: string, path: string): Promise<{ url: string; subject: string }> {
+  for (let i = 0; i < 50; i++) {
+    if (existsSync(MAIL_OUTBOX)) {
+      const mails = readFileSync(MAIL_OUTBOX, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l) as { to: string; subject: string; text: string });
+      const m = mails.reverse().find((x) => x.to === to.toLowerCase() && x.text.includes(path));
+      const url = m?.text.split(/\s+/).find((w) => w.includes(path));
+      if (m && url) return { url, subject: m.subject };
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`No email to ${to} with ${path}`);
 }

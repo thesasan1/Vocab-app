@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Logger as NestLogger } from '@nestjs/common';
 import { AuthTokenPurpose, Prisma } from '@prisma/client';
 import type { SignUpInput } from '@vocab/shared';
@@ -9,6 +9,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AccessTokenService } from './access-token.service';
 import { keyedHash, randomToken, sha256 } from './crypto';
 import { PasswordService } from './password.service';
+import { mailLang, renderMail } from '../email/templates';
+
+const RESEND_COOLDOWN_MS = 60_000;
 
 export interface ClientMeta {
   userAgent?: string;
@@ -61,7 +64,7 @@ export class AuthService {
           email: input.email,
           passwordHash,
           name: input.name ?? null,
-          settings: { create: { timezone: input.timezone ?? 'UTC' } },
+          settings: { create: { timezone: input.timezone ?? 'UTC', ...(input.interfaceLanguage ? { interfaceLanguage: input.interfaceLanguage } : {}) } },
         },
       });
     } catch (e) {
@@ -157,13 +160,25 @@ export class AuthService {
   }
 
   async verifyEmail(token: string): Promise<void> {
-    const userId = await this.consumeToken(token, 'EMAIL_VERIFICATION');
+    let userId: string;
+    try {
+      userId = await this.consumeToken(token, 'EMAIL_VERIFICATION');
+    } catch (e) {
+      // Clicking the same link twice (or after verifying another way) isn't an error for the learner.
+      const row = await this.prisma.authToken.findUnique({ where: { tokenHash: sha256(token) }, select: { purpose: true, user: { select: { emailVerifiedAt: true } } } });
+      if (row?.purpose === 'EMAIL_VERIFICATION' && row.user.emailVerifiedAt) throw new ConflictException(err('ALREADY_VERIFIED', 'Your email is already verified'));
+      throw e;
+    }
     await this.prisma.user.updateMany({ where: { id: userId, emailVerifiedAt: null }, data: { emailVerifiedAt: new Date() } });
   }
 
   async resendVerification(userId: string): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (user.emailVerifiedAt) throw new ConflictException(err('ALREADY_VERIFIED', 'Your email is already verified'));
+    // One email per minute: stops accidental double taps and mailbox flooding.
+    const last = await this.prisma.authToken.findFirst({ where: { userId, purpose: 'EMAIL_VERIFICATION' }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } });
+    const wait = last ? Math.ceil((last.createdAt.getTime() + RESEND_COOLDOWN_MS - Date.now()) / 1000) : 0;
+    if (wait > 0) throw new HttpException({ code: 'RESEND_TOO_SOON', message: `Please wait ${wait} seconds before asking for another email`, details: { retryAfterSeconds: wait } }, HttpStatus.TOO_MANY_REQUESTS);
     await this.sendVerification(user.id, user.email);
   }
 
@@ -172,11 +187,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.deletedAt) return;
     const token = await this.createToken(user.id, 'PASSWORD_RESET');
-    await this.email.send({
-      to: user.email,
-      subject: 'Reset your password',
-      text: `Someone asked to reset the password for your Vocab account.\n\nReset it here (valid for 1 hour):\n${this.email.link('/reset-password', token)}\n\nIf this wasn't you, ignore this email; your password stays the same.`,
-    });
+    await this.email.send({ to: user.email, ...renderMail('reset', await this.mailLangFor(user.id), this.email.link('/reset-password', token)) });
   }
 
   async resetPassword(token: string, newPassword: string): Promise<void> {
@@ -247,11 +258,12 @@ export class AuthService {
 
   private async sendVerification(userId: string, email: string): Promise<void> {
     const token = await this.createToken(userId, 'EMAIL_VERIFICATION');
-    await this.email.send({
-      to: email,
-      subject: 'Confirm your email',
-      text: `Welcome to Vocab!\n\nConfirm your email address (valid for 24 hours):\n${this.email.link('/verify-email', token)}`,
-    });
+    await this.email.send({ to: email, ...renderMail('verify', await this.mailLangFor(userId), this.email.link('/verify-email', token)) });
+  }
+
+  private async mailLangFor(userId: string) {
+    const s = await this.prisma.userSettings.findUnique({ where: { userId }, select: { interfaceLanguage: true } });
+    return mailLang(s?.interfaceLanguage);
   }
 
   /** Issues a single-use token, invalidating earlier unused tokens of the same purpose. */

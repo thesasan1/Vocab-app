@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { appendFileSync } from 'node:fs';
 import { createTransport, type Transporter } from 'nodemailer';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
@@ -7,6 +8,7 @@ export interface OutgoingEmail {
   to: string;
   subject: string;
   text: string;
+  html?: string;
 }
 
 /**
@@ -29,6 +31,7 @@ export class EmailService {
     if (!this.transport) {
       this.outbox.push(mail);
       if (this.outbox.length > 50) this.outbox.shift();
+      if (this.env.MAIL_OUTBOX_FILE) appendFileSync(this.env.MAIL_OUTBOX_FILE, JSON.stringify({ to: mail.to, subject: mail.subject, text: mail.text }) + '\n');
       if (this.env.NODE_ENV !== 'test') this.logger.log(`[console email] to=${mail.to} subject="${mail.subject}"\n${mail.text}`);
       return;
     }

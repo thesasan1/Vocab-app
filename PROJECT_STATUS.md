@@ -33,7 +33,7 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Notifications on the dashboard (D-032): today's review list, latest notifications, reminder schedule and push opt-in; reminders on by default at 20:00; today's reminder auto-read once reviews are done (PR #25).
+Email verification finished (D-033, PR #26), on top of notifications on the dashboard (D-032, PR #25): bilingual text + HTML emails, sign-up language carried to the account, a 1-minute resend cooldown, a friendly re-click, and a full E2E through the emailed link.
 
 ## Exact next recommended task
 1. **Redis-backed rate limiting** (D-015 follow-up): throttler storage in Redis when `REDIS_URL` is set (in-memory otherwise), so limits hold across API replicas; integration test against an in-process Redis-compatible server or a mock storage; update SECURITY.md. Then a **v1.0 release checklist**: README quick start refresh, an end-to-end manual QA pass on mobile (screenshots in both languages), and tagging `v1.0.0`.
@@ -44,10 +44,10 @@ Notifications on the dashboard (D-032): today's review list, latest notification
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 16 passed |
-| api unit (Jest) | 24 passed |
-| api integration (Jest + PostgreSQL 16) | 72 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids) |
+| api unit (Jest) | 26 passed |
+| api integration (Jest + PostgreSQL 16) | 73 passed (12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 56 passed |
+| web E2E (Playwright, desktop + mobile) | 60 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 
