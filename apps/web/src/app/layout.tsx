@@ -18,7 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: 'Vocab',
     appleWebApp: { capable: true, title: 'Vocab', statusBarStyle: 'default' },
     icons: {
-      icon: [{ url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' }, { url: '/icons/icon.svg', type: 'image/svg+xml' }],
+      icon: [
+        { url: '/icons/favicon-16.png', sizes: '16x16', type: 'image/png' },
+        { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' },
+        { url: '/icons/icon.svg', type: 'image/svg+xml' },
+      ],
       apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
     },
   };

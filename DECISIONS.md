@@ -238,3 +238,15 @@
 - **How:** one Lua script keeps the counter atomic (a fixed window per throttler and client key, plus a block key), under the prefix `vocab:rl:`. Every key has an expiry.
 - **If Redis is down:** the client fails fast (no offline queue, 500 ms command timeout). The request is then counted in that instance's memory, so limits stay on per instance. A warning is logged and a throttled operator alert is sent (D-035). We fail soft rather than closed, so a Redis outage never locks every learner out.
 - **Tests:** CI runs the shared-limit tests against a Redis service: two app instances share one budget, keys expire, and seconds are reported. Every environment runs the Redis-down fallback test.
+
+## D-037 — App icon and brand mark
+- **Date:** 2026-11-30
+- **Mark:** a white flashcard reading "Aa" (the vocabulary), with a translucent second card behind it (the notebook, repetition) and a gold four-point spark (the optional AI assistant), on an indigo gradient tile that matches the UI accent.
+- **Variants:** in `apps/web/public/icons/`, as SVG sources; the PNGs are generated from them.
+  - `icon-any.svg`: rounded tile with transparent corners
+  - `maskable.svg`: full bleed, artwork inside the 80% safe zone
+  - `apple.svg`: full bleed, since iOS rounds the corners itself
+  - `icon.svg`: tab favicon, a single bold "A" because "Aa" blurs below 32 px
+  - `badge.svg`: a white silhouette, since Android tints notification badges
+- **Rendering:** headless Chromium (`scripts/render-icons.mjs`), so the output matches browser rendering. Strokes use `userSpaceOnUse` gradients, because a bounding-box gradient on a straight line paints nothing.
+- The service worker cache version is bumped to v3, so installed apps pick up the new icons.

@@ -1,4 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#3a56c8"/>
-  <path d="M152 150h52l52 152 52-152h52l-80 212h-48z" fill="#fff"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6A7BFF"/>
+      <stop offset="0.55" stop-color="#4A4FE6"/>
+      <stop offset="1" stop-color="#3127B8"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.22" cy="0.12" r="0.75">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="170" y1="190" x2="350" y2="340">
+      <stop offset="0" stop-color="#5B63F5"/>
+      <stop offset="1" stop-color="#3127B8"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD866"/>
+      <stop offset="1" stop-color="#FFAE2B"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1B1470" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="120" fill="url(#bg)"/>
+  <g transform="translate(256 270) scale(1.12) translate(-256 -262)">
+    <g transform="rotate(5 256 264)" filter="url(#shadow)">
+      <rect x="146" y="124" width="220" height="280" rx="40" fill="#FFFFFF"/>
+      <g fill="none" stroke="url(#ink)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"><path d="M200 330 L256 186 L312 330 M220 284 H292"/></g>
+      
+    </g>
+    <path d="M372 62 C381.744 103.75999999999999 388.24 110.256 430 120 C388.24 129.744 381.744 136.24 372 178 C362.256 136.24 355.76 129.744 314 120 C355.76 110.256 362.256 103.75999999999999 372 62Z" fill="url(#gold)"/>
+    </g>
 </svg>
