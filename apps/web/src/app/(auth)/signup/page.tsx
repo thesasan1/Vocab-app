@@ -69,6 +69,17 @@ function SignUpForm() {
         <Button type="submit" size="lg" className="w-full" loading={busy}>
           {t.auth.createAccount}
         </Button>
+        <p className="text-center text-sm text-muted-foreground" data-testid="legal-agree">
+          {t.legal.agree.before}
+          <Link href="/terms" className="font-medium text-accent hover:underline">
+            {t.legal.termsTitle}
+          </Link>
+          {t.legal.agree.and}
+          <Link href="/privacy" className="font-medium text-accent hover:underline">
+            {t.legal.privacyTitle}
+          </Link>
+          {t.legal.agree.after}
+        </p>
       </form>
     </AuthCard>
   );

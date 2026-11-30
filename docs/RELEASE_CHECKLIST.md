@@ -7,7 +7,7 @@ Work top to bottom. Items marked **(owner)** need the product owner's decision o
 - [ ] **Email (SMTP):** an account for verification and password-reset mail (`SMTP_URL`, `EMAIL_FROM`). Set SPF/DKIM for the sending domain.
 - [ ] **AI:** `AI_PROVIDER=openrouter` with `OPENROUTER_API_KEY` (free models by default; if you add credits, set a limit on the key), or `AI_PROVIDER=openai` with a key, model and monthly cap, **or** `AI_PROVIDER=none`, which hides the assistant. With free models, the OpenRouter privacy setting must allow free endpoints, which may log prompts. Prompts contain the word, its category and, in practice, the learner's sentence, never the email or name.
 - [ ] **Push:** VAPID keys (`npx web-push generate-vapid-keys`) and `VAPID_SUBJECT` (a `mailto:` you read).
-- [ ] **Privacy policy and terms:** final text in English and Persian. Pages are added once the text exists.
+- [ ] **Privacy policy and terms:** review the drafted text at `/privacy` and `/terms` (both languages; source in `legal` in `apps/web/src/lib/i18n/en.ts` and `fa.ts`). Then set `LEGAL_CONTACT` and `LEGAL_DRAFT = false` in `apps/web/src/lib/legal.ts`.
 - [ ] **Account deletion:** immediate deletion (current), or a grace period and data export first.
 - [ ] **Alerts:** a Slack or Discord incoming webhook for `ALERT_WEBHOOK_URL`.
 - [ ] **Off-site backups:** where daily dumps are copied, e.g. object storage with `rclone`. See DEPLOYMENT §4.
