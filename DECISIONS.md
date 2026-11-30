@@ -260,3 +260,14 @@
   - zero-count analytics tiles use muted text, not `opacity`
   - the logo is an image with empty alt, so link names match their visible text
 - **Not covered automatically:** screen-reader flow and keyboard order. These are listed for the manual pass in RELEASE_CHECKLIST §C.
+
+## D-039 — OpenRouter as the default real AI provider (free models)
+- **Date:** 2026-11-30
+- **Decision (owner):** use OpenRouter's free models. The owner adds `OPENROUTER_API_KEY` to `.env` later.
+- **How:**
+  - `AI_PROVIDER=openrouter` reuses the OpenAI-compatible adapter against `https://openrouter.ai/api/v1`, with OpenRouter's attribution headers (`HTTP-Referer` = `WEB_ORIGIN`, `X-Title: Vocab`).
+  - The model defaults to `openrouter/free`, a router that picks an available free model supporting JSON output. Any model id can be set, e.g. `google/gemma-4-31b-it:free`.
+  - Requests are logged with provider `openrouter` and the model OpenRouter reports. Free models cost 0.
+- **Robustness:** a fenced or text-wrapped JSON reply is unwrapped. Validation, retries on 429/5xx, the per-user hourly limit and the "AI unavailable" fallback are unchanged. Free models have tight rate limits, so expect the occasional "unavailable".
+- **Privacy:** free endpoints may log or train on prompts, and OpenRouter requires opting in to them in its privacy settings. Prompts carry no account data, only the vocabulary item, its category and context, and the learner's practice sentence. The privacy policy should say so.
+- **Rejected:** a separate SDK, since one fetch-based adapter covers both.

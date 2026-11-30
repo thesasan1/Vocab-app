@@ -1,4 +1,4 @@
-import { costMicroUsd, OpenAiProvider } from './openai.provider';
+import { costMicroUsd, extractJsonText, OpenAiProvider, openRouterProvider } from './openai.provider';
 import { AiPermanentError, AiTransientError } from './provider';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -36,5 +36,35 @@ describe('OpenAiProvider', () => {
     expect(costMicroUsd('gpt-4o-mini-2024-07-18', 1000, 1000)).toBe(750);
     expect(costMicroUsd('unknown-model', 1000, 1000)).toBeNull();
     expect(costMicroUsd('gpt-4o-mini', undefined, 10)).toBeNull();
+  });
+});
+
+describe('OpenRouter', () => {
+  it('calls OpenRouter with the key, model and attribution headers', async () => {
+    const fetchMock = jest.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+      json(200, { model: 'google/gemma-4-31b-it:free', choices: [{ message: { content: '```json\n{"meaningEn":"x"}\n```' } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }),
+    );
+    const p = openRouterProvider('or-key', 'openrouter/free', 'https://vocab.example.com', fetchMock as unknown as typeof fetch);
+    expect(p.name).toBe('openrouter');
+    expect(p.model).toBe('openrouter/free');
+    const out = await p.complete({ system: 's', user: 'u', timeoutMs: 1000 });
+    expect(out).toEqual({ text: '{"meaningEn":"x"}', model: 'google/gemma-4-31b-it:free', inputTokens: 10, outputTokens: 5 });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('https://openrouter.ai/api/v1/chat/completions');
+    const headers = init!.headers as Record<string, string>;
+    expect(headers).toMatchObject({ Authorization: 'Bearer or-key', 'HTTP-Referer': 'https://vocab.example.com', 'X-Title': 'Vocab' });
+    expect(JSON.parse(init!.body as string)).toMatchObject({ model: 'openrouter/free', response_format: { type: 'json_object' } });
+  });
+
+  it('unwraps JSON that free models wrap in fences or prose', () => {
+    expect(extractJsonText('{"a":1}')).toBe('{"a":1}');
+    expect(extractJsonText('```json\n{"a":1}\n```')).toBe('{"a":1}');
+    expect(extractJsonText('Here you go: {"a":{"b":2}} Hope it helps!')).toBe('{"a":{"b":2}}');
+    expect(extractJsonText('no json here')).toBe('no json here');
+  });
+
+  it('records free models at zero cost', () => {
+    expect(costMicroUsd('google/gemma-4-31b-it:free', 1000, 1000)).toBe(0);
+    expect(costMicroUsd('openrouter/free', 1000, 1000)).toBe(0);
   });
 });

@@ -17,7 +17,7 @@ Fill in `.env.production` (never commit it):
 | `WEB_ORIGIN` | yes | The public https URL, e.g. `https://vocab.example.com`. Used for Origin checks and email links. |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | yes | 32+ characters each, and different from each other |
 | `EMAIL_PROVIDER=smtp`, `SMTP_URL`, `EMAIL_FROM` | yes | e.g. `smtp://user:pass@smtp.example.com:587`. Sign-up still works if mail is down; users can resend the verification email. |
-| `AI_PROVIDER` | yes | `openai` (with `OPENAI_API_KEY`, `AI_MODEL`) or `none` to turn the assistant off. `mock` is refused in production. |
+| `AI_PROVIDER` | yes | `openrouter` (with `OPENROUTER_API_KEY`; `OPENROUTER_MODEL` defaults to the free router `openrouter/free`), `openai` (with `OPENAI_API_KEY`, `AI_MODEL`), or `none` to turn the assistant off. `mock` is refused in production. With free OpenRouter models, allow free endpoints in your OpenRouter privacy settings, or requests fail with "no endpoints". |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | optional | Web Push. Generate with `npx web-push generate-vapid-keys`. Without them, in-app reminders still work. |
 | `AI_RATE_LIMIT_PER_HOUR`, `RATE_LIMIT_PER_MINUTE`, `AUTH_RATE_LIMIT_PER_MINUTE` | optional | Defaults are 60, 300 and 10 |
 

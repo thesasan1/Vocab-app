@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (OpenRouter)
+- `AI_PROVIDER=openrouter` (D-039): real AI through OpenRouter, using free models by default (`OPENROUTER_MODEL=openrouter/free`). Paste `OPENROUTER_API_KEY` into `.env` to switch it on.
+- AI responses wrapped in a ```json fence or surrounded by text are unwrapped before validation, as free models sometimes do.
+- Free-model requests are logged with a cost of 0.
+
 ### Added — 2026-11-30 (accessibility)
 - Automated WCAG 2.1 A/AA audit (axe-core) of every main screen in English, Persian and dark mode, run in CI.
 

@@ -73,7 +73,7 @@ export class AiService {
 
     const base = { userId, promptVersionId, provider: this.provider.name, purpose: 'vocabulary.suggest', input: input as Prisma.InputJsonValue, latencyMs: Date.now() - started };
     if (!completion) {
-      await this.prisma.aIRequest.create({ data: { ...base, model: this.env.AI_PROVIDER === 'openai' ? this.env.AI_MODEL : 'mock-1', status: 'FAILED', error } });
+      await this.prisma.aIRequest.create({ data: { ...base, model: this.provider.model ?? 'mock-1', status: 'FAILED', error } });
       this.log.warn(`AI suggestion failed for ${req.category}: ${error}`);
       throw new ServiceUnavailableException({ code: 'AI_UNAVAILABLE', message: 'The AI assistant is unavailable right now. You can keep filling the fields yourself.' });
     }
@@ -124,7 +124,7 @@ export class AiService {
     }
     const base = { userId, promptVersionId, provider: this.provider.name, purpose: 'practice.sentence', input: input as Prisma.InputJsonValue, latencyMs: Date.now() - started };
     if (!completion) {
-      await this.prisma.aIRequest.create({ data: { ...base, model: this.env.AI_PROVIDER === 'openai' ? this.env.AI_MODEL : 'mock-1', status: 'FAILED', error } });
+      await this.prisma.aIRequest.create({ data: { ...base, model: this.provider.model ?? 'mock-1', status: 'FAILED', error } });
       throw new ServiceUnavailableException({ code: 'AI_UNAVAILABLE', message: 'The AI assistant is unavailable right now.' });
     }
     let parsed: z.infer<typeof feedbackSchema> | null = null;
