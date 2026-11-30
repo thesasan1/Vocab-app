@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (alerts and uptime)
+- Optional Slack/Discord webhook alerts (`ALERT_WEBHOOK_URL`) for server errors, failed reminder runs and failed backups, throttled and free of learner data.
+- `/readyz` on the web app for uptime monitors (checks web, API and database together).
+
 ### Added — 2026-11-30 (backups)
 - Nightly verified database backups in the production stack (`backup` service), with 14-day retention, plus a restore script with a safe scratch-database drill. CI tests backup, restore and retention.
 

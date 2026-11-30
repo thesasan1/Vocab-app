@@ -15,10 +15,12 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { VocabularyModule } from './vocabulary/vocabulary.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { AlertsModule } from './common/alerts';
 
 @Module({
   imports: [
     ConfigModule,
+    AlertsModule,
     PrismaModule,
     EmailModule,
     // In-memory counters per instance; move to Redis storage with the worker in Phase 8.

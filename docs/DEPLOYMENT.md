@@ -71,6 +71,11 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 
 Migrations are forward-only and run on start. Take a backup before upgrading.
 
+## Alerts and uptime
+
+- **Alerts:** set `ALERT_WEBHOOK_URL` to a Slack or Discord *incoming webhook* URL. The API posts there on unexpected server errors (500s), on unhandled promise rejections, and on failed reminder runs; the backup service posts when a backup fails. Each kind of alert is sent at most once every 10 minutes per instance. Messages contain the error class, the path and the request id, never learner data. `ALERT_ENV_NAME` labels them (e.g. `production`).
+- **Uptime:** point an external monitor (UptimeRobot, Better Stack, Healthchecks.io…) at `https://your-domain/readyz` every 1–5 minutes. It returns 200 only when the web app, the API and the database all respond, and 503 otherwise. `/healthz` checks the web container alone.
+
 ## Logs
 
 The API writes one JSON object per line in production (`LOG_FORMAT=json`). Every line and every error response carries a `requestId`, so you can find a user's failed request with `docker compose logs api | grep <id>`. See docs/SECURITY.md for what's never logged.

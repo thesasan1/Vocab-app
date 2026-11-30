@@ -24,3 +24,10 @@ test('API responses carry a request id, and errors include it', async ({ request
   expect(id).toBeTruthy();
   expect((await res.json()).error.requestId).toBe(id);
 });
+
+test('readiness endpoint for uptime monitors checks the web app and the API together', async ({ request }) => {
+  const res = await request.get('/readyz');
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toEqual({ status: 'ok' });
+  expect((await request.get('/healthz')).status()).toBe(200);
+});
