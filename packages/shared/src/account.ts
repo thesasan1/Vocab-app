@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reminderDaysSchema } from './notifications.js';
 
 /** Shared request schemas for authentication, profile and settings (AGENTS.md §4, §17). */
 
@@ -88,6 +89,7 @@ export const updateSettingsSchema = z
     quietHoursStart: hhmm.nullable(),
     quietHoursEnd: hhmm.nullable(),
     notificationsEnabled: z.boolean(),
+    reminderDays: reminderDaysSchema,
   })
   .partial()
   .strict()

@@ -31,6 +31,8 @@ export function formatters(locale: Locale) {
     clock: (hhmm: string) => new Date(`1970-01-01T${hhmm}:00Z`).toLocaleTimeString(intl, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }),
     day: (ymd: string, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(intl, { ...opts, timeZone: 'UTC' }),
     date: (iso: string | Date) => new Date(iso).toLocaleDateString(intl, { dateStyle: 'medium' }),
+    /** Short weekday name, 0 = Sunday. */
+    weekday: (d: number) => new Date(Date.UTC(2026, 10, 29 + d)).toLocaleDateString(intl, { weekday: 'short', timeZone: 'UTC' }),
     dateTime: (iso: string | Date) => new Date(iso).toLocaleString(intl, { dateStyle: 'medium', timeStyle: 'short' }),
   };
 }

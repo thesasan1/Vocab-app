@@ -57,6 +57,8 @@ model UserSettings {
   quietHoursStart      String? // "HH:mm"
   quietHoursEnd        String? // "HH:mm"
   notificationsEnabled Boolean  @default(true)
+  /// Weekdays (0 = Sunday) on which scheduled reminders go out, in the user's time zone (D-043).
+  reminderDays         Int[]    @default([0, 1, 2, 3, 4, 5, 6])
   updatedAt            DateTime @updatedAt @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

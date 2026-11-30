@@ -41,7 +41,7 @@ describe('Web Push (HTTP, PostgreSQL, fake push service)', () => {
       .send({ email: `${randomUUID()}@example.com`, password: 'correct horse battery', timezone: 'UTC' })
       .expect(201);
     const call = (method: 'get' | 'post' | 'patch' | 'delete', path: string) => request(app.getHttpServer())[method](`/api/v1${path}`).set('Authorization', `Bearer ${res.body.accessToken}`);
-    await call('patch', '/me/settings').send({ dailyStudyTime: '09:00', interfaceLanguage: lang }).expect(200);
+    await call('patch', '/me/settings').send({ dailyStudyTime: '10:00', interfaceLanguage: lang }).expect(200);
     return { userId: res.body.user.id as string, call };
   }
 

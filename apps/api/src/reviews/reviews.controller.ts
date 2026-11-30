@@ -11,6 +11,7 @@ import {
   type ReviewHistoryQuery,
   type SubmitReviewBody,
 } from '@vocab/shared';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CurrentUser, type AuthContext } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { LearningService } from '../learning/learning.service';
@@ -24,6 +25,7 @@ export class ReviewsController {
   constructor(
     private readonly reviews: ReviewsService,
     private readonly learning: LearningService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   @Get('today')
@@ -67,14 +69,16 @@ export class ReviewsController {
   @Post(':entryId/attempt')
   @HttpCode(200)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  attempt(
+  async attempt(
     @CurrentUser() u: AuthContext,
     @Param('entryId', new ParseUUIDPipe()) entryId: string,
     @Headers('idempotency-key') rawKey: string | undefined,
     @Body(new ZodValidationPipe(submitReviewSchema)) body: SubmitReviewBody,
   ) {
     const idempotencyKey = idempotencyKeySchema.parse(rawKey ?? '');
-    return this.learning.submitReview({ userId: u.userId, entryId, outcome: body.outcome, sessionId: body.sessionId ?? null, idempotencyKey });
+    const result = await this.learning.submitReview({ userId: u.userId, entryId, outcome: body.outcome, sessionId: body.sessionId ?? null, idempotencyKey });
+    await this.notifications.checkMilestones(u.userId);
+    return result;
   }
 }
 
@@ -86,6 +90,7 @@ export class ArchiveController {
     private readonly reviews: ReviewsService,
     private readonly learning: LearningService,
     private readonly vocabulary: VocabularyService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** The Archive collection: the notebook list restricted to archived entries. */
@@ -104,6 +109,7 @@ export class ArchiveController {
   @HttpCode(200)
   async confirmMastery(@CurrentUser() u: AuthContext, @Param('id', new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(masteryEvidenceSchema)) evidence: MasteryEvidenceBody) {
     await this.learning.confirmMastery({ userId: u.userId, entryId: id, evidence });
+    await this.notifications.checkMilestones(u.userId);
     return this.vocabulary.get(u.userId, id);
   }
 

@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (all notification types)
+- New notifications (D-043): recovery and archive review, "still overdue" (at most every other day), streak reminder in the evening, milestones (100/500 entries, first completed cycle, first archived item, 7/30/100-day streaks), and an optional "nothing due" nudge.
+- Settings → Notifications: choose in app, push and email for each type. Settings → Reminders: choose the weekdays reminders go out.
+- Email notifications to a confirmed address, in the user's language, with a link to turn them off.
+- Unread overdue, recovery, archive and streak reminders clear themselves once they no longer apply.
+
 ### Changed — 2026-11-30 (NestJS 11)
 - The API runs on NestJS 11 and Express 5 (D-042). No change in behavior.
 - Removed the dependency overrides and three of the four accepted security advisories. Only the zod advisory remains, until the zod 4 migration.

@@ -298,3 +298,18 @@
 - **Rejected for now:** NestJS 12, which ships as ES modules only. The API and shared packages build to CommonJS, so 12 would need a module migration of its own. Revisit after v1.0.
 - **Still open:** the zod 4 migration (removes the last exception).
 
+## D-043 — Every notification type, per-type channels, reminder days, email
+- **Date:** 2026-11-30
+- **Why:** until now only the daily review reminder was implemented (D-025). AGENTS.md §16 lists more types, per-type preferences, email and reminder frequency.
+- **Scheduled reminders** (one scheduler tick per minute, local time, outside quiet hours, on the chosen weekdays, with the global switch on):
+  - **The day's review reminder** at the reminder time, when anything is due. It's one notification a day, with the most specific type the user enabled: Recovery when forgotten items are due again, Archive when only archived items are due, otherwise Daily review. All link to `/review`, which already serves the queue in priority order. The dedupe key stays `DAILY_REVIEW:<date>` whatever the type, so no day gets two review reminders.
+  - **Nothing due** (`DAILY_STUDY`): at the same time, on days with no reviews, a nudge to add a word (`/notebook/new`). Off by default.
+  - **Still overdue** three hours after the reminder time, if items are overdue and the user hasn't reviewed today. Never in the same tick as the day's reminder, at most every other day, and dropped if it would land after 23:30.
+  - **Streak** at 21:00 (or an hour after a later reminder time, never after 23:30), if a streak of 2+ days is running and there's no review today.
+- **Milestones** (event-driven, once per account): 100 and 500 entries, first completed learning cycle, first archived item, 7-, 30- and 100-day streaks. They're checked after adding an entry, submitting a review and confirming mastery. A failure is logged and never fails the action. In quiet hours they appear in the app only; push and email are logged as skipped. "First entry" was left out on purpose: too noisy for little value.
+- **Preferences:** `NotificationPreference` rows per (type, channel), read over the defaults in `@vocab/shared` (`DEFAULT_CHANNEL_PREFS`): in app and push on, email off, "nothing due" off. `GET/PATCH /notifications/preferences`. A type with every channel off is not created at all. In app off still records it (hidden, logged as SKIPPED), so dedupe and the log work. System messages aren't configurable.
+- **Reminder frequency** is `UserSettings.reminderDays` (weekdays, 0 = Sunday, every day by default), set through `PATCH /me/settings`. The settings screen shows the week from Saturday in Persian.
+- **Email** uses the existing provider (D-033). It goes only to a confirmed address, uses the same title and body as the app in the user's language, links into the app, and says where to turn it off (`/settings#notifications`). Every attempt is logged (SENT / FAILED / SKIPPED).
+- **Stale reminders:** any unread review reminder is marked read once nothing is due, and the streak reminder once the user reviewed today (extends D-032).
+- **Rejected:** separate reminders per review type on the same day (three pings at once), and BullMQ jobs per user (the DB-deduplicated sweep from D-025 stays).
+
