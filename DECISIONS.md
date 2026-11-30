@@ -289,3 +289,12 @@
 - **Text:** the text lives in the dictionaries (`legal` in `en.ts` and `fa.ts`), so the parity test keeps both languages complete. It describes only what the code does: what is stored (including the hashed IP per session), no ads or trackers, AI entries sent to OpenRouter without email or name, free models possibly logging prompts, immediate cascading deletion, 14-day backups, and the cookies used.
 - **Owner steps:** the owner reviews the text, sets `LEGAL_CONTACT`, and turns off `LEGAL_DRAFT` in `apps/web/src/lib/legal.ts`. Changing the text means bumping `LEGAL_UPDATED`.
 - **Not legal advice:** the operator's legal name and jurisdiction aren't known yet. If needed, the owner adds them, or has a lawyer check the text, before launch.
+
+## D-042 — NestJS 11 (Express 5)
+- **Date:** 2026-11-30
+- **What:** the API moves from NestJS 10 to NestJS 11.2 (`@nestjs/common`, `core`, `platform-express`, `testing` 11.2.12; `@nestjs/swagger` 11.4.8; `@nestjs/throttler` 6.8 already supports 11). The HTTP layer is now Express 5.
+- **Why:** Nest 10 pinned vulnerable multer, body-parser and qs versions and an @nestjs/core with an SSE advisory. On Nest 11 `pnpm audit --prod` reports only the zod advisory. The pnpm `overrides` from D-040 are removed, and three of the four accepted advisories are dropped. Only GHSA-mrhx-c7xc-m3w5 (zod) stays, with the reason in D-040.
+- **Express 5 changes checked:** the API has no wildcard routes or `forRoutes('*')` middleware, and doesn't write to `req.query`. List filters such as `tag` are comma-separated strings, so the simpler default query parser reads them the same way. `trust proxy`, the global prefix and its health exclusions, cookies and the error filter behave as before (all unit, integration and E2E suites pass).
+- **Rejected for now:** NestJS 12, which ships as ES modules only. The API and shared packages build to CommonJS, so 12 would need a module migration of its own. Revisit after v1.0.
+- **Still open:** the zod 4 migration (removes the last exception).
+

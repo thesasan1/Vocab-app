@@ -23,7 +23,7 @@ docs/                  Architecture, database, learning engine, deployment, secu
 | Area | Stack |
 | --- | --- |
 | Web | Next.js (App Router), React, Tailwind, service worker + Web Push |
-| API | NestJS 10, Prisma, PostgreSQL 16, Redis 7 (shared rate limits) |
+| API | NestJS 11 (Express 5), Prisma, PostgreSQL 16, Redis 7 (shared rate limits) |
 | AI | OpenAI (optional) or off; a deterministic mock in development only |
 | Ops | Docker Compose, JSON logs with request ids, webhook alerts, `/readyz`, daily verified backups |
 

@@ -14,10 +14,7 @@
   "pnpm": {
     "auditConfig": {
       "ignoreGhsas": [
-        "GHSA-mrhx-c7xc-m3w5",
-        "GHSA-36xv-jgw5-4q75",
-        "GHSA-5v7r-6r5c-r473",
-        "GHSA-j47w-4g3g-c36v"
+        "GHSA-mrhx-c7xc-m3w5"
       ]
     }
   }

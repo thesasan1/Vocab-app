@@ -1,9 +1,9 @@
 # Project Status
 
-_Last updated: 2026-11-29 (session 20)_
+_Last updated: 2026-11-30_
 
 ## Current state
-Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and the core learning and archive engine (Phases 5.1 and 6.1) is implemented and tested as a standalone package. The learning persistence layer (5.2) is done and tested against real PostgreSQL. The backend API for auth and settings (Phase 2), the vocabulary notebook (Phase 3), reviews (5.3) and the archive (6.2, 6.3) is complete. The web app foundation (1.4) and auth screens are in place; notebook and review screens are next.
+All v1.0 phases (0–10) are implemented: auth, the bilingual notebook, reviews and the archive, practice, AI help (OpenRouter), notifications and Web Push, analytics, the PWA, deployment, backups, monitoring, accessibility and keyboard gates, a performance budget, and privacy/terms pages. What's left for v1.0 is owner work: reviewing the legal text, the production settings in docs/RELEASE_CHECKLIST.md §A, and approving the `v1.0.0` tag.
 
 ## Completed
 - Monorepo (pnpm workspaces), strict TypeScript base config.
@@ -18,27 +18,27 @@ Phase 0 is complete. Phase 1 foundation is mostly in place on the API side, and 
 - Prisma schema covering every logical entity in AGENTS.md §21; initial migration; DB triggers making `ReviewAttempt` and `EntryEvent` append-only.
 
 ## In progress
-- Phase 1: web foundation (1.4), PWA (1.5) and structured logging (1.8) not started.
-- Web: all core screens done. Practice, AI Assistant, Analytics and Notifications show upcoming states. Sections without screens show an honest upcoming state.
-- PWA (1.5) not started.
+- None. Open PR: NestJS 11 upgrade (D-042).
 
-## Pending
-Phases 2–4 and 7–10 entirely; persistence/API/UI parts of Phases 5 and 6.
+## Pending (not blocking v1.0)
+- zod 4 migration, which removes the last accepted audit advisory.
+- NestJS 12 (ES modules only) after v1.0.
+- Real-device checks: iPhone Add to Home Screen push, the new icon, a screen-reader pass (RELEASE_CHECKLIST §C).
 
 ## Known bugs
 None known.
 
 ## Blockers
-- No AI provider key, VAPID keys, or email provider yet. Mock/console providers will be used in development (allowed only outside production).
-- No deployment target chosen yet.
+- Production settings need the owner: server and domain with HTTPS, SMTP with SPF/DKIM, `OPENROUTER_API_KEY`, VAPID keys, the alert webhook, and an off-site backup destination (RELEASE_CHECKLIST §A).
 
 ## Last completed task
-Privacy policy and terms pages, EN + FA (D-041, PR #35). The text is a draft for the owner to review.
+NestJS 11 / Express 5 upgrade (D-042, PR #36). Dependency overrides and three audit exceptions removed.
 
 ## Exact next recommended task
 1. **Owner review of the privacy and terms text.** Then set `LEGAL_CONTACT` and `LEGAL_DRAFT = false` in `apps/web/src/lib/legal.ts`.
 2. **Tag `v1.0.0`** after the owner works through docs/RELEASE_CHECKLIST.md sections A–D (owner approves the tag).
-3. **Waiting on user:** server/domain, SMTP, `OPENROUTER_API_KEY` in `.env`, VAPID keys, alert webhook, account-deletion policy, off-site backups (all listed in RELEASE_CHECKLIST §A).
+3. **zod 4 migration** (no owner input needed).
+4. **Waiting on user:** server/domain, SMTP, `OPENROUTER_API_KEY` in `.env`, VAPID keys, alert webhook, account-deletion policy, off-site backups (all listed in RELEASE_CHECKLIST §A).
 
 ## Latest test status (2026-11-30)
 | Package | Result |
@@ -48,13 +48,13 @@ Privacy policy and terms pages, EN + FA (D-041, PR #35). The text is a draft for
 | api unit (Jest) | 33 passed |
 | api integration (Jest + PostgreSQL 16 + Redis 7) | 77 (74 locally: 3 need Redis; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 79 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
+| web E2E (Playwright, desktop + mobile) | 87 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 
 ## Risks
 - **Timezone changes:** a user moving timezones mid-cycle; mitigated by storing the timezone per cycle (D-002). Timezone is now editable in settings; existing due dates keep their calendar dates.
-- **Rate limiting is per instance** until Redis storage lands; configure `trust proxy` when deployed behind a load balancer.
+- **Rate limiting** is shared through Redis (D-036); set `TRUST_PROXY_HOPS` when deployed behind a load balancer.
 - **Account deletion has no grace period** (D-014); confirm before launch.
 - **Web Push on iOS:** only works for installed PWAs (iOS 16.4+); must be communicated in the UI.
 - **AI cost and quality:** Persian explanations need a capable model; usage tracking and per-user rate limits are required before launch.

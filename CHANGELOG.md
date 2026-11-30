@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed — 2026-11-30 (NestJS 11)
+- The API runs on NestJS 11 and Express 5 (D-042). No change in behavior.
+- Removed the dependency overrides and three of the four accepted security advisories. Only the zod advisory remains, until the zod 4 migration.
+
 ### Added — 2026-11-30 (privacy and terms)
 - `/privacy` and `/terms` pages in English and Persian (D-041), readable signed in or out, with the "last updated" date in each language's calendar.
 - Sign-up shows "By creating an account, you agree to the Terms of use and the Privacy policy", with links. Settings has an About section with both links.
