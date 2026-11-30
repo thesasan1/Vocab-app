@@ -29,6 +29,7 @@ Do this in **both** languages, on a phone and a desktop.
 - [ ] Persian: the layout is right-to-left, learner content keeps its own direction, and numbers and dates are localized.
 - [ ] Install to the home screen (iPhone: Safari, Share, Add to Home Screen; iOS 16.4 or later is needed for push). Enable push in Settings and receive the reminder at the set time.
 - [ ] Analytics shows streak and recall after reviewing.
+- [ ] Keyboard only (desktop): Tab through sign-in, add a word and a review. Focus is always visible and in a sensible order. With VoiceOver/TalkBack, buttons and fields announce sensible names.
 - [ ] Settings, then "Sign out all other devices"; then delete the (test) account.
 
 ## D. Security sign-off

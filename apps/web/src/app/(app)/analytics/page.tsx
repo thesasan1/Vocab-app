@@ -110,7 +110,7 @@ export default function AnalyticsPage() {
           <h3 className="mb-3 mt-6 text-sm font-semibold">{t.stats.byStatus}</h3>
           <dl className="grid grid-cols-3 gap-2">
             {ENTRY_STATUSES.map((st) => (
-              <div key={st} className={cn('rounded-xl bg-surface-2 px-3 py-2', !s.entries.byStatus[st] && 'opacity-60')}>
+              <div key={st} className={cn('rounded-xl bg-surface-2 px-3 py-2', !s.entries.byStatus[st] && 'text-muted-foreground')}>
                 <dt className="text-xs text-muted-foreground">{t.status[st]}</dt>
                 <dd className={cn('text-lg font-semibold tabular-nums', STATUS_TONE[st] === 'success' && 'text-success', STATUS_TONE[st] === 'warning' && 'text-warning')}>{fmt.num(s.entries.byStatus[st] ?? 0)}</dd>
               </div>
