@@ -33,13 +33,14 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Rate-limit counters in Redis (D-036): shared across API instances, with an in-memory fallback and an alert if Redis is down (PR #29).
+v1.0 preparation (PR #30): release checklist, README quick start, mobile QA pass of 7 screens × 2 languages × 2 viewports (one layout bug fixed, no horizontal overflow anywhere), and a tightened review-session test.
 
 ## Exact next recommended task
-1. **v1.0 release checklist**: README quick start refresh, an end-to-end manual QA pass on mobile (screenshots in both languages), and tagging `v1.0.0`.
-2. **Waiting on user:** AI provider key and budget (optional), and VAPID keys for production push (can be generated at deploy time).
+1. **Privacy policy and terms pages** (`/privacy`, `/terms`, linked from sign-up and Settings) in English and Persian, once the owner supplies or approves the text.
+2. **Tag `v1.0.0`** after the owner works through docs/RELEASE_CHECKLIST.md sections A–D (owner approves the tag).
+3. **Waiting on user:** server/domain, SMTP, AI provider decision, VAPID keys, alert webhook, account-deletion policy, off-site backups (all listed in RELEASE_CHECKLIST §A).
 
-## Latest test status (2026-11-29)
+## Latest test status (2026-11-30)
 | Package | Result |
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
@@ -47,7 +48,7 @@ Rate-limit counters in Redis (D-036): shared across API instances, with an in-me
 | api unit (Jest) | 30 passed |
 | api integration (Jest + PostgreSQL 16 + Redis 7) | 77 (74 locally: 3 need Redis; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 62 passed |
+| web E2E (Playwright, desktop + mobile) | 63 passed, 1 skipped (phone-only test on desktop) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

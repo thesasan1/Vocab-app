@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (v1.0 preparation)
+- `docs/RELEASE_CHECKLIST.md`: owner decisions, deploy, real-device smoke test in both languages, security sign-off, release steps.
+- README rewritten with a 5-minute local quick start and the current stack.
+
+### Fixed
+- Notebook filters on phones: "All categories" and "Newest first" were cut off. They now sit two per row. A new E2E test guards this.
+
 ### Changed — 2026-11-30 (shared rate limits)
 - Rate limits are counted in Redis when `REDIS_URL` is set, so they hold across several API servers. If Redis is unreachable, limits fall back to each server's memory and an alert is sent.
 

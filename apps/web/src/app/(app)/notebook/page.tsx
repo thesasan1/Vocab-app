@@ -164,10 +164,11 @@ function Notebook() {
               className="h-11 w-full rounded-xl border bg-surface ps-10 pe-3.5 text-[15px] shadow-xs placeholder:text-muted-foreground/70 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/15"
             />
           </div>
-          <div className="grid grid-cols-3 gap-2 sm:flex">
+          {/* Two columns on phones so labels like "All categories" are never cut off; one row from sm. */}
+          <div className="grid grid-cols-2 gap-2 sm:flex">
             <FilterSelect label={t.notebook.category} value={filters.category} onChange={(v) => setFilters({ category: v as NotebookFilters['category'] })} options={CATEGORY_SLUGS.map((c) => ({ value: c, label: t.categories[c].name }))} all={t.notebook.allCategories} />
             <FilterSelect label={t.notebook.statusLabel} value={filters.status} onChange={(v) => setFilters({ status: v as NotebookFilters['status'] })} options={ENTRY_STATUSES.map((s) => ({ value: s, label: t.status[s] }))} all={t.notebook.anyStatus} />
-            <FilterSelect label={t.notebook.sortLabel} value={filters.sort} onChange={(v) => setFilters({ sort: (v || 'created_desc') as EntrySort })} options={SORTS.map((value) => ({ value, label: t.sort[value] }))} />
+            <FilterSelect label={t.notebook.sortLabel} value={filters.sort} onChange={(v) => setFilters({ sort: (v || 'created_desc') as EntrySort })} options={SORTS.map((value) => ({ value, label: t.sort[value] }))} className="col-span-2 sm:col-span-1" />
           </div>
         </div>
 
@@ -266,13 +267,13 @@ function EntryRow({ entry, today }: { entry: Entry; today: string }) {
   );
 }
 
-function FilterSelect({ label, value, onChange, options, all }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; all?: string }) {
+function FilterSelect({ label, value, onChange, options, all, className }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; all?: string; className?: string }) {
   return (
     <select
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-11 min-w-0 rounded-xl border bg-surface px-3 text-sm shadow-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/15"
+      className={cn('h-11 min-w-0 rounded-xl border bg-surface px-3 text-sm shadow-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/15', className)}
     >
       {all !== undefined && <option value="">{all}</option>}
       {options.map((o) => (
