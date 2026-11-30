@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addNotification, signUp } from './helpers';
+import { addEntry, addNotification, makeDue, signUp } from './helpers';
 
 test('in-app notifications: badge, open to read, dismiss', async ({ page, isMobile }) => {
   const email = await signUp(page);
@@ -24,4 +24,31 @@ test('in-app notifications: badge, open to read, dismiss', async ({ page, isMobi
   await expect(main.getByRole('button', { name: 'Mark all as read' })).toHaveCount(0);
   await list.getByRole('button', { name: 'Dismiss' }).click();
   await expect(main.getByRole('heading', { name: 'No notifications' })).toBeVisible();
+});
+
+test('dashboard: today’s words, latest notifications and the reminder schedule', async ({ page }) => {
+  const email = await signUp(page);
+  const main = page.getByRole('main');
+  await page.goto('/dashboard');
+  await expect(main.getByTestId('dashboard-inbox')).toContainText('No new notifications');
+  await expect(main.getByTestId('reminder-schedule')).toContainText('Daily reminder at 8:00 PM');
+  await expect(main.getByTestId('today-reviews')).toHaveCount(0);
+
+  await addEntry(page, 'a piece of cake', { meaningEn: 'very easy' });
+  await addEntry(page, 'by and large', { meaningEn: 'generally' });
+  await makeDue(email, 1);
+  await addNotification(email, 'Welcome to Vocab', 'Your first words are ready to review.', '/review');
+  await page.goto('/dashboard');
+  const today = main.getByTestId('today-reviews');
+  await expect(today).toContainText('a piece of cake');
+  await expect(today).toContainText('by and large');
+  await expect(today).not.toContainText('very easy'); // answers stay hidden
+
+  const inbox = main.getByTestId('dashboard-inbox');
+  await inbox.getByRole('button', { name: /Welcome to Vocab/ }).click();
+  await expect(page).toHaveURL(/\/review$/);
+
+  await page.goto('/dashboard');
+  await main.getByTestId('reminder-schedule').getByRole('link', { name: 'Change' }).click();
+  await expect(page).toHaveURL(/\/settings#reminders$/);
 });

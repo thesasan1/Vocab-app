@@ -42,7 +42,7 @@ interface SessionRow {
 
 export function Section({ title, hint, children, danger, testId }: { title: string; hint?: ReactNode; children: ReactNode; danger?: boolean; testId?: string }) {
   return (
-    <Card className={cn('p-5 sm:p-6', danger && 'border-danger/40')} data-testid={testId}>
+    <Card className={cn('scroll-mt-20 p-5 sm:p-6', danger && 'border-danger/40')} data-testid={testId} id={testId}>
       <h2 className={cn('font-semibold', danger && 'text-danger')}>{title}</h2>
       {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
       <div className="mt-5">{children}</div>

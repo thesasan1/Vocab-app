@@ -56,7 +56,7 @@ export async function addNotification(email: string, title: string, body: string
   try {
     await client.query(
       `INSERT INTO "Notification" (id, "userId", type, title, body, link, "dedupeKey")
-       SELECT gen_random_uuid(), u.id, 'DAILY_REVIEW', $2, $3, $4, 'E2E:' || gen_random_uuid() FROM "User" u WHERE u.email = $1`,
+       SELECT gen_random_uuid(), u.id, 'SYSTEM', $2, $3, $4, 'E2E:' || gen_random_uuid() FROM "User" u WHERE u.email = $1`,
       [email, title, body, link],
     );
   } finally {

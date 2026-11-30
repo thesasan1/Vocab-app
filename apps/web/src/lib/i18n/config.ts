@@ -27,6 +27,8 @@ export function formatters(locale: Locale) {
   const intl = LOCALE_META[locale].intl;
   return {
     num: (n: number) => n.toLocaleString(intl),
+    /** A wall-clock time like "20:00" in the locale's style (8:00 PM / ۲۰:۰۰). */
+    clock: (hhmm: string) => new Date(`1970-01-01T${hhmm}:00Z`).toLocaleTimeString(intl, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }),
     day: (ymd: string, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(intl, { ...opts, timeZone: 'UTC' }),
     date: (iso: string | Date) => new Date(iso).toLocaleDateString(intl, { dateStyle: 'medium' }),
     dateTime: (iso: string | Date) => new Date(iso).toLocaleString(intl, { dateStyle: 'medium', timeStyle: 'short' }),

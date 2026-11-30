@@ -33,7 +33,7 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Hardening (Phase 10, D-031): request ids on every request, log line and error; JSON logs in production; a Content-Security-Policy for the web app with an E2E violation check; docs/SECURITY.md (PR #24).
+Notifications on the dashboard (D-032): today's review list, latest notifications, reminder schedule and push opt-in; reminders on by default at 20:00; today's reminder auto-read once reviews are done (PR #25).
 
 ## Exact next recommended task
 1. **Redis-backed rate limiting** (D-015 follow-up): throttler storage in Redis when `REDIS_URL` is set (in-memory otherwise), so limits hold across API replicas; integration test against an in-process Redis-compatible server or a mock storage; update SECURITY.md. Then a **v1.0 release checklist**: README quick start refresh, an end-to-end manual QA pass on mobile (screenshots in both languages), and tagging `v1.0.0`.
@@ -45,9 +45,9 @@ Hardening (Phase 10, D-031): request ids on every request, log line and error; J
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 16 passed |
 | api unit (Jest) | 24 passed |
-| api integration (Jest + PostgreSQL 16) | 70 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 6 notifications/push, 3 analytics, 3 practice, 1 request ids) |
+| api integration (Jest + PostgreSQL 16) | 72 passed (12 learning, 21 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 54 passed |
+| web E2E (Playwright, desktop + mobile) | 56 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 
