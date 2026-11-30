@@ -33,7 +33,7 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Accessibility gate (D-038, PR #32): axe-core WCAG 2.1 AA audit across all screens in both languages and dark mode; contrast and link-name fixes.
+OpenRouter AI provider with free models (D-039, PR #33). The owner adds `OPENROUTER_API_KEY` to `.env`.
 
 ## Exact next recommended task
 1. **Privacy policy and terms pages** (`/privacy`, `/terms`, linked from sign-up and Settings) in English and Persian, once the owner supplies or approves the text.
@@ -45,7 +45,7 @@ Accessibility gate (D-038, PR #32): axe-core WCAG 2.1 AA audit across all screen
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 16 passed |
-| api unit (Jest) | 30 passed |
+| api unit (Jest) | 33 passed |
 | api integration (Jest + PostgreSQL 16 + Redis 7) | 77 (74 locally: 3 need Redis; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
 | web unit (Vitest) | 30 passed |
 | web E2E (Playwright, desktop + mobile) | 73 passed, 1 skipped (phone-only test on desktop) |

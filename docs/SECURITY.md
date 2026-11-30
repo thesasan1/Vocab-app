@@ -31,7 +31,7 @@ Where each control lives and what to check before and after a deploy. Decisions 
 - [ ] Postgres and Redis not exposed publicly (the compose file publishes only web).
 - [ ] SMTP credentials scoped to sending only. SPF/DKIM set for the sender domain.
 - [ ] Backups land in `BACKUP_DIR` (check `docker compose logs backup` the next morning), are copied off the server, and one restore drill is done (docs/DEPLOYMENT.md).
-- [ ] If using real AI: a spending limit set at the provider, and `AI_RATE_LIMIT_PER_HOUR` reviewed.
+- [ ] If using real AI: a spending limit set at the provider, and `AI_RATE_LIMIT_PER_HOUR` reviewed. Free OpenRouter models may log prompts. Prompts carry no account data (no email or name), but mention this in the privacy policy.
 - [ ] `ALERT_WEBHOOK_URL` set and tested (stop the api briefly: the uptime monitor should alert on `/readyz`).
 - [ ] `pnpm audit --prod` reviewed.
 

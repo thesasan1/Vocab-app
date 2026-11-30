@@ -21,6 +21,8 @@ export interface AiProvider {
   readonly name: string;
   /** True for the development stand-in; the UI labels its output as mock. */
   readonly isMock: boolean;
+  /** The configured model id, recorded on failed requests (a success records the model the API reports). */
+  readonly model?: string;
   complete(req: AiCompletionRequest): Promise<AiCompletion>;
 }
 

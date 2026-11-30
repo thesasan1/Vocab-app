@@ -32,5 +32,7 @@ describe('loadEnv', () => {
 
   it('requires provider credentials when a provider is selected', () => {
     expect(() => loadEnv({ ...base, AI_PROVIDER: 'openai' })).toThrow(/OPENAI_API_KEY/);
+    expect(() => loadEnv({ ...base, AI_PROVIDER: 'openrouter' })).toThrow(/OPENROUTER_API_KEY/);
+    expect(loadEnv({ ...base, AI_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'k' }).OPENROUTER_MODEL).toBe('openrouter/free');
   });
 });

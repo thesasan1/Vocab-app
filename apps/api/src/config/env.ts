@@ -30,8 +30,12 @@ export const envSchema = z
      */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     /** `none` turns the AI assistant off (it answers AI_UNAVAILABLE); `mock` is for development only. */
-    AI_PROVIDER: z.enum(['none', 'mock', 'openai']).default('mock'),
+    AI_PROVIDER: z.enum(['none', 'mock', 'openai', 'openrouter']).default('mock'),
     OPENAI_API_KEY: z.string().optional(),
+    /** OpenRouter key (https://openrouter.ai/keys); used when AI_PROVIDER=openrouter (D-039). */
+    OPENROUTER_API_KEY: z.string().optional(),
+    /** OpenRouter model; `openrouter/free` routes to a free model with JSON output. Any id works, e.g. google/gemma-4-31b-it:free. */
+    OPENROUTER_MODEL: z.string().default('openrouter/free'),
     /** Model for the OpenAI adapter (any chat model that supports JSON output). */
     AI_MODEL: z.string().default('gpt-4o-mini'),
     /** Optional OpenAI-compatible endpoint (e.g. a proxy or Azure-style gateway). */
@@ -58,11 +62,14 @@ export const envSchema = z
     if (env.AI_PROVIDER === 'openai' && !env.OPENAI_API_KEY) {
       ctx.addIssue({ code: 'custom', path: ['OPENAI_API_KEY'], message: 'required when AI_PROVIDER=openai' });
     }
+    if (env.AI_PROVIDER === 'openrouter' && !env.OPENROUTER_API_KEY) {
+      ctx.addIssue({ code: 'custom', path: ['OPENROUTER_API_KEY'], message: 'required when AI_PROVIDER=openrouter' });
+    }
     if (env.EMAIL_PROVIDER === 'smtp' && !env.SMTP_URL) {
       ctx.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'required when EMAIL_PROVIDER=smtp' });
     }
     if (env.NODE_ENV === 'production') {
-      if (env.AI_PROVIDER === 'mock') ctx.addIssue({ code: 'custom', path: ['AI_PROVIDER'], message: 'mock AI is not allowed in production (use openai or none)' });
+      if (env.AI_PROVIDER === 'mock') ctx.addIssue({ code: 'custom', path: ['AI_PROVIDER'], message: 'mock AI is not allowed in production (use openrouter, openai or none)' });
       if (env.MAIL_OUTBOX_FILE) ctx.addIssue({ code: 'custom', path: ['MAIL_OUTBOX_FILE'], message: 'not allowed in production' });
       if (env.EMAIL_PROVIDER === 'console') ctx.addIssue({ code: 'custom', path: ['EMAIL_PROVIDER'], message: 'console email is not allowed in production' });
       if (!env.REDIS_URL) ctx.addIssue({ code: 'custom', path: ['REDIS_URL'], message: 'required in production' });

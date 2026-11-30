@@ -5,7 +5,7 @@ Work top to bottom. Items marked **(owner)** need the product owner's decision o
 ## A. Decisions and accounts (owner)
 - [ ] **Server and domain:** a Linux host with Docker, a domain, and DNS pointing at it.
 - [ ] **Email (SMTP):** an account for verification and password-reset mail (`SMTP_URL`, `EMAIL_FROM`). Set SPF/DKIM for the sending domain.
-- [ ] **AI:** `AI_PROVIDER=openai` with a key, model and a monthly spending cap set in the provider dashboard, **or** `AI_PROVIDER=none`, which hides the assistant.
+- [ ] **AI:** `AI_PROVIDER=openrouter` with `OPENROUTER_API_KEY` (free models by default; if you add credits, set a limit on the key), or `AI_PROVIDER=openai` with a key, model and monthly cap, **or** `AI_PROVIDER=none`, which hides the assistant. With free models, the OpenRouter privacy setting must allow free endpoints, which may log prompts. Prompts contain the word, its category and, in practice, the learner's sentence, never the email or name.
 - [ ] **Push:** VAPID keys (`npx web-push generate-vapid-keys`) and `VAPID_SUBJECT` (a `mailto:` you read).
 - [ ] **Privacy policy and terms:** final text in English and Persian. Pages are added once the text exists.
 - [ ] **Account deletion:** immediate deletion (current), or a grace period and data export first.
