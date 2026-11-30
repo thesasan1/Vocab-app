@@ -49,6 +49,10 @@ export const envSchema = z
     EMAIL_FROM: z.string().default('Vocab <no-reply@example.com>'),
     /** Development/test only: console-mode emails are also appended to this file as JSON lines (E2E reads links from it). */
     MAIL_OUTBOX_FILE: z.string().optional(),
+    /** Optional Slack/Discord-compatible incoming webhook for operator alerts (D-035). */
+    ALERT_WEBHOOK_URL: z.string().url().optional(),
+    /** Label in alert messages, e.g. production or staging. Defaults to NODE_ENV. */
+    ALERT_ENV_NAME: z.string().max(40).optional(),
   })
   .superRefine((env, ctx) => {
     if (env.AI_PROVIDER === 'openai' && !env.OPENAI_API_KEY) {

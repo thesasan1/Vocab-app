@@ -18,6 +18,7 @@ Where each control lives and what to check before and after a deploy. Decisions 
 | AI | Suggestions are preview-only, never auto-saved; output is schema-validated; requests are logged without secrets; AI can be turned off | D-024, D-029, D-030 |
 | Push | Same-origin click targets only; dead subscriptions are revoked | D-026 |
 | Containers | Non-root `node` user, slim images, health checks | D-030 |
+| Alerts and uptime | Optional webhook alerts for 5xx, unhandled rejections, reminder and backup failures (throttled, no learner data); `/readyz` for external uptime checks | D-035 |
 | Backups | Nightly verified dumps with retention; restore script refuses to overwrite live data without `CONFIRM=yes` | D-034 |
 | Logging | JSON lines in production with request ids. The path only, never query strings, tokens, passwords or learner content. Errors return the request id to the client for support. | D-031 |
 
@@ -30,6 +31,7 @@ Where each control lives and what to check before and after a deploy. Decisions 
 - [ ] SMTP credentials scoped to sending only. SPF/DKIM set for the sender domain.
 - [ ] Backups land in `BACKUP_DIR` (check `docker compose logs backup` the next morning), are copied off the server, and one restore drill is done (docs/DEPLOYMENT.md).
 - [ ] If using real AI: a spending limit set at the provider, and `AI_RATE_LIMIT_PER_HOUR` reviewed.
+- [ ] `ALERT_WEBHOOK_URL` set and tested (stop the api briefly: the uptime monitor should alert on `/readyz`).
 - [ ] `pnpm audit --prod` reviewed.
 
 ## Known limitations and planned work

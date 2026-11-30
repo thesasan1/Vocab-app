@@ -33,7 +33,7 @@ None known.
 - No deployment target chosen yet.
 
 ## Last completed task
-Automated nightly backups (D-034): a backup service with verified dumps, retention and a guarded restore script, drilled end to end in CI (PR #27).
+Operator alerts and uptime (D-035): webhook alerts for server errors, reminder and backup failures; `/readyz` for uptime monitors; both checked in CI (PR #28).
 
 ## Exact next recommended task
 1. **Redis-backed rate limiting** (D-015 follow-up): throttler storage in Redis when `REDIS_URL` is set (in-memory otherwise), so limits hold across API replicas; integration test against an in-process Redis-compatible server or a mock storage; update SECURITY.md. Then a **v1.0 release checklist**: README quick start refresh, an end-to-end manual QA pass on mobile (screenshots in both languages), and tagging `v1.0.0`.
@@ -44,10 +44,10 @@ Automated nightly backups (D-034): a backup service with verified dumps, retenti
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 16 passed |
-| api unit (Jest) | 26 passed |
+| api unit (Jest) | 30 passed |
 | api integration (Jest + PostgreSQL 16) | 73 passed (12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 60 passed |
+| web E2E (Playwright, desktop + mobile) | 62 passed |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
+import { AlertService } from './common/alerts';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { requestContextMiddleware } from './common/request-context';
 import type { Env } from './config/env';
@@ -13,7 +14,14 @@ export function configureApp(app: INestApplication, env: Pick<Env, 'WEB_ORIGIN' 
   app.use(helmet());
   app.enableCors({ origin: env.WEB_ORIGIN, credentials: true });
   app.setGlobalPrefix('api/v1', { exclude: ['health/live', 'health/ready'] });
-  app.useGlobalFilters(new AllExceptionsFilter());
+  // Alerts are optional here so slim test apps (without AlertsModule) still boot.
+  let alerts: AlertService | undefined;
+  try {
+    alerts = app.get(AlertService, { strict: false });
+  } catch {
+    alerts = undefined;
+  }
+  app.useGlobalFilters(new AllExceptionsFilter(alerts));
   app.enableShutdownHooks();
   if (env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder().setTitle('Vocab API').setVersion('0.1.0').addBearerAuth().build();

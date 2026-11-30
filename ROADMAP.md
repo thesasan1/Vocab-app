@@ -72,4 +72,4 @@ Preferences, in-app center, BullMQ scheduler (timezone-aware, quiet hours, dedup
 
 ## Phase 8 — Dashboard and analytics — **Completed** (summary + activity API, Analytics page, dashboard streak)
 ## Phase 9 — Practice module — **Completed** (quizzes + AI sentence feedback)
-## Phase 10 — Production readiness — In Progress (containers, deploy guide, request ids, JSON logs, CSP, security checklist, automated backups done; Redis rate-limit storage and error alerts next)
+## Phase 10 — Production readiness — In Progress (containers, deploy guide, request ids, JSON logs, CSP, security checklist, automated backups, alerts and uptime done; Redis rate-limit storage next)

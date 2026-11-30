@@ -220,3 +220,14 @@
 - **Restore:** `ops/backup/restore.sh` restores into a scratch database (`TARGET_DB`, a safe drill) or over the live one only with `CONFIRM=yes`, in a single transaction.
 - **Off-site copies** are the operator's job (documented). A same-disk backup isn't a backup against disk loss.
 - **Verified in CI:** backup, scratch restore with a data check, refusal without `CONFIRM`, and retention.
+
+## D-035 — Operator alerts and a whole-app readiness check
+- **Date:** 2026-11-30
+- **Webhook alerts:** optional `ALERT_WEBHOOK_URL`. It receives a JSON POST `{text, content}`, which works for Slack and Discord incoming webhooks. Alerts fire on:
+  - unexpected 5xx responses (not 503s from planned unavailability)
+  - unhandled promise rejections
+  - failed reminder scheduler runs
+  - failed backups (from the backup script via `wget`)
+- **Safety:** each alert key (e.g. route plus error class) fires at most once per 10 minutes per instance, with a 5 s timeout, and never throws. Messages carry the status, code, method and path (no query), the error class and the request id; no learner data and no error details, which might contain personal data.
+- **`/readyz` (web):** returns 200 only if the API's `/health/ready` (database) answers within 3 s, otherwise 503. This is what external uptime monitors should watch; `/healthz` stays web-only liveness.
+- **Not chosen:** a hosted error tracker SDK (e.g. Sentry). It can be added later behind its own env var; webhook alerts need no third-party account.

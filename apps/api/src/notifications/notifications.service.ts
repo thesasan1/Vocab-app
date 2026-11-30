@@ -6,6 +6,7 @@ import { LearningService } from '../learning/learning.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PUSH_SENDER, type PushPayload, type PushSender } from './push';
 import { dailyReminderDue, dailyReminderText } from './reminders';
+import { AlertService } from '../common/alerts';
 
 const INTERVAL_MS = 60_000;
 
@@ -19,11 +20,15 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     private readonly learning: LearningService,
     @Inject(ENV) private readonly env: Env,
     @Inject(PUSH_SENDER) private readonly push: PushSender,
+    private readonly alerts: AlertService,
   ) {}
 
   onModuleInit() {
     if (this.env.NODE_ENV === 'test' || !this.env.REMINDER_SCHEDULER) return;
-    this.timer = setInterval(() => void this.runReminders().catch((e: Error) => this.log.error(`Reminder run failed: ${e.message}`)), INTERVAL_MS);
+    this.timer = setInterval(() => void this.runReminders().catch((e: Error) => {
+        this.log.error(`Reminder run failed: ${e.message}`);
+        this.alerts.notify('reminders', `Daily reminder run failed: ${e.name}: ${e.message.slice(0, 200)}`);
+      }), INTERVAL_MS);
     this.timer.unref();
   }
 

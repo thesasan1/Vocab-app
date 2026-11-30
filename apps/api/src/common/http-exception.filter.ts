@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logge
 import { LearningEngineError } from '@vocab/learning-engine';
 import { ZodError } from 'zod';
 import type { Response } from 'express';
+import type { AlertService } from './alerts';
 import { currentRequestId } from './request-context';
 
 /**
@@ -11,6 +12,8 @@ import { currentRequestId } from './request-context';
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('Exceptions');
+
+  constructor(private readonly alerts?: AlertService) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const res = host.switchToHttp().getResponse<Response>();
@@ -35,6 +38,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
     } else {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+    }
+    if (status >= 500 && status !== HttpStatus.SERVICE_UNAVAILABLE) {
+      const req = host.switchToHttp().getRequest<{ method?: string; path?: string; route?: { path?: string } }>();
+      const name = exception instanceof Error ? exception.name : 'Error';
+      // Path only (no query), error class and request id: enough to find the logs, nothing personal.
+      this.alerts?.notify(`5xx:${req.method} ${req.route?.path ?? req.path}:${name}`, `${status} ${body.code} on ${req.method} ${req.path} (${name}). Request id: ${currentRequestId() ?? 'n/a'}`);
     }
     // The request id lets support match a user's error to the server logs.
     const requestId = currentRequestId();

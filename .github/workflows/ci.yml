@@ -62,6 +62,7 @@ jobs:
           ENV
           docker compose -f docker-compose.prod.yml --env-file .env.production up -d --wait --wait-timeout 180
           curl -fsS http://localhost:3000/healthz
+          curl -fsS http://localhost:3000/readyz | grep -q '"ok"'
           docker compose -f docker-compose.prod.yml --env-file .env.production exec -T api node -e "fetch('http://127.0.0.1:4000/health/ready').then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)})"
           curl -fsS -o /dev/null -w '%{http_code}\n' http://localhost:3000/login | grep -q 200
           # Sign-up through the web proxy proves web → api → postgres (migrations applied on start)
@@ -82,6 +83,8 @@ jobs:
           if $C exec -T backup sh /ops/restore.sh "$FILE"; then echo "restore over the live DB should have been refused"; exit 1; fi
           # Retention: an old dump is pruned, the newest is kept
           $C exec -T backup sh -c 'touch -d "@$(( $(date +%s) - 20*86400 ))" /backups/vocab-old.dump && sh /ops/backup.sh && test ! -e /backups/vocab-old.dump && ls /backups/*.dump | wc -l'
+          # A failed backup posts an alert to the webhook (a one-shot listener inside the container)
+          $C exec -T backup sh -c '(nc -l -p 8099 > /tmp/hook.txt &) ; sleep 1; PGHOST=nowhere ALERT_WEBHOOK_URL=http://127.0.0.1:8099/hook sh /ops/backup.sh; sleep 1; grep -q "Backup failed: pg_dump failed" /tmp/hook.txt && echo alert-received'
       - name: Logs on failure
         if: failure()
         run: docker compose -f docker-compose.prod.yml --env-file .env.production logs --no-color | tail -200
