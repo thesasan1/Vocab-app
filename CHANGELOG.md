@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-11-30 (privacy and terms)
+- `/privacy` and `/terms` pages in English and Persian (D-041), readable signed in or out, with the "last updated" date in each language's calendar.
+- Sign-up shows "By creating an account, you agree to the Terms of use and the Privacy policy", with links. Settings has an About section with both links.
+- The text is a draft for the owner to review, and the pages say so until `LEGAL_DRAFT` is set to false in `apps/web/src/lib/legal.ts`. The contact address goes in `LEGAL_CONTACT` in the same file.
+
+### Removed
+- The outdated "push notifications arrive with the notifications update" line in Settings.
+
 ### Security and quality — 2026-11-30 (hardening)
 - Dependency audit in CI: `pnpm audit --prod --audit-level=moderate` fails the build on any new advisory. Reviewed exceptions are listed in `package.json` with their reasons in D-040.
 - Patched transitive dependencies pinned by NestJS 10 (multer, body-parser, qs, lodash, js-yaml) through pnpm overrides. This clears 13 high and 8 moderate advisories.

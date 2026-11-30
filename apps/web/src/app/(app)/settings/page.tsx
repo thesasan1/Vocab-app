@@ -1,6 +1,7 @@
 'use client';
 
 import { Download, LogOut } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { LanguageSwitcher } from '@/components/language-switcher';
@@ -70,8 +71,18 @@ export default function SettingsPage() {
           </Row>
         </Section>
 
+        <Section title={t.legal.settingsTitle} hint={t.legal.settingsHint} testId="legal">
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <Link href="/privacy" className="font-medium text-accent hover:underline">
+              {t.legal.privacyTitle}
+            </Link>
+            <Link href="/terms" className="font-medium text-accent hover:underline">
+              {t.legal.termsTitle}
+            </Link>
+          </div>
+        </Section>
+
         <DeleteAccountSection />
-        <p className="px-1 text-sm text-muted-foreground">{t.settings.comingSoon}</p>
       </div>
     </div>
   );

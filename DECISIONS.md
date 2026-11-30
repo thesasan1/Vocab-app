@@ -282,3 +282,10 @@
 - **Follow-up (not blocking v1.0):** upgrade to NestJS 11 (Express 5), which removes the overrides and two exceptions. It changes route wildcards and the default query parser, so it gets its own PR and full regression run.
 - **Keyboard:** `e2e/keyboard.spec.ts` covers tab order, visible focus on every stop, the skip link, dialog focus return, and the mobile sheet focus trap. Screen-reader announcements remain a manual check (RELEASE_CHECKLIST §C).
 - **Performance budget:** `e2e/perf.spec.ts` loads the main screens uncached and fails on compressed JS > 300 KB, CSS > 40 KB, total > 600 KB, or LCP > 2.5 s (4 s on CI). We chose this over Lighthouse CI to avoid another Chrome install and flaky scores. Real-network numbers come from the production smoke test.
+
+## D-041 — Privacy policy and terms as drafted in-app pages
+- **Date:** 2026-11-30
+- **What:** `/privacy` and `/terms` are public pages, in the `(legal)` route group. They're linked from sign-up (an agreement line) and from Settings → About.
+- **Text:** the text lives in the dictionaries (`legal` in `en.ts` and `fa.ts`), so the parity test keeps both languages complete. It describes only what the code does: what is stored (including the hashed IP per session), no ads or trackers, AI entries sent to OpenRouter without email or name, free models possibly logging prompts, immediate cascading deletion, 14-day backups, and the cookies used.
+- **Owner steps:** the owner reviews the text, sets `LEGAL_CONTACT`, and turns off `LEGAL_DRAFT` in `apps/web/src/lib/legal.ts`. Changing the text means bumping `LEGAL_UPDATED`.
+- **Not legal advice:** the operator's legal name and jurisdiction aren't known yet. If needed, the owner adds them, or has a lawyer check the text, before launch.

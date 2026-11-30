@@ -372,7 +372,6 @@ export const en = {
     languageHint: 'The language of the app’s menus and screens.',
     signOut: 'Sign out',
     signOutHint: 'End this session on this device.',
-    comingSoon: 'Push notifications arrive with the notifications update; your reminder settings are saved now.',
     reminders: 'Reminders',
     remindersHint: 'When should we nudge you to review?',
     remindersOn: 'Daily review reminder',
@@ -539,6 +538,150 @@ export const en = {
     assistant: { subtitle: 'Ask about words, usage and nuance.', points: ['Explain meanings and register in English and Persian', 'Compare similar expressions', 'Save suggestions straight to your notebook'] },
     analytics: { subtitle: 'See how your vocabulary grows.', points: ['Retention by category and stage', 'Review streaks and consistency', 'Your most difficult items'] },
     notifications: { subtitle: 'Reminders that keep you on track.', points: ['Daily review reminders at your chosen time', 'Web push on supported devices', 'Quiet hours you control'] },
+  },
+  legal: {
+    privacyTitle: 'Privacy policy',
+    termsTitle: 'Terms of use',
+    updated: 'Last updated',
+    draft: 'Draft: this text is waiting for the owner’s review and may change before launch.',
+    contactPending: 'Contact details will be added here before launch.',
+    contact: 'Questions or requests about your data or these terms: ',
+    agree: { before: 'By creating an account, you agree to the ', and: ' and the ', after: '.' },
+    settingsTitle: 'About',
+    settingsHint: 'How Vocab handles your data and the rules for using it.',
+    privacy: [
+      {
+        title: 'Who we are',
+        body: [
+          'Vocab is an app for learning English vocabulary. This policy explains what the people who run this Vocab service (“we”) collect, why, and what you can do about it.',
+        ],
+      },
+      {
+        title: 'What we collect',
+        body: [
+          'Account: your email address and, if you give it, your name. Your password is stored only as a one-way hash; nobody can read it.',
+          'Learning content: the words and phrases you save, with their meanings, examples, notes, categories and tags, and your review and practice history.',
+          'Settings: your language, theme, daily goal, reminder times and time zone.',
+          'Devices: for each signed-in session, the browser and device name it reports and a hashed (unreadable) IP address, so you can see your devices and sign them out.',
+          'Notifications: if you turn on push notifications, the delivery address your browser gives us.',
+          'Server logs: the page or action requested, the result and a request id. Logs never contain passwords, sign-in tokens or your learning content.',
+        ],
+      },
+      {
+        title: 'How we use it',
+        body: [
+          'Only to run the app: to schedule your reviews, show your progress, send the reminders you choose, and send account emails such as email confirmation and password reset.',
+          'We show no ads. We don’t sell your data or share it for marketing, and the app has no third-party trackers or analytics.',
+        ],
+      },
+      {
+        title: 'AI suggestions',
+        body: [
+          'AI runs only when you ask for a suggestion. Then the entry you’re working on (the word and the fields you chose) is sent to our AI provider, OpenRouter, which passes it to the company that hosts the model. Your email and name are never sent.',
+          'We may use free AI models. Their hosts may log the text they receive or use it to improve their models, so don’t put personal information in an entry you send to AI.',
+          'We keep a record of each AI request (what was sent, the reply and the model) with your account, to apply usage limits and fix problems.',
+        ],
+      },
+      {
+        title: 'Who else handles your data',
+        body: [
+          'Only the services the app needs: the hosting provider that runs our servers, an email provider that delivers account emails and reminders, the push services of browser makers (such as Apple, Google and Mozilla) that deliver notifications, and the AI provider when you ask for a suggestion.',
+        ],
+      },
+      {
+        title: 'Cookies and local storage',
+        body: [
+          'We use one cookie to keep you signed in (it can’t be read by scripts and is used only for sign-in), one that remembers your language, and your browser’s storage for small preferences such as the theme. There are no advertising or tracking cookies.',
+        ],
+      },
+      {
+        title: 'How long we keep it',
+        body: [
+          'We keep your data while you have an account. When you delete your account in Settings, your account and everything in it (learning history, sessions, notifications and AI request records) is deleted at once.',
+          'Copies can remain in our backups for up to 14 days, after which they are deleted too.',
+        ],
+      },
+      {
+        title: 'Security',
+        body: [
+          'The app is served only over HTTPS. Passwords are hashed with Argon2id, sign-in tokens are short-lived, and each account can only reach its own data.',
+        ],
+      },
+      {
+        title: 'Your choices',
+        body: [
+          'You can see and edit everything you saved in the app, change reminders and notifications in Settings, sign out other devices, and delete your account at any time.',
+        ],
+      },
+      {
+        title: 'Children',
+        body: [
+          'Vocab isn’t meant for children under 13, or under the minimum age for online services where you live, unless a parent or guardian agrees.',
+        ],
+      },
+      {
+        title: 'Changes to this policy',
+        body: [
+          'When we change this policy we update the date at the top. If a change is important, we tell you in the app before it takes effect.',
+        ],
+      },
+    ],
+    terms: [
+      {
+        title: 'Agreeing to these terms',
+        body: [
+          'These terms apply when you use Vocab. By creating an account or using the app, you agree to them and to the privacy policy.',
+        ],
+      },
+      {
+        title: 'Your account',
+        body: [
+          'Use a real email address you can reach, and keep your password to yourself. An account is for one person. You’re responsible for what happens in your account; if you think someone else has used it, change your password and sign out your other devices in Settings.',
+        ],
+      },
+      {
+        title: 'Your content',
+        body: [
+          'What you save in Vocab stays yours. You let us store and process it only to run the app for you. Don’t save material you have no right to use, or anything unlawful.',
+        ],
+      },
+      {
+        title: 'Fair use',
+        body: [
+          'Don’t try to break, overload or get around the app’s security or limits, reach other people’s data, or use automated tools to scrape or flood it. Don’t use Vocab for anything illegal.',
+        ],
+      },
+      {
+        title: 'AI suggestions',
+        body: [
+          'AI suggestions can be wrong or incomplete. They’re shown as a preview and saved only if you choose to, so check them first. Using AI is subject to usage limits.',
+        ],
+      },
+      {
+        title: 'The service',
+        body: [
+          'We work to keep Vocab running well, but we provide it “as is”, without guarantees that it will always be available or free of errors. We may change, pause or end features, and we’ll tell you in advance when we reasonably can.',
+        ],
+      },
+      {
+        title: 'Ending your use',
+        body: [
+          'You can stop using Vocab and delete your account at any time in Settings. We may suspend or close an account that seriously or repeatedly breaks these terms.',
+        ],
+      },
+      {
+        title: 'Liability',
+        body: [
+          'As far as the law allows, we aren’t liable for indirect losses or for loss of data or study progress that comes from using the app. Nothing in these terms limits rights you have by law that can’t be limited.',
+        ],
+      },
+      {
+        title: 'Changes to these terms',
+        body: [
+          'When we change these terms we update the date at the top. If a change is important, we tell you in the app before it takes effect. If you keep using Vocab after that, the new terms apply.',
+        ],
+      },
+    ],
   },
 };
 
