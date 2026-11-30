@@ -7,3 +7,6 @@ coverage/
 !.env.example
 *.log
 .turbo/
+
+# Database backups (docker-compose.prod.yml)
+/backups/

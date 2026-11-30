@@ -45,12 +45,22 @@ Keep `TRUST_PROXY_HOPS=1` (the default in the compose file) when exactly one pro
 
 ## 4. Backups
 
-- **Database:** nightly logical dumps, kept off the server:
+The **backup** service makes a verified `pg_dump` every day at `BACKUP_AT` (UTC, default 02:30) into `BACKUP_DIR` (default `./backups` next to the compose file). It keeps `BACKUP_KEEP_DAYS` days (default 14), and the newest backup is never deleted. Each run logs a JSON line (`docker compose logs backup`). A dump that `pg_restore` can't read is discarded and logged as an error.
+
+- **Run one now:** `docker compose -f docker-compose.prod.yml exec backup sh /ops/backup.sh`
+- **Copy backups off the server.** A backup on the same disk doesn't survive losing the disk. For example, a nightly `rclone sync ./backups remote:vocab-backups` or your host's snapshot feature.
+- **Restore drill (safe, do it monthly):** restore into a scratch database and look around.
   ```bash
-  docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -U vocab -Fc vocab > vocab-$(date +%F).dump
+  docker compose -f docker-compose.prod.yml exec -e TARGET_DB=vocab_check backup sh /ops/restore.sh /backups/<file>.dump
+  docker compose -f docker-compose.prod.yml exec backup psql -d vocab_check -c 'SELECT count(*) FROM "User";'
   ```
-  Restore with `pg_restore --clean --if-exists -d vocab`. Test a restore regularly.
-- **Redis** holds no unrecoverable data (it's append-only for convenience).
+- **Real restore** (replaces live data):
+  1. Stop the api (`docker compose ... stop api`).
+  2. Run `docker compose ... exec -e CONFIRM=yes backup sh /ops/restore.sh /backups/<file>.dump`.
+  3. Start the api again.
+- **Redis** holds no unrecoverable data.
+
+CI runs a backup, restores it into a scratch database, checks the data, checks that a live restore is refused without `CONFIRM=yes`, and checks retention.
 
 ## 5. Updating
 

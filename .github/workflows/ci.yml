@@ -67,6 +67,21 @@ jobs:
           # Sign-up through the web proxy proves web → api → postgres (migrations applied on start)
           curl -fsS -X POST http://localhost:3000/api/v1/auth/register -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
             -d '{"email":"ci@example.com","password":"correct horse battery","timezone":"UTC"}' | grep -q accessToken
+      - name: Backup and restore drill
+        run: |
+          C="docker compose -f docker-compose.prod.yml --env-file .env.production"
+          # The scheduler's date arithmetic works in this image (busybox date)
+          $C exec -T backup sh -c 'date -u -d "$(date -u +%Y-%m-%d) 02:30:00" +%s'
+          $C exec -T backup sh /ops/backup.sh
+          FILE=$($C exec -T backup sh -c 'ls -1t /backups/*.dump | head -1')
+          echo "backup: $FILE"
+          # Restore into a scratch database and check the account created above is there
+          $C exec -T -e TARGET_DB=vocab_restore_check backup sh /ops/restore.sh "$FILE"
+          $C exec -T backup psql -d vocab_restore_check -tAc "SELECT count(*) FROM \"User\" WHERE email = 'ci@example.com'" | grep -qx 1
+          # Restoring over the live database is refused without CONFIRM=yes
+          if $C exec -T backup sh /ops/restore.sh "$FILE"; then echo "restore over the live DB should have been refused"; exit 1; fi
+          # Retention: an old dump is pruned, the newest is kept
+          $C exec -T backup sh -c 'touch -d "@$(( $(date +%s) - 20*86400 ))" /backups/vocab-old.dump && sh /ops/backup.sh && test ! -e /backups/vocab-old.dump && ls /backups/*.dump | wc -l'
       - name: Logs on failure
         if: failure()
         run: docker compose -f docker-compose.prod.yml --env-file .env.production logs --no-color | tail -200
