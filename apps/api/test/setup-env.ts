@@ -5,3 +5,4 @@ process.env.JWT_REFRESH_SECRET ??= 'test-refresh-secret-0123456789abcdef012';
 process.env.WEB_ORIGIN ??= 'http://localhost:3000';
 process.env.AUTH_RATE_LIMIT_PER_MINUTE ??= '1000';
 process.env.RATE_LIMIT_PER_MINUTE ??= '10000';
+delete process.env.REDIS_URL; // tests opt in per app via createTestApp overrides

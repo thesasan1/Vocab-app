@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed — 2026-11-30 (shared rate limits)
+- Rate limits are counted in Redis when `REDIS_URL` is set, so they hold across several API servers. If Redis is unreachable, limits fall back to each server's memory and an alert is sent.
+
 ### Added — 2026-11-30 (alerts and uptime)
 - Optional Slack/Discord webhook alerts (`ALERT_WEBHOOK_URL`) for server errors, failed reminder runs and failed backups, throttled and free of learner data.
 - `/readyz` on the web app for uptime monitors (checks web, API and database together).

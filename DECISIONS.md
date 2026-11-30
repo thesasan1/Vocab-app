@@ -231,3 +231,10 @@
 - **Safety:** each alert key (e.g. route plus error class) fires at most once per 10 minutes per instance, with a 5 s timeout, and never throws. Messages carry the status, code, method and path (no query), the error class and the request id; no learner data and no error details, which might contain personal data.
 - **`/readyz` (web):** returns 200 only if the API's `/health/ready` (database) answers within 3 s, otherwise 503. This is what external uptime monitors should watch; `/healthz` stays web-only liveness.
 - **Not chosen:** a hosted error tracker SDK (e.g. Sentry). It can be added later behind its own env var; webhook alerts need no third-party account.
+
+## D-036 — Rate-limit counters in Redis
+- **Date:** 2026-11-30
+- **What:** when `REDIS_URL` is set (it is required in production), `@nestjs/throttler` uses a Redis storage, so the global and auth limits count per client across every API instance. This follows up D-015.
+- **How:** one Lua script keeps the counter atomic (a fixed window per throttler and client key, plus a block key), under the prefix `vocab:rl:`. Every key has an expiry.
+- **If Redis is down:** the client fails fast (no offline queue, 500 ms command timeout). The request is then counted in that instance's memory, so limits stay on per instance. A warning is logged and a throttled operator alert is sent (D-035). We fail soft rather than closed, so a Redis outage never locks every learner out.
+- **Tests:** CI runs the shared-limit tests against a Redis service: two app instances share one budget, keys expire, and seconds are reported. Every environment runs the Redis-down fallback test.
