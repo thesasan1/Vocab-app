@@ -59,7 +59,10 @@ test('every primary section is reachable from the navigation', async ({ page, is
   const sections = ['My Notebook', 'Daily Review', 'Practice', 'AI Assistant', 'Analytics', 'Notifications', 'Settings', 'Dashboard'];
   for (const name of sections) {
     const nav = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-    const link = nav.getByRole('link', { name: name.replace('My ', ''), exact: false });
+    // The phone tab bar uses short labels: "Home" for the dashboard, "Review" for Daily Review.
+    const short: Record<string, string> = { Dashboard: 'Home', 'Daily Review': 'Review' };
+    const label = isMobile ? (short[name] ?? name.replace('My ', '')) : name.replace('My ', '');
+    const link = nav.getByRole('link', { name: label, exact: false });
     if (isMobile && (await link.count()) === 0) {
       await nav.getByRole('button', { name: 'More' }).click();
       await page.getByRole('dialog', { name: 'More sections' }).getByRole('link', { name }).click();

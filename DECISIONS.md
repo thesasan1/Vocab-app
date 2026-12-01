@@ -313,3 +313,11 @@
 - **Stale reminders:** any unread review reminder is marked read once nothing is due, and the streak reminder once the user reviewed today (extends D-032).
 - **Rejected:** separate reminders per review type on the same day (three pings at once), and BullMQ jobs per user (the DB-deduplicated sweep from D-025 stays).
 
+
+## D-044 — Phone navigation: Quick Add in the centre, bell in the top bar
+- **Date:** 2026-12-02
+- **What:** the phone bottom bar is Home · Notebook · (+ Quick Add) · Daily Review · More. Quick Add is a round raised button in a notch cut into the bar (an SVG shape; the hairline and shadow follow the curve). The active tab shows a pill behind its icon (Material 3 style). Daily Review shows a badge with today's due count (`GET /reviews/today`, refreshed on navigation and every 5 minutes). Notifications move to a bell in the phone top bar with an unread count; Practice, AI Assistant, Analytics, Notifications and Settings sit in More as a 3-column tile grid. Desktop keeps the sidebar.
+- **Why:** owner request (2026-12-02) with a reference screenshot. AGENTS.md §3 asks for compact mobile navigation, easy access to Daily Review and a Quick Add action; adding words is the most frequent action after reviewing, so it gets the centre spot, and Daily Review stays one tap away with its count visible.
+- **Accessibility:** the Quick Add button is labeled "Quick Add", the Review tab's name includes the due count ("Review 5 due", badge after the label so the name starts with the visible text), the bell's name includes the unread count, the More sheet keeps its focus trap and Escape. The decorative bar shape is `aria-hidden`.
+- **Also:** dashboard review hero (accent gradient), per-mode practice icons, card radius 1.25rem, colored shadow on primary buttons.
+- **Next:** the Google Play app will be a Trusted Web Activity wrapping the PWA (not a separate native app, per AGENTS.md §2), which needs the production HTTPS domain for Digital Asset Links.

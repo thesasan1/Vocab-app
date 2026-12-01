@@ -1,6 +1,6 @@
 # Project Status
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-12-02_
 
 ## Current state
 All v1.0 phases (0–10) are implemented: auth, the bilingual notebook, reviews and the archive, practice, AI help (OpenRouter), notifications and Web Push, analytics, the PWA, deployment, backups, monitoring, accessibility and keyboard gates, a performance budget, and privacy/terms pages. What's left for v1.0 is owner work: reviewing the legal text, the production settings in docs/RELEASE_CHECKLIST.md §A, and approving the `v1.0.0` tag.
@@ -18,7 +18,7 @@ All v1.0 phases (0–10) are implemented: auth, the bilingual notebook, reviews 
 - Prisma schema covering every logical entity in AGENTS.md §21; initial migration; DB triggers making `ReviewAttempt` and `EntryEvent` append-only.
 
 ## In progress
-- None. Open PR: notification types (D-043, PR #37).
+- Phone navigation and visual polish (D-044).
 
 ## Pending (not blocking v1.0)
 - zod 4 migration, which removes the last accepted audit advisory.
@@ -32,12 +32,13 @@ None known.
 - Production settings need the owner: server and domain with HTTPS, SMTP with SPF/DKIM, `OPENROUTER_API_KEY`, VAPID keys, the alert webhook, and an off-site backup destination (RELEASE_CHECKLIST §A).
 
 ## Last completed task
-Every notification type, per-type channels (in app, push, email), reminder days and email notifications (D-043, PR #37).
+New phone bottom bar with a centre Quick Add button, bell in the top bar, dashboard review hero, practice mode icons (D-044).
 
 ## Exact next recommended task
 1. **Owner review of the privacy and terms text.** Then set `LEGAL_CONTACT` and `LEGAL_DRAFT = false` in `apps/web/src/lib/legal.ts`.
 2. **Tag `v1.0.0`** after the owner works through docs/RELEASE_CHECKLIST.md sections A–D (owner approves the tag).
-3. **zod 4 migration** (no owner input needed).
+3. **Google Play app** as a Trusted Web Activity (needs the production domain).
+4. **zod 4 migration** (no owner input needed).
 4. **Waiting on user:** server/domain, SMTP, `OPENROUTER_API_KEY` in `.env`, VAPID keys, alert webhook, account-deletion policy, off-site backups (all listed in RELEASE_CHECKLIST §A).
 
 ## Latest test status (2026-11-30)

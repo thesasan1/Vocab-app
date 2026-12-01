@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, Dumbbell, XCircle } from 'lucide-react';
+import { CheckCircle2, ListChecks, PenLine, SpellCheck2, TextCursorInput, XCircle, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { SentencePractice } from '@/components/sentence-practice';
@@ -15,6 +15,14 @@ import { useAiEnabled } from '@/lib/use-ai-status';
 import { cn } from '@/lib/utils';
 
 type Mode = 'meaning_choice' | 'complete_sentence' | 'correct_version' | 'sentence';
+
+/** Each mode gets its own icon and tint so the four cards read apart at a glance. */
+const MODE_LOOK: Record<Mode, { Icon: LucideIcon; tint: string }> = {
+  meaning_choice: { Icon: ListChecks, tint: 'bg-accent-soft text-accent-soft-foreground' },
+  complete_sentence: { Icon: TextCursorInput, tint: 'bg-success-soft text-success' },
+  correct_version: { Icon: SpellCheck2, tint: 'bg-warning-soft text-warning' },
+  sentence: { Icon: PenLine, tint: 'bg-danger-soft text-danger' },
+};
 interface ModeInfo {
   mode: Mode;
   available: number;
@@ -75,11 +83,12 @@ export default function PracticePage() {
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label={t.practice.choose}>
           {modes.filter((m) => m.mode !== 'sentence' || aiEnabled !== false).map((m) => {
             const ready = m.available >= m.minimum;
+            const { Icon, tint } = MODE_LOOK[m.mode];
             return (
               <li key={m.mode}>
-                <Card className="flex h-full flex-col p-5" data-testid={`mode-${m.mode}`}>
-                  <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent-soft-foreground">
-                    <Dumbbell className="size-5" aria-hidden />
+                <Card className="flex h-full flex-col p-5 transition-shadow hover:shadow-lg" data-testid={`mode-${m.mode}`}>
+                  <span className={cn('grid size-11 place-items-center rounded-2xl', tint)}>
+                    <Icon className="size-5" aria-hidden />
                   </span>
                   <h2 className="mt-3 font-semibold">{t.practice.modes[m.mode].title}</h2>
                   <p className="mt-1 flex-1 text-sm text-muted-foreground">{t.practice.modes[m.mode].body}</p>

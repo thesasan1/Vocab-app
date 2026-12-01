@@ -26,6 +26,7 @@ export const en = {
     moreSections: 'More sections',
     add: 'Add',
     quickAdd: 'Quick Add',
+    dueSuffix: 'due',
     seeAll: 'See all',
   },
   errors: {
@@ -48,6 +49,8 @@ export const en = {
   },
   notFound: { title: 'Page not found', body: 'The page you’re looking for doesn’t exist or has moved.' },
   nav: {
+    homeShort: 'Home',
+    reviewShort: 'Review',
     dashboard: 'Dashboard',
     notebook: 'My Notebook',
     notebookShort: 'Notebook',

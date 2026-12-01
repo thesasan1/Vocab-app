@@ -43,44 +43,47 @@ export default function DashboardPage() {
       {user && !user.emailVerified && <VerifyBanner />}
 
       <div className="grid gap-4 md:grid-cols-5">
-        <Card className="p-6 md:col-span-3">
-          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        <Card className="relative overflow-hidden border-0 bg-gradient-to-br from-accent to-[color-mix(in_oklch,var(--accent)_70%,oklch(0.45_0.2_300))] p-6 text-accent-foreground md:col-span-3" data-testid="review-hero">
+          {/* Soft decorative glow; purely visual. */}
+          <span aria-hidden className="pointer-events-none absolute -end-16 -top-20 size-56 rounded-full bg-white/15 blur-2xl" />
+          <span aria-hidden className="pointer-events-none absolute -bottom-24 -start-10 size-48 rounded-full bg-black/10 blur-2xl" />
+          <div className="relative flex items-center gap-2 text-sm font-medium">
             <Repeat2 className="size-4" aria-hidden /> {t.nav.review}
           </div>
           {error ? (
-            <div className="mt-4 space-y-3">
+            <div className="relative mt-4 space-y-3">
               <Alert tone="error">{error}</Alert>
               <Button variant="secondary" onClick={load}>
                 {t.common.tryAgain}
               </Button>
             </div>
           ) : !queue ? (
-            <div className="mt-4 space-y-3" aria-busy>
-              <Skeleton className="h-10 w-24" />
-              <Skeleton className="h-4 w-48" />
-              <Skeleton className="mt-4 h-11 w-40" />
+            <div className="relative mt-4 space-y-3" aria-busy>
+              <Skeleton className="h-10 w-24 bg-white/25" />
+              <Skeleton className="h-4 w-48 bg-white/25" />
+              <Skeleton className="mt-4 h-11 w-40 bg-white/25" />
             </div>
           ) : queue.counts.total === 0 ? (
-            <div className="mt-4">
+            <div className="relative mt-4">
               <p className="flex items-center gap-2 text-2xl font-semibold">
-                <CheckCircle2 className="size-6 text-success" aria-hidden /> {t.dashboard.caughtUp}
+                <CheckCircle2 className="size-7" aria-hidden /> {t.dashboard.caughtUp}
               </p>
-              <p className="mt-1.5 text-sm text-muted-foreground">{t.dashboard.caughtUpBody}</p>
-              <Button asChild variant="secondary" className="mt-5">
+              <p className="mt-1.5 text-sm">{t.dashboard.caughtUpBody}</p>
+              <Button asChild variant="secondary" className="mt-5 border-0 shadow-none">
                 <Link href="/notebook/new">
                   <Plus aria-hidden /> {t.dashboard.addWord}
                 </Link>
               </Button>
             </div>
           ) : (
-            <div className="mt-4">
-              <p className="text-4xl font-semibold tabular-nums tracking-tight">{fmt.num(queue.counts.total)}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
+            <div className="relative mt-3">
+              <p className="text-6xl font-bold tabular-nums tracking-tight">{fmt.num(queue.counts.total)}</p>
+              <p className="mt-1 text-sm">
                 {t.dashboard.itemsToReview(queue.counts.total)}
-                {queue.counts.overdue > 0 && <span className="ms-1 font-medium text-warning">· {t.dashboard.overdue(queue.counts.overdue)}</span>}
+                {queue.counts.overdue > 0 && <span className="ms-1 font-semibold">· {t.dashboard.overdue(queue.counts.overdue)}</span>}
                 {queue.counts.archive > 0 && <span className="ms-1">· {t.dashboard.fromArchive(queue.counts.archive)}</span>}
               </p>
-              <Button asChild size="lg" className="mt-5">
+              <Button asChild size="lg" variant="secondary" className="mt-5 border-0 font-semibold text-accent-soft-foreground shadow-lg">
                 <Link href="/review">
                   {t.dashboard.startReview} <ArrowRight className="rtl:rotate-180" aria-hidden />
                 </Link>

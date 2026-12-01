@@ -27,6 +27,7 @@ export const fa: Dict = {
     moreSections: 'بخش‌های دیگر',
     add: 'افزودن',
     quickAdd: 'افزودن سریع',
+    dueSuffix: 'مورد آماده',
     seeAll: 'دیدن همه',
   },
   errors: {
@@ -49,6 +50,8 @@ export const fa: Dict = {
   },
   notFound: { title: 'صفحه پیدا نشد', body: 'صفحه‌ای که دنبالش هستید وجود ندارد یا جابه‌جا شده است.' },
   nav: {
+    homeShort: 'خانه',
+    reviewShort: 'مرور',
     dashboard: 'داشبورد',
     notebook: 'دفترچهٔ من',
     notebookShort: 'دفترچه',
