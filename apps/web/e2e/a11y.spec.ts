@@ -6,6 +6,11 @@ import { addEntry, makeDue, signUp } from './helpers';
 const PAGES = ['/dashboard', '/notebook', '/notebook/new', '/review', '/practice', '/analytics', '/notifications', '/settings', '/privacy', '/terms'];
 
 async function audit(page: import('@playwright/test').Page, where: string) {
+  // Measure contrast on the settled page: entry animations fade content in, and a half-faded line reads as low contrast.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(document.getAnimations().filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime))).map((a) => a.finished.catch(() => undefined)));
+  });
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const found = r.violations.map((v) => `${where} ${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
   return found;

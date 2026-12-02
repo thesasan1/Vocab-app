@@ -31,7 +31,7 @@ None known.
 - Production settings need the owner: server and domain with HTTPS, SMTP with SPF/DKIM, `OPENROUTER_API_KEY`, VAPID keys, the alert webhook, and an off-site backup destination (RELEASE_CHECKLIST §A).
 
 ## Last completed task
-Settings polish (D-046): sticky section links and switches.
+Glass design (D-047): frosted surfaces on a soft backdrop and the notched bottom bar.
 
 ## Exact next recommended task
 1. **Owner review of the privacy and terms text.** Then set `LEGAL_CONTACT` and `LEGAL_DRAFT = false` in `apps/web/src/lib/legal.ts`.

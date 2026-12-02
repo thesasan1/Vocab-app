@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
 
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh flex-col border-e bg-surface/60 px-4 py-5 backdrop-blur lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col glass border-e px-4 py-5 lg:flex">
         <Link href="/dashboard" className="px-2" aria-label={t.common.vocabHome}>
           <Logo />
         </Link>
@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Mobile top bar */}
-      <header className={cn('sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b px-4 backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-200 lg:hidden', scrolled ? 'bg-background/85 shadow-[0_6px_20px_-12px_oklch(0.2_0.02_265/0.25)]' : 'border-transparent bg-background')}>
+      <header className={cn('sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b px-4 backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-200 lg:hidden', scrolled ? 'glass bg-[var(--surface-strong)]! shadow-[0_6px_20px_-12px_oklch(0.2_0.04_265/0.25)]' : 'border-transparent bg-transparent')}>
         <Link href="/dashboard" aria-label={t.common.vocabHome}>
           <Logo />
         </Link>
@@ -84,11 +84,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-label={unread > 0 ? `${t.nav.notifications}, ${t.inbox.unreadCount(unread)}` : t.nav.notifications}
           aria-current={isActive(pathname, '/notifications') ? 'page' : undefined}
           data-testid="bell"
-          className="relative grid size-10 place-items-center rounded-full border bg-surface text-muted-foreground shadow-card transition-colors hover:text-foreground aria-[current=page]:text-accent"
+          className="glass relative grid size-10 place-items-center rounded-full border text-muted-foreground shadow-card transition-colors hover:text-foreground aria-[current=page]:text-accent"
         >
           <Bell className="size-[18px]" aria-hidden />
           {unread > 0 && (
-            <span aria-hidden className="absolute -end-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-none text-danger-foreground ring-2 ring-background">
+            <span aria-hidden className="absolute -end-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-none text-danger-foreground ring-2 ring-surface">
               {fmt.num(Math.min(unread, 99))}
             </span>
           )}
@@ -146,8 +146,8 @@ function MobileNav({ pathname, moreOpen, setMoreOpen, unread, due }: { pathname:
     <>
       {moreOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <button aria-label={t.common.closeMenu} tabIndex={-1} className="absolute inset-0 animate-fade bg-black/40 backdrop-blur-[2px]" onClick={closeSheet} />
-          <div ref={sheetRef} role="dialog" aria-modal="true" aria-label={t.common.moreSections} className="absolute inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] animate-sheet rounded-3xl border bg-surface p-3 shadow-card">
+          <button aria-label={t.common.closeMenu} tabIndex={-1} className="absolute inset-0 animate-fade bg-black/25 backdrop-blur-[3px]" onClick={closeSheet} />
+          <div ref={sheetRef} role="dialog" aria-modal="true" aria-label={t.common.moreSections} className="absolute inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] glass animate-sheet rounded-3xl border bg-[var(--surface-strong)]! p-3 shadow-card">
             <div className="grid grid-cols-3 gap-1.5">
               {rest.map(({ href, key, Icon }) => (
                 <Link
@@ -179,18 +179,13 @@ function MobileNav({ pathname, moreOpen, setMoreOpen, unread, due }: { pathname:
           </div>
         </div>
       )}
-      <nav aria-label={t.nav.main} className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
-        {/* Bar surface with a notch cut around the Quick Add button; the drop-shadows draw the top hairline along the curve. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col [filter:drop-shadow(0_-1px_0_var(--border))_drop-shadow(0_-8px_24px_oklch(0.2_0.02_265/0.08))]">
-          <div className="flex h-16">
-            <div className="flex-1 bg-surface" />
-            <svg viewBox="0 0 100 64" className="h-16 w-[100px] shrink-0 fill-surface" preserveAspectRatio="none">
-              <path d="M0 0H8C16 0 15 6 19 12A34 34 0 0 0 81 12C85 6 84 0 92 0H100V64H0Z" />
-            </svg>
-            <div className="flex-1 bg-surface" />
-          </div>
-          <div className="flex-1 bg-surface pb-[env(safe-area-inset-bottom)]" />
-        </div>
+      <nav aria-label={t.nav.main} className="fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {/*
+          One frosted-glass bar with a notch cut out around the Quick Add button (D-047): the button floats
+          in the notch with an even gap all round. The mask is the bar shape; the shape lives
+          in globals.css (.bottom-bar).
+        */}
+        <div aria-hidden className="bottom-bar glass pointer-events-none absolute inset-0 border-t" />
         <ul className="relative mx-auto grid h-16 max-w-md grid-cols-5 items-center px-1">
           <Tab href="/dashboard" label={t.nav.homeShort} Icon={Home} active={isActive(pathname, '/dashboard')} />
           <Tab href="/notebook" label={t.nav.notebookShort} Icon={BookOpen} active={isActive(pathname, '/notebook') && pathname !== '/notebook/new'} />
@@ -200,7 +195,7 @@ function MobileNav({ pathname, moreOpen, setMoreOpen, unread, due }: { pathname:
               aria-label={t.common.quickAdd}
               aria-current={pathname === '/notebook/new' ? 'page' : undefined}
               data-testid="fab"
-              className="-mt-9 grid size-14 place-items-center rounded-full bg-accent text-accent-foreground shadow-[0_8px_20px_-4px_color-mix(in_oklch,var(--accent)_55%,transparent)] transition-transform duration-200 hover:brightness-110 active:scale-90"
+              className="grid size-14 -translate-y-[26px] place-items-center rounded-full bg-[linear-gradient(135deg,color-mix(in_oklch,var(--accent)_78%,white),var(--accent))] text-accent-foreground shadow-[0_8px_20px_-4px_color-mix(in_oklch,var(--accent)_55%,transparent)] transition-transform duration-200 hover:brightness-110 active:scale-90"
             >
               <Plus className="size-7" strokeWidth={2.25} aria-hidden />
             </Link>
