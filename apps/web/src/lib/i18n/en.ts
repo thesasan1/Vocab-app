@@ -365,6 +365,9 @@ export const en = {
   settings: {
     title: 'Settings',
     subtitle: 'Your account and preferences.',
+    sectionsNav: 'Settings sections',
+    navLearning: 'Learning',
+    navDevices: 'Devices',
     email: 'Email',
     name: 'Name',
     confirmed: 'Confirmed',

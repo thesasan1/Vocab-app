@@ -365,6 +365,9 @@ export const fa: Dict = {
   settings: {
     title: 'تنظیمات',
     subtitle: 'حساب و ترجیحات شما.',
+    sectionsNav: 'بخش‌های تنظیمات',
+    navLearning: 'یادگیری',
+    navDevices: 'دستگاه‌ها',
     email: 'ایمیل',
     name: 'نام',
     confirmed: 'تأییدشده',
