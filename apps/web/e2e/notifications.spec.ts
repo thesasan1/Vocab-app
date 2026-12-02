@@ -9,8 +9,8 @@ test('in-app notifications: badge, open to read, dismiss', async ({ page, isMobi
 
   await addNotification(email, 'Time for your daily review', '2 items are waiting. A few minutes is enough.');
   await page.goto('/dashboard');
-  if (isMobile) await expect(page.getByRole('navigation', { name: 'Main' }).filter({ visible: true }).getByRole('button', { name: 'More' }).locator('span span')).toBeVisible();
-  else await expect(page.getByLabel('1 unread')).toBeVisible();
+  if (isMobile) await expect(page.getByRole('link', { name: 'Notifications, 1 unread' })).toBeVisible();
+  else await expect(page.getByLabel('1 unread', { exact: true })).toBeVisible();
 
   await page.goto('/notifications');
   const list = main.getByRole('list', { name: 'Notifications' });

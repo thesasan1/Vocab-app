@@ -6,7 +6,7 @@ export interface NavItem {
   /** Key into `t.nav`. */
   key: keyof Dict['nav'];
   Icon: LucideIcon;
-  /** Shown in the mobile bottom bar; the rest live under "More". */
+  /** Has its own tab in the mobile bottom bar; the rest live under "More" (Quick Add is the centre button). */
   mobile?: boolean;
 }
 
@@ -15,7 +15,7 @@ export const NAV: readonly NavItem[] = [
   { href: '/dashboard', key: 'dashboard', Icon: LayoutDashboard, mobile: true },
   { href: '/notebook', key: 'notebook', Icon: BookOpen, mobile: true },
   { href: '/review', key: 'review', Icon: Repeat2, mobile: true },
-  { href: '/practice', key: 'practice', Icon: Dumbbell, mobile: true },
+  { href: '/practice', key: 'practice', Icon: Dumbbell },
   { href: '/assistant', key: 'assistant', Icon: Sparkles },
   { href: '/analytics', key: 'analytics', Icon: BarChart3 },
   { href: '/notifications', key: 'notifications', Icon: Bell },

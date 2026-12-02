@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed — 2026-12-02 (phone navigation and visual polish)
+- New bottom bar on phones (D-044): Home, Notebook, a raised Quick Add button sitting in a notch in the middle, Daily Review with a badge for items due today, and More. The active tab gets a soft pill behind its icon.
+- Notifications moved to a bell in the phone top bar, with an unread count. Practice moved into More, which now opens as a grid of tiles.
+- The dashboard's review card is now a colored hero with a large count and one clear "Start review" button.
+- Practice modes each have their own icon and color. Cards are a little rounder and primary buttons have a soft colored shadow.
+
 ### Added — 2026-11-30 (all notification types)
 - New notifications (D-043): recovery and archive review, "still overdue" (at most every other day), streak reminder in the evening, milestones (100/500 entries, first completed cycle, first archived item, 7/30/100-day streaks), and an optional "nothing due" nudge.
 - Settings → Notifications: choose in app, push and email for each type. Settings → Reminders: choose the weekdays reminders go out.
