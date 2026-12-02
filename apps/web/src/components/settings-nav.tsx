@@ -42,7 +42,7 @@ export function SettingsNav() {
   }, [active]);
 
   return (
-    <nav aria-label={t.settings.sectionsNav} className="sticky top-14 z-20 -mx-4 mb-4 bg-background/90 px-4 py-2 backdrop-blur-xl lg:top-0 lg:mx-0 lg:px-0">
+    <nav aria-label={t.settings.sectionsNav} className="sticky top-14 z-20 -mx-4 mb-4 px-4 py-2 lg:top-0 lg:mx-0 lg:px-0">
       <ul ref={listRef} className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
         {items.map(([id, label]) => (
           <li key={id} className="shrink-0">
@@ -53,7 +53,7 @@ export function SettingsNav() {
               onClick={() => setActive(id)}
               className={cn(
                 'block rounded-full border px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none',
-                active === id ? 'border-accent bg-accent-soft text-accent-soft-foreground' : 'bg-surface text-muted-foreground hover:text-foreground',
+                active === id ? 'border-accent bg-accent-soft text-accent-soft-foreground' : 'glass text-muted-foreground hover:text-foreground',
               )}
             >
               {label}

@@ -10,12 +10,17 @@
  * Accent: a calm ink-indigo; success/warning/danger are tuned per theme.
  */
 :root {
-  --background: oklch(0.985 0.003 265);
-  --surface: oklch(1 0 0);
-  --surface-2: oklch(0.967 0.005 265);
+  --background: oklch(0.955 0.018 262);
+  --surface: oklch(1 0 0 / 0.66);
+  --surface-2: oklch(0.97 0.012 265 / 0.62);
+  --glass-edge: oklch(1 0 0 / 0.8);
+  --surface-strong: oklch(0.99 0.006 265 / 0.96);
+  --glow-1: oklch(0.86 0.08 255);
+  --glow-2: oklch(0.88 0.07 295);
+  --glow-3: oklch(0.9 0.06 215);
   --foreground: oklch(0.21 0.02 265);
   --muted-foreground: oklch(0.5 0.02 265);
-  --border: oklch(0.91 0.008 265);
+  --border: oklch(0.3 0.04 265 / 0.13);
   --ring: oklch(0.55 0.17 268);
   --accent: oklch(0.5 0.18 268);
   --accent-foreground: oklch(0.99 0 0);
@@ -28,16 +33,21 @@
   --danger: oklch(0.55 0.2 25);
   --danger-soft: oklch(0.96 0.03 25);
   --danger-foreground: oklch(0.99 0 0);
-  --shadow: 0 1px 2px oklch(0.2 0.02 265 / 0.05), 0 4px 16px oklch(0.2 0.02 265 / 0.06);
+  --shadow: inset 0 1px 0 oklch(1 0 0 / 0.7), 0 1px 2px oklch(0.3 0.06 265 / 0.05), 0 10px 32px -8px oklch(0.35 0.1 265 / 0.14);
 }
 
 .dark {
-  --background: oklch(0.17 0.012 265);
-  --surface: oklch(0.205 0.014 265);
-  --surface-2: oklch(0.24 0.016 265);
+  --background: oklch(0.165 0.022 268);
+  --surface: oklch(0.26 0.025 268 / 0.58);
+  --surface-2: oklch(0.31 0.025 268 / 0.5);
+  --glass-edge: oklch(1 0 0 / 0.1);
+  --surface-strong: oklch(0.22 0.025 268 / 0.95);
+  --glow-1: oklch(0.3 0.09 265);
+  --glow-2: oklch(0.27 0.08 300);
+  --glow-3: oklch(0.26 0.06 220);
   --foreground: oklch(0.94 0.006 265);
   --muted-foreground: oklch(0.7 0.015 265);
-  --border: oklch(0.3 0.016 265);
+  --border: oklch(1 0 0 / 0.11);
   --ring: oklch(0.72 0.14 268);
   --accent: oklch(0.7 0.15 268);
   --accent-foreground: oklch(0.17 0.02 265);
@@ -50,13 +60,14 @@
   --danger: oklch(0.72 0.16 25);
   --danger-soft: oklch(0.32 0.06 25);
   --danger-foreground: oklch(0.17 0.02 25); /* dark text on the light-red dark-theme button (WCAG AA) */
-  --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px oklch(0 0 0 / 0.25);
+  --shadow: inset 0 1px 0 oklch(1 0 0 / 0.07), 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 32px -8px oklch(0 0 0 / 0.45);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-glass-edge: var(--glass-edge);
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
@@ -91,6 +102,7 @@
   }
   body {
     background: var(--background);
+    min-height: 100dvh;
     color: var(--foreground);
     font-family: var(--font-sans);
     font-feature-settings: 'cv11', 'ss01';
@@ -104,6 +116,66 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+}
+
+/*
+ * Glass design (D-047): the whole app sits on one soft, slowly shaded backdrop, and cards and bars
+ * are frosted glass over it. Colours stay calm and low-saturation for long sessions; text sits on
+ * glass that is at least two-thirds opaque, so contrast stays WCAG AA.
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60vmax 50vmax at 0% 0%, var(--glow-1), transparent 70%),
+    radial-gradient(55vmax 45vmax at 100% 35%, var(--glow-2), transparent 70%),
+    radial-gradient(60vmax 50vmax at 30% 100%, var(--glow-3), transparent 70%),
+    var(--background);
+}
+
+@utility glass {
+  background-color: var(--surface);
+  border-color: var(--glass-edge);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+
+/* Phone bottom bar: the bar shape with a round notch (radius 35px, centre 6px below the top edge)
+   that leaves a 7px gap around the 56px Quick Add button, with soft shoulders into the notch. */
+.bottom-bar {
+  /* No backdrop blur here: blur combined with a mask renders wrongly in some Chromium builds, and the bar is near-opaque anyway. */
+  background-color: var(--surface-strong);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  --notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 64'%3E%3Cpath d='M0 0H14C21 0 24 2 25 6A35 35 0 0 0 95 6C96 2 99 0 106 0H120V64H0Z'/%3E%3C/svg%3E");
+  -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000), var(--notch), linear-gradient(#000, #000);
+  mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000), var(--notch), linear-gradient(#000, #000);
+  -webkit-mask-position: left top, right top, center top, left bottom;
+  mask-position: left top, right top, center top, left bottom;
+  -webkit-mask-size: calc(50% - 59px) 64px, calc(50% - 59px) 64px, 120px 64px, 100% calc(100% - 63px);
+  mask-size: calc(50% - 59px) 64px, calc(50% - 59px) 64px, 120px 64px, 100% calc(100% - 63px);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* People who ask their device for less transparency get solid surfaces. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --surface: oklch(0.99 0.004 265);
+    --surface-2: oklch(0.965 0.008 265);
+    --surface-strong: oklch(0.99 0.004 265);
+  }
+  .dark {
+    --surface: oklch(0.22 0.02 268);
+    --surface-2: oklch(0.26 0.02 268);
+    --surface-strong: oklch(0.22 0.02 268);
+  }
+  body::before {
+    background: var(--background);
   }
 }
 

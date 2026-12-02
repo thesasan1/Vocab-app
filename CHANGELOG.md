@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed — 2026-12-02 (glass design)
+- New glass look across the app: soft backdrop with frosted cards, bars, sheet and dialogs, in light and dark (D-047).
+- The phone Quick Add button floats in a notch with an even gap around it.
+- Solid surfaces for people who turn on "reduce transparency".
+
 ### Changed — 2026-12-02 (settings polish)
 - Settings has a sticky row of section links that highlights where you are (D-046).
 - Reminder and notification on/off options are switches.

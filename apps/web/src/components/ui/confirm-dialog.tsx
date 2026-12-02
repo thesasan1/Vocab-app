@@ -40,7 +40,7 @@ export function ConfirmDialog({
         e.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto w-[min(92vw,420px)] rounded-2xl border bg-surface p-0 text-foreground shadow-card backdrop:bg-black/40 backdrop:backdrop-blur-[2px] open:animate-enter"
+      className="m-auto w-[min(92vw,420px)] glass rounded-2xl border p-0 text-foreground shadow-card backdrop:bg-black/40 backdrop:backdrop-blur-[2px] open:animate-enter"
     >
       <div className="p-6">
         <h2 id="confirm-title" className="text-lg font-semibold">
