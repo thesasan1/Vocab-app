@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed — 2026-12-02 (settings polish)
+- Settings has a sticky row of section links that highlights where you are (D-046).
+- Reminder and notification on/off options are switches.
+
 ### Security — 2026-12-02 (zod 4)
 - Validation runs on zod 4.6 (D-045). The dependency audit now passes with no accepted advisories.
 - Error messages for invalid fields read the same in both languages as before.

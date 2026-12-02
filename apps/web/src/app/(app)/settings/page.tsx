@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { PageHeader } from '@/components/page-header';
+import { SettingsNav } from '@/components/settings-nav';
 import { DeleteAccountSection, DevicesSection, NotificationTypesSection, PasswordSection, PreferencesSection, ProfileSection, RemindersSection, Section } from '@/components/settings-sections';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,7 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title={t.settings.title} description={t.settings.subtitle} />
+      <SettingsNav />
       <div className="space-y-4">
         <ProfileSection />
 

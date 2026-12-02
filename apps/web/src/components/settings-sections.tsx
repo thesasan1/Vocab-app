@@ -43,7 +43,7 @@ interface SessionRow {
 
 export function Section({ title, hint, children, danger, testId }: { title: string; hint?: ReactNode; children: ReactNode; danger?: boolean; testId?: string }) {
   return (
-    <Card className={cn('scroll-mt-20 p-5 sm:p-6', danger && 'border-danger/40')} data-testid={testId} id={testId}>
+    <Card className={cn('scroll-mt-28 p-5 sm:p-6 lg:scroll-mt-20', danger && 'border-danger/40')} data-testid={testId} id={testId}>
       <h2 className={cn('font-semibold', danger && 'text-danger')}>{title}</h2>
       {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
       <div className="mt-5">{children}</div>
@@ -444,9 +444,9 @@ export function RemindersSection() {
         typeof status === 'object' ? <Alert tone="error">{status.error}</Alert> : <Skeleton className="h-24" />
       ) : (
         <form onSubmit={onSubmit} noValidate onChange={() => status !== 'idle' && setStatus('idle')} className="space-y-4">
-          <label className="flex items-center gap-3 text-sm font-medium">
-            <input type="checkbox" name="notificationsEnabled" defaultChecked={s.notificationsEnabled} className="size-4 accent-[var(--accent)]" />
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border bg-surface-2/50 px-4 py-3 text-sm font-medium">
             {t.settings.remindersOn}
+            <input type="checkbox" name="notificationsEnabled" defaultChecked={s.notificationsEnabled} className="switch" />
           </label>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label={t.settings.reminderTime} name="dailyStudyTime" type="time" dir="ltr" defaultValue={s.dailyStudyTime ?? ''} error={errors.dailyStudyTime} />
@@ -566,7 +566,7 @@ export function NotificationTypesSection() {
                           disabled={c === 'email' && !prefs.emailAvailable && !row.email}
                           onChange={(e) => toggle(row.type, c, e.target.checked)}
                           aria-label={`${t.settings.notifTypeNames[row.type].label}: ${channelLabel[c]}`}
-                          className="size-4 accent-[var(--accent)] disabled:cursor-not-allowed"
+                          className="switch align-middle"
                         />
                       </td>
                     ))}

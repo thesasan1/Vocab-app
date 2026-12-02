@@ -162,3 +162,16 @@ test('notification settings read naturally in Persian, with the week starting on
   await expect(days.first()).toHaveAccessibleName('شنبه');
   await expect(main.getByTestId('notifications').getByRole('checkbox', { name: 'مرور روزانه: درون برنامه' })).toBeChecked();
 });
+
+test('section links jump through the long settings page', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/settings');
+  const nav = page.getByRole('navigation', { name: 'Settings sections' });
+  await expect(nav.getByRole('link', { name: 'Profile' })).toHaveAttribute('aria-current', 'true');
+  await nav.getByRole('link', { name: 'Devices' }).click();
+  await expect(page).toHaveURL(/#devices$/);
+  await expect(page.getByTestId('devices')).toBeInViewport();
+  await expect(nav.getByRole('link', { name: 'Devices' })).toHaveAttribute('aria-current', 'true');
+  // The reminder toggle is still a plain checkbox for assistive tech.
+  await expect(page.getByTestId('reminders').getByRole('checkbox', { name: 'Daily review reminder' })).toBeChecked();
+});

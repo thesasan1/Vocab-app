@@ -328,3 +328,9 @@
 - **Code changes:** `z.record()` takes an explicit key schema (`z.record(z.string(), …)`). The API's `ZodValidationPipe` and the web's `validate()` are generic over the schema and return its output type. Issue codes changed: `invalid_string` is now `invalid_format` (with `format: 'email'`), and `too_small` / `too_big` carry `origin` instead of `type`. The web maps both the old and the new English server messages ("at least 8" and ">=8", "received undefined" as required) to the translated field errors.
 - **Unchanged:** request and response shapes, error envelope (`VALIDATION_ERROR` with `details[].path` and `message`), and all schema limits. All unit, integration and E2E suites pass.
 - **Rejected:** keeping zod 3 with the advisory accepted. The migration was small and removes the only exception from the audit gate.
+
+## D-046 — Settings: section links and switches
+- **Date:** 2026-12-02
+- **What:** the settings page gets a sticky row of section links (Profile, Appearance, Learning, Reminders, Notifications, Password, Devices) under the phone top bar, and at the top of the page on desktop. The link of the section in view is highlighted and marked `aria-current`. On/off settings (the daily reminder and each type × channel in Notifications) are drawn as switches.
+- **Why:** on a phone, settings is the longest screen in the app (about ten screens of scrolling). Jump links make each part one tap away, and switches read as instant on/off at a glance, which matches what phone users expect.
+- **Accessibility:** the switches stay native checkboxes styled with CSS (`switch` utility in `globals.css`), so their names, keyboard use and form submission don't change. Focus shows a ring; the knob moves the other way in Persian. Reminder days stay as selectable chips.

@@ -31,7 +31,7 @@ None known.
 - Production settings need the owner: server and domain with HTTPS, SMTP with SPF/DKIM, `OPENROUTER_API_KEY`, VAPID keys, the alert webhook, and an off-site backup destination (RELEASE_CHECKLIST §A).
 
 ## Last completed task
-zod 4 migration (D-045): the dependency audit passes with no accepted advisories.
+Settings polish (D-046): sticky section links and switches.
 
 ## Exact next recommended task
 1. **Owner review of the privacy and terms text.** Then set `LEGAL_CONTACT` and `LEGAL_DRAFT = false` in `apps/web/src/lib/legal.ts`.
@@ -48,7 +48,7 @@ zod 4 migration (D-045): the dependency audit passes with no accepted advisories
 | api unit (Jest) | 38 passed |
 | api integration (Jest + PostgreSQL 16 + Redis 7) | 84 (81 locally: 3 need Redis; 7 notification types/preferences/email; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
 | web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 91 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
+| web E2E (Playwright, desktop + mobile) | 93 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 
