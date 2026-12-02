@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-03 (Learning Inbox)
+- Fixed a race in the collections E2E test (empty-state button).
+- Learning Inbox: paste subtitles, an article or notes; AI finds expressions, phrasal verbs and mistakes with the sentence they came from (D-051).
+- Approve, edit or reject each item, or approve all; nothing reaches your notebook without your approval.
+- Items already in your notebook are marked, and can be added there as another context.
+- Uncertain items are flagged "Check this". The same text twice is recognised.
+- With AI off, each line becomes an item for you to complete.
+
 ### Added — 2026-12-02 (review a collection)
 - Review or practise just one collection, with or without its sub-collections; each collection shows how many of its words are due (D-050).
 - Review filters: all due, overdue, difficult, or archive checks.

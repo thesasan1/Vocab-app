@@ -40,9 +40,9 @@ Legend: [x] done, [~] in progress, [ ] pending.
 - [x] Review and practice scoped to a collection (filters the existing queue; no new schedules) — D-050, also category and overdue/difficult/archive focus
 
 ### Phase 2: Smart Capture and Learning Inbox
-- [ ] Capture jobs (Postgres job table + worker), content hash idempotency
-- [ ] Extraction prompt: classify text into items (expression, phrasal verb, mistake), per-field confidence, validated schema
-- [ ] Learning Inbox: statuses, edit, approve/reject/regenerate, batch approve, retry
+- [x] Capture jobs (Postgres job table + worker), content hash idempotency — D-051
+- [x] Extraction prompt: classify text into items (expression, phrasal verb, mistake), per-field confidence, validated schema — D-051
+- [ ] Learning Inbox: statuses, edit, approve/reject/regenerate, batch approve, retry — done except regenerate (D-051)
 - [ ] Automation levels (assisted, smart, highly automated) in settings; default assisted
 - [ ] Quick Add saves a draft to the inbox when fields are missing
 
@@ -70,6 +70,8 @@ Legend: [x] done, [~] in progress, [ ] pending.
 
 ## Database migrations (expansion)
 - `20261202001000_collections`: Collection, CollectionEntry, VocabularySource, VocabularyOccurrence.
+- `20261202002000_review_scope`: ReviewSession.scope, scopeKey.
+- `20261203003000_capture_inbox`: Job, Capture, InboxItem (+ enums).
 
 ## Test results
 See PROJECT_STATUS.md, updated with every PR.

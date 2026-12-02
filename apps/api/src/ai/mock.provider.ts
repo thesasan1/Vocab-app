@@ -10,7 +10,8 @@ export class MockAiProvider implements AiProvider {
   readonly isMock = true;
 
   async complete(req: AiCompletionRequest): Promise<AiCompletion> {
-    const payload = JSON.parse(/```json\n([\s\S]*?)\n```/.exec(req.user)?.[1] ?? '{}') as { task?: string; term?: string; fields?: string[]; sentence?: string; explanationLanguage?: string };
+    const payload = JSON.parse(/```json\n([\s\S]*?)\n```/.exec(req.user)?.[1] ?? '{}') as { task?: string; term?: string; fields?: string[]; sentence?: string; explanationLanguage?: string; text?: string };
+    if (payload.task === 'extract') return { text: JSON.stringify({ items: mockExtract(payload.text ?? '') }), model: 'mock-1' };
     const term = payload.term ?? '';
     if (payload.task === 'sentence') {
       const s = payload.sentence ?? '';
@@ -46,4 +47,26 @@ export class DisabledAiProvider implements AiProvider {
   async complete(): Promise<AiCompletion> {
     throw new AiPermanentError('AI is disabled on this server');
   }
+}
+
+/** A few known phrasal verbs and expressions, so mock captures look like real ones in dev and tests. */
+const MOCK_LEXICON: Array<[RegExp, 'phrasal_verbs' | 'expressions', string]> = [
+  [/\b(put|puts|putting) (\w+ )?off\b/i, 'phrasal_verbs', 'put off'],
+  [/\b(get|gets|got|getting) along with\b/i, 'phrasal_verbs', 'get along with'],
+  [/\b(hang|hangs|hung|hanging) out\b/i, 'phrasal_verbs', 'hang out'],
+  [/\b(come|comes|came|coming) up with\b/i, 'phrasal_verbs', 'come up with'],
+  [/\bbreak(s|ing)? the ice\b|\bbroke the ice\b/i, 'expressions', 'break the ice'],
+  [/\bcall(s|ed|ing)? it a day\b/i, 'expressions', 'call it a day'],
+  [/\bon the same page\b/i, 'expressions', 'on the same page'],
+];
+
+function mockExtract(text: string) {
+  const sentences = text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+  const items: unknown[] = [];
+  for (const sentence of sentences) {
+    for (const [re, category, term] of MOCK_LEXICON) {
+      if (re.test(sentence)) items.push({ category, term, sentence, confidence: { category: 0.9, term: term === 'put off' ? 0.55 : 0.85 }, data: { meaningFa: `[Mock] معنی «${term}»` } });
+    }
+  }
+  return items;
 }

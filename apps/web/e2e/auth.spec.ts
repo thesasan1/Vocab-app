@@ -56,7 +56,7 @@ test('sign up rejects an email that is already registered', async ({ page, brows
 
 test('every primary section is reachable from the navigation', async ({ page, isMobile }) => {
   await signUp(page);
-  const sections = ['My Notebook', 'Daily Review', 'Practice', 'AI Assistant', 'Analytics', 'Notifications', 'Settings', 'Dashboard'];
+  const sections = ['My Notebook', 'Daily Review', 'Learning Inbox', 'Practice', 'AI Assistant', 'Analytics', 'Notifications', 'Settings', 'Dashboard'];
   for (const name of sections) {
     const nav = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
     // The phone tab bar uses short labels: "Home" for the dashboard, "Review" for Daily Review.

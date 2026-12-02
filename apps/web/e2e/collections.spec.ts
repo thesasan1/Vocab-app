@@ -16,6 +16,8 @@ test('nested collections, one word in two collections, contexts, and safe delete
   await expect(page.getByRole('heading', { name: 'No collections yet' })).toBeVisible();
   await page.getByRole('button', { name: 'New collection' }).first().click();
   await createCollection(page, 'Friends', { icon: '📺' });
+  // The empty state (with its own "New collection" button) leaves once the list reloads.
+  await expect(page.getByRole('heading', { name: 'No collections yet' })).toBeHidden();
   await page.getByRole('button', { name: 'New collection' }).click();
   await createCollection(page, 'Season 1', { parent: 'Friends' });
   await page.getByRole('button', { name: 'New collection' }).click();

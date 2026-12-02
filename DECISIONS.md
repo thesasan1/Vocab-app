@@ -364,3 +364,13 @@
 - **Sessions:** `ReviewSession` gains `scope` and `scopeKey` (canonical, '' = whole queue). One open session per user, day and scope, so a collection session and the daily session resume independently. Old clients that post no body get the whole queue.
 - **Practice:** the quiz pool, its distractors and the sentence prompt come only from the scope; practice still never touches the schedule (D-028).
 - **Alternatives rejected:** a schedule per collection (two answers for one word, broken determinism); snapshotting collection membership at session start only (kept implicitly via `entryIds`).
+
+## D-051 — Smart Capture, Learning Inbox and the job queue
+- **Date:** 2026-12-03
+- **Context:** Expansion brief §4–5: paste text, let AI find what is worth learning, and decide item by item. AI output must never reach the notebook without the learner's approval.
+- **Job queue:** a Postgres `Job` table claimed with `FOR UPDATE SKIP LOCKED` (no new infrastructure; enqueue commits with the row it works on; safe on several replicas). Up to 3 attempts with backoff 30 s / 2 min / 8 min; a RUNNING job whose worker vanished is reclaimed after 5 minutes. `JOB_WORKER=false` turns the poller off in a process. BullMQ on Redis was rejected for now: Redis is optional (rate limits only) and the volume is small.
+- **Capture:** `Capture` keeps the text, optional source title and collection, and a sha256 of the whitespace-normalised text, unique per user, so a double submit or a repeat paste returns the first capture. The plan's AI quota is checked when it is submitted. The AI request log stores only the text length, never the text.
+- **Extraction:** prompt `capture.extract` v1 classifies items into the three categories with per-field confidence (category, term), the source sentence and one short field (Persian meaning or the corrected sentence). Output is validated item by item (`validateExtraction`): unknown categories, oversize terms and unknown fields are dropped, duplicates inside one capture collapse, at most 50 items. Text inside the paste is treated as material, never instructions.
+- **Inbox:** `InboxItem` (pending / approved / rejected) with `userEdited`, `duplicateOfId` and `entryId`. Approval claims the item first (no double entries), then uses the normal entry creation (duplicate check, plan limit, first review cycle), adds the sentence and source as a context, and joins the capture's collection. A duplicate is refused unless the learner chooses "Add as context". Batch approve handles each item on its own.
+- **AI off:** each line becomes an item with no category; the learner chooses one before approving. Nothing is faked.
+- **Later (same phase):** regenerate one item, automation levels, Quick Add drafts.

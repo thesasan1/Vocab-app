@@ -1,0 +1,335 @@
+'use client';
+
+import { CATEGORY_SLUGS, CAPTURE_TEXT_MAX, type CategorySlug } from '@vocab/shared';
+import { Check, CheckCheck, Inbox as InboxIcon, Pencil, RotateCcw, Sparkles, X } from 'lucide-react';
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { CategoryBadge } from '@/components/entry-badges';
+import { PageHeader } from '@/components/page-header';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Field } from '@/components/ui/field';
+import { SelectField, TextareaField } from '@/components/ui/form-controls';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ApiError, errorMessage } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { buildTree, flattenTree, type Collection } from '@/lib/collections';
+import { useI18n } from '@/lib/i18n';
+import { meaningField, readyToApprove, type CaptureDto, type InboxItemDto } from '@/lib/inbox';
+import { useAiEnabled } from '@/lib/use-ai-status';
+
+/** The Learning Inbox (D-051): capture text, then approve, edit or reject what was found. */
+export default function InboxPage() {
+  const { api } = useAuth();
+  const { t } = useI18n();
+  const l = t.learn;
+  const [items, setItems] = useState<InboxItemDto[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busyAll, setBusyAll] = useState(false);
+
+  const load = useCallback(() => {
+    api.request<{ items: InboxItemDto[] }>('/inbox?status=pending&limit=100').then(
+      (r) => setItems(r.items),
+      (e: unknown) => setError(errorMessage(e, t)),
+    );
+  }, [api, t]);
+  useEffect(load, [load]);
+
+  const ready = items ? readyToApprove(items) : [];
+
+  async function approveAll() {
+    setBusyAll(true);
+    setError(null);
+    try {
+      const r = await api.request<{ approved: number; results: { ok: boolean }[] }>('/inbox/approve', { method: 'POST', body: { ids: ready } });
+      const failed = r.results.length - r.approved;
+      setNotice([l.approvedN(r.approved), failed ? l.skippedN(failed) : ''].filter(Boolean).join(' '));
+      load();
+    } catch (e) {
+      setError(errorMessage(e, t));
+    } finally {
+      setBusyAll(false);
+    }
+  }
+
+  const done = useCallback(
+    (id: string, message: string) => {
+      setNotice(message);
+      setItems((list) => list?.filter((i) => i.id !== id) ?? null);
+    },
+    [],
+  );
+  const replace = useCallback((item: InboxItemDto) => setItems((list) => list?.map((i) => (i.id === item.id ? item : i)) ?? null), []);
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <PageHeader title={t.nav.learningInbox} description={l.subtitle} />
+      <CaptureCard onReady={load} />
+
+      {notice && (
+        <Alert tone="success" className="mt-4">
+          {notice}
+        </Alert>
+      )}
+      {error && (
+        <Alert tone="error" className="mt-4">
+          {error}
+        </Alert>
+      )}
+
+      <section aria-labelledby="waiting" className="mt-8">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="waiting" className="text-lg font-semibold">
+            {l.waiting}
+            {items && items.length > 0 && <span className="ms-2 text-muted-foreground">({items.length})</span>}
+          </h2>
+          {ready.length > 1 && (
+            <Button size="sm" variant="secondary" onClick={approveAll} loading={busyAll}>
+              <CheckCheck aria-hidden /> {l.approveAll} ({ready.length})
+            </Button>
+          )}
+        </div>
+        {items === null && !error && (
+          <div className="space-y-3" aria-busy>
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-28 w-full" />
+          </div>
+        )}
+        {items?.length === 0 && (
+          <Card className="flex flex-col items-center px-6 py-10 text-center">
+            <InboxIcon className="size-8 text-muted-foreground" aria-hidden />
+            <h3 className="mt-3 font-semibold">{l.emptyTitle}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">{l.emptyBody}</p>
+          </Card>
+        )}
+        <ul className="space-y-3">
+          {items?.map((item) => (
+            <li key={item.id}>
+              <ItemCard item={item} onDone={done} onChange={replace} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function CaptureCard({ onReady }: { onReady: () => void }) {
+  const { api } = useAuth();
+  const { t } = useI18n();
+  const l = t.learn;
+  const aiEnabled = useAiEnabled();
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [capture, setCapture] = useState<CaptureDto | null>(null);
+  const [reused, setReused] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    api.request<Collection[]>('/collections').then(setCollections, () => undefined);
+  }, [api]);
+
+  // Poll while the text is being read.
+  useEffect(() => {
+    if (capture?.status !== 'processing') return;
+    const id = setInterval(() => {
+      api.request<CaptureDto>(`/capture/${capture.id}`).then((c) => {
+        setCapture(c);
+        if (c.status === 'ready') onReady();
+      }, () => undefined);
+    }, 1500);
+    return () => clearInterval(id);
+  }, [api, capture, onReady]);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const text = String(f.get('text') ?? '').trim();
+    const sourceTitle = String(f.get('sourceTitle') ?? '').trim();
+    const collectionId = String(f.get('collectionId') ?? '');
+    if (!text) return setError(t.errors.field.required);
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api.request<{ capture: CaptureDto; reused: boolean }>('/capture', { method: 'POST', body: { text, ...(sourceTitle ? { sourceTitle } : {}), ...(collectionId ? { collectionId } : {}) } });
+      setCapture(r.capture);
+      setReused(r.reused);
+      if (r.capture.status !== 'processing') onReady();
+      if (!r.reused) formRef.current?.reset();
+    } catch (err) {
+      setError(errorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function retry() {
+    if (!capture) return;
+    try {
+      setCapture(await api.request<CaptureDto>(`/capture/${capture.id}/retry`, { method: 'POST', body: {} }));
+    } catch (err) {
+      setError(errorMessage(err, t));
+    }
+  }
+
+  return (
+    <Card className="p-5 sm:p-6">
+      <h2 className="flex items-center gap-2 font-semibold">
+        <Sparkles className="size-4 text-accent-soft-foreground" aria-hidden /> {l.captureTitle}
+      </h2>
+      {aiEnabled === false && <p className="mt-1 text-sm text-muted-foreground">{l.aiOff}</p>}
+      <form ref={formRef} onSubmit={submit} noValidate className="mt-4 space-y-4">
+        {error && <Alert tone="error">{error}</Alert>}
+        <TextareaField label={l.text} name="text" rows={5} maxLength={CAPTURE_TEXT_MAX} placeholder={l.textPlaceholder} dir="auto" required />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={l.source} name="sourceTitle" maxLength={200} placeholder={l.sourcePlaceholder} dir="auto" />
+          <SelectField label={l.collection} name="collectionId" placeholder={l.noCollection} options={flattenTree(buildTree(collections)).map(({ node, trail }) => ({ value: node.id, label: trail.join(' › ') }))} />
+        </div>
+        <Button type="submit" loading={busy || capture?.status === 'processing'}>
+          {l.find}
+        </Button>
+      </form>
+      <div role="status" aria-live="polite" className="mt-3 text-sm">
+        {capture?.status === 'processing' && <p className="text-muted-foreground">{l.reading}</p>}
+        {capture?.status === 'ready' && <p className="text-muted-foreground">{reused ? l.sameText : l.found(capture.itemCount)}</p>}
+        {capture?.status === 'failed' && (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-foreground">{l.failed}</span>
+            <Button size="sm" variant="secondary" onClick={retry}>
+              <RotateCcw aria-hidden /> {l.retry}
+            </Button>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function ItemCard({ item, onDone, onChange }: { item: InboxItemDto; onDone: (id: string, message: string) => void; onChange: (i: InboxItemDto) => void }) {
+  const { api } = useAuth();
+  const { t } = useI18n();
+  const l = t.learn;
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState<'approve' | 'reject' | 'save' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const field = meaningField(item.category);
+  const meaning = field ? (item.data[field] as string | undefined) : undefined;
+
+  async function act(kind: 'approve' | 'reject', addToExisting = false) {
+    setBusy(kind);
+    setError(null);
+    try {
+      await api.request<InboxItemDto>(`/inbox/${item.id}/${kind}`, { method: 'POST', body: kind === 'approve' ? { addToExisting } : {} });
+      onDone(item.id, kind === 'reject' ? l.rejected(item.term) : addToExisting ? l.addedContext(item.duplicateOf?.term ?? item.term) : l.approved(item.term));
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'INBOX_CATEGORY_REQUIRED') setEditing(true);
+      setError(errorMessage(e, t));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const category = (String(f.get('category') ?? '') || null) as CategorySlug | null;
+    const term = String(f.get('term') ?? '').trim();
+    const sentence = String(f.get('sentence') ?? '').trim();
+    const value = String(f.get('meaning') ?? '').trim();
+    const nextField = meaningField(category);
+    const data = { ...(category === item.category ? item.data : {}) } as Record<string, unknown>;
+    if (nextField) {
+      if (value) data[nextField] = value;
+      else delete data[nextField];
+    }
+    setBusy('save');
+    setError(null);
+    try {
+      const updated = await api.request<InboxItemDto>(`/inbox/${item.id}`, { method: 'PATCH', body: { term, sentence: sentence || null, ...(category ? { category, data } : {}) } });
+      onChange(updated);
+      setEditing(false);
+    } catch (err) {
+      setError(errorMessage(err, t));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (editing) {
+    return (
+      <Card className="p-4 sm:p-5">
+        <form onSubmit={save} noValidate className="space-y-3">
+          {error && <Alert tone="error">{error}</Alert>}
+          <Field label={l.term} name="term" defaultValue={item.term} required maxLength={1000} dir="auto" autoFocus />
+          <SelectField label={l.category} name="category" defaultValue={item.category ?? ''} placeholder={l.chooseCategory} options={CATEGORY_SLUGS.map((c) => ({ value: c, label: t.categories[c].name }))} />
+          <Field label={item.category === 'common_mistakes' ? l.correct : l.meaning} name="meaning" defaultValue={meaning ?? ''} maxLength={1000} dir="auto" />
+          <TextareaField label={l.sentence} name="sentence" defaultValue={item.sentence ?? ''} rows={2} maxLength={1000} dir="auto" />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(false)} disabled={busy === 'save'}>
+              {l.cancel}
+            </Button>
+            <Button type="submit" size="sm" loading={busy === 'save'}>
+              {l.save}
+            </Button>
+          </div>
+        </form>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="p-4 sm:p-5" data-testid="inbox-item">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="text-lg font-semibold" dir="auto">
+          {item.term}
+        </h3>
+        <div className="flex flex-wrap gap-1.5">
+          {item.category ? <CategoryBadge category={item.category} /> : <Badge tone="warning">{l.chooseCategory}</Badge>}
+          {item.lowConfidence && <Badge tone="warning">{l.checkThis}</Badge>}
+          {item.duplicateOf && (
+            <Link href={`/notebook/${item.duplicateOf.id}`} className="rounded-full">
+              <Badge tone="accent">{l.inNotebook}</Badge>
+            </Link>
+          )}
+        </div>
+      </div>
+      {meaning && (
+        <p className="mt-1 text-sm" dir="auto">
+          {meaning}
+        </p>
+      )}
+      {item.sentence && (
+        <blockquote className="mt-2 border-s-2 ps-3 text-sm text-muted-foreground" dir="auto">
+          {item.sentence}
+        </blockquote>
+      )}
+      {item.sourceTitle && <p className="mt-1 text-xs text-muted-foreground">{l.from(item.sourceTitle)}</p>}
+      {error && (
+        <Alert tone="error" className="mt-3">
+          {error}
+        </Alert>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {item.duplicateOf ? (
+          <Button size="sm" onClick={() => act('approve', true)} loading={busy === 'approve'}>
+            <Check aria-hidden /> {l.addAsContext}
+          </Button>
+        ) : (
+          <Button size="sm" onClick={() => act('approve')} loading={busy === 'approve'} aria-label={`${l.approve}: ${item.term}`}>
+            <Check aria-hidden /> {l.approve}
+          </Button>
+        )}
+        <Button size="sm" variant="secondary" onClick={() => setEditing(true)} aria-label={`${l.edit}: ${item.term}`}>
+          <Pencil aria-hidden /> {l.edit}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => act('reject')} loading={busy === 'reject'} aria-label={`${l.reject}: ${item.term}`}>
+          <X aria-hidden /> {l.reject}
+        </Button>
+      </div>
+    </Card>
+  );
+}

@@ -46,6 +46,8 @@ model User {
   collections             Collection[]
   sources                 VocabularySource[]
   occurrences             VocabularyOccurrence[]
+  captures                Capture[]
+  inboxItems              InboxItem[]
 }
 
 model UserSettings {
@@ -659,4 +661,99 @@ model VocabularyOccurrence {
 
   @@index([entryId, capturedAt])
   @@index([userId, sourceId])
+}
+
+/// Background work (D-051): a Postgres queue claimed with FOR UPDATE SKIP LOCKED.
+enum JobStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+model Job {
+  id          String    @id @default(uuid()) @db.Uuid
+  type        String
+  payload     Json
+  status      JobStatus @default(QUEUED)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3)
+  runAfter    DateTime  @default(now()) @db.Timestamptz(3)
+  lockedAt    DateTime? @db.Timestamptz(3)
+  lockedBy    String?
+  lastError   String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  finishedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([status, runAfter])
+}
+
+enum CaptureStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
+/// Something the learner pasted or shared, split into inbox items (D-051).
+model Capture {
+  id           String        @id @default(uuid()) @db.Uuid
+  userId       String        @db.Uuid
+  kind         String        @default("text")
+  status       CaptureStatus @default(PROCESSING)
+  /// sha256 of the normalized text: the same paste twice returns the first capture.
+  contentHash  String
+  text         String
+  sourceTitle  String?
+  collectionId String?       @db.Uuid
+  itemCount    Int           @default(0)
+  /// AI was off: items are raw lines for the learner to complete.
+  manual       Boolean       @default(false)
+  error        String?
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items InboxItem[]
+
+  @@unique([userId, contentHash])
+  @@index([userId, createdAt])
+}
+
+enum InboxStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A candidate entry waiting for the learner's decision. Never reaches the notebook unapproved.
+model InboxItem {
+  id            String      @id @default(uuid()) @db.Uuid
+  userId        String      @db.Uuid
+  captureId     String?     @db.Uuid
+  status        InboxStatus @default(PENDING)
+  /// Category slug; null when it still needs choosing (manual capture).
+  category      String?
+  term          String
+  data          Json        @default("{}")
+  sentence      String?
+  /// AI confidence per field, 0..1: { category, term }.
+  confidence    Json        @default("{}")
+  /// The learner changed it: AI never rewrites it again.
+  userEdited    Boolean     @default(false)
+  collectionIds String[]    @db.Uuid
+  /// An entry with the same term already in the notebook (checked at capture and again at approval).
+  duplicateOfId String?     @db.Uuid
+  /// The entry this item became (approved) or was added to as a context.
+  entryId       String?     @db.Uuid
+  position      Int         @default(0)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+  decidedAt     DateTime?   @db.Timestamptz(3)
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  capture Capture? @relation(fields: [captureId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt])
+  @@index([captureId])
 }
