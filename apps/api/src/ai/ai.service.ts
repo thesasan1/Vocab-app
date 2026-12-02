@@ -1,12 +1,12 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { fieldsToGenerate, validateAiSuggestions, type AiGenerateRequest } from '@vocab/shared';
+import { fieldsToGenerate, validateAiSuggestions, validateExtraction, type AiGenerateRequest, type ExtractedItem } from '@vocab/shared';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { costMicroUsd } from './openai.provider';
 import { z } from 'zod';
-import { sentencePrompt, sentenceUserMessage, vocabularyPrompt, vocabularyUserMessage } from './prompts';
+import { extractionPrompt, extractionUserMessage, sentencePrompt, sentenceUserMessage, vocabularyPrompt, vocabularyUserMessage } from './prompts';
 import { AI_PROVIDER, AiPermanentError, AiTransientError, type AiCompletion, type AiProvider } from './provider';
 import { BillingService } from '../billing/billing.service';
 
@@ -156,6 +156,57 @@ export class AiService {
     });
     if (!parsed) throw new HttpException({ code: 'AI_INVALID_RESPONSE', message: 'The AI returned something unusable. Try again.' }, HttpStatus.BAD_GATEWAY);
     return { ...parsed, mock: this.provider.isMock };
+  }
+
+  /** True when AI is turned off on this server (nothing is ever sent anywhere). */
+  get disabled() {
+    return this.provider.name === 'none';
+  }
+
+  /**
+   * Smart Capture extraction (D-051), run by the job worker. The plan's AI quota is checked
+   * when the capture is submitted; this call is logged like every other and counts toward it.
+   * Throws AiTransientError (retry), AiPermanentError, or AiInvalidOutputError.
+   */
+  async extractItems(userId: string, text: string): Promise<{ items: ExtractedItem[]; rejected: number; mock: boolean }> {
+    const prompt = extractionPrompt();
+    const promptVersionId = await this.promptVersionId(prompt.key, prompt.version, prompt.system);
+    const started = Date.now();
+    const base = { userId, promptVersionId, provider: this.provider.name, purpose: 'capture.extract', input: { length: text.length } as Prisma.InputJsonValue };
+    let completion: AiCompletion;
+    try {
+      completion = await this.provider.complete({ system: prompt.system, user: extractionUserMessage(text), timeoutMs: this.env.AI_TIMEOUT_MS });
+    } catch (e) {
+      await this.prisma.aIRequest.create({ data: { ...base, latencyMs: Date.now() - started, model: this.provider.model ?? 'mock-1', status: 'FAILED', error: (e as Error).message.slice(0, 2000) } });
+      throw e;
+    }
+    let raw: unknown = null;
+    try {
+      raw = JSON.parse(completion.text);
+    } catch {
+      raw = null;
+    }
+    const result = validateExtraction(raw);
+    await this.prisma.aIRequest.create({
+      data: {
+        ...base,
+        latencyMs: Date.now() - started,
+        model: completion.model,
+        status: raw === null ? 'FAILED' : result.rejected > 0 ? 'PARTIAL' : 'SUCCEEDED',
+        output: (raw ?? Prisma.JsonNull) as Prisma.InputJsonValue,
+        error: raw === null ? 'Response was not valid JSON' : result.rejected ? `${result.rejected} item(s) rejected by validation` : null,
+        inputTokens: completion.inputTokens ?? null,
+        outputTokens: completion.outputTokens ?? null,
+        costMicroUsd: costMicroUsd(completion.model, completion.inputTokens, completion.outputTokens),
+      },
+    });
+    if (raw === null) throw new AiTransientError('The AI returned something unusable');
+    return { items: result.items, rejected: result.rejected, mock: this.provider.isMock };
+  }
+
+  /** Plan quota and hourly limit, for work that will call the AI later (a capture). */
+  assertCanUseAi(userId: string, now = new Date()) {
+    return this.enforceRateLimit(userId, now);
   }
 
   private async enforceRateLimit(userId: string, now: Date) {

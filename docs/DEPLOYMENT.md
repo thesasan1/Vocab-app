@@ -31,6 +31,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 - The **api** container applies database migrations on start (`prisma migrate deploy`). Set `RUN_MIGRATIONS=false` if you run several replicas and migrate in a separate release step.
 - Health: `GET /healthz` on web, and `GET /health/live` and `/health/ready` on the api container (internal port 4000, not proxied). Both images have Docker `HEALTHCHECK`s.
 - The reminder scheduler runs inside the api (`REMINDER_SCHEDULER=true`). It's safe on several replicas (D-025).
+- The background job worker (capture extraction) also runs inside the api (`JOB_WORKER=true`). Jobs live in Postgres and are claimed with SKIP LOCKED, so any number of replicas is safe (D-051).
 
 ## 3. HTTPS and the reverse proxy
 

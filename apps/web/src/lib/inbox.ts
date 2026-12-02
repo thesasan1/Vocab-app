@@ -1,0 +1,39 @@
+import type { CategorySlug } from '@vocab/shared';
+
+export interface CaptureDto {
+  id: string;
+  status: 'processing' | 'ready' | 'failed';
+  sourceTitle: string | null;
+  collectionId: string | null;
+  itemCount: number;
+  manual: boolean;
+  error: string | null;
+  createdAt: string;
+}
+
+export interface InboxItemDto {
+  id: string;
+  captureId: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  category: CategorySlug | null;
+  term: string;
+  data: Record<string, unknown>;
+  sentence: string | null;
+  lowConfidence: boolean;
+  userEdited: boolean;
+  collectionIds: string[];
+  sourceTitle: string | null;
+  duplicateOf: { id: string; term: string } | null;
+  entryId: string | null;
+}
+
+/** The one field the inbox shows and edits for each category. */
+export function meaningField(category: CategorySlug | null): 'meaningFa' | 'correctSentence' | null {
+  if (category === 'common_mistakes') return 'correctSentence';
+  return category ? 'meaningFa' : null;
+}
+
+/** Items "Approve all" can take without a decision: a category is set and the term isn't in the notebook yet. */
+export function readyToApprove(items: readonly InboxItemDto[]): string[] {
+  return items.filter((i) => i.status === 'pending' && i.category && !i.duplicateOf).map((i) => i.id);
+}

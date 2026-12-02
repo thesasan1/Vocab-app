@@ -1,4 +1,4 @@
-import { BarChart3, Bell, BookOpen, Dumbbell, FolderTree, LayoutDashboard, Repeat2, Settings, Sparkles, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bell, BookOpen, Dumbbell, FolderTree, Inbox, LayoutDashboard, Repeat2, Settings, Sparkles, type LucideIcon } from 'lucide-react';
 import type { Dict } from './i18n/en';
 
 export interface NavItem {
@@ -15,6 +15,7 @@ export const NAV: readonly NavItem[] = [
   { href: '/dashboard', key: 'dashboard', Icon: LayoutDashboard, mobile: true },
   { href: '/notebook', key: 'notebook', Icon: BookOpen, mobile: true },
   { href: '/review', key: 'review', Icon: Repeat2, mobile: true },
+  { href: '/inbox', key: 'learningInbox', Icon: Inbox },
   { href: '/collections', key: 'collections', Icon: FolderTree },
   { href: '/practice', key: 'practice', Icon: Dumbbell },
   { href: '/assistant', key: 'assistant', Icon: Sparkles },

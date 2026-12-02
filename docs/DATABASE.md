@@ -20,3 +20,9 @@ Rules:
 - Duplicate protection: unique idempotency key per user; unique `(cycleId, stage, kind, dueOn)` per attempt; unique schedule per entry.
 - Collections: `path` is the ancestor ids joined by `/`; a subtree is `path = p OR path LIKE 'p/%'` (index with `text_pattern_ops`). Sibling names are unique per parent ignoring case (expression index `Collection_sibling_name_key`). Deleting a collection cascades to sub-collections and memberships, never to entries; an occurrence's collection becomes null.
 - Indexes for queue (`ReviewSchedule(userId, dueOn)`), history (`EntryEvent(entryId, occurredAt)`), search (`VocabularyEntry(userId, termNormalized)`).
+
+## Capture and Learning Inbox (D-051)
+- `Job`: background work queue (type, payload, status QUEUED/RUNNING/DONE/FAILED, attempts, runAfter, lock). Claimed with `FOR UPDATE SKIP LOCKED`.
+- `Capture`: pasted text with source title, collection, status PROCESSING/READY/FAILED, `manual` when AI was off; unique (userId, contentHash).
+- `InboxItem`: a candidate entry (category may be null), data, sentence, per-field confidence, `userEdited`, `collectionIds`, `duplicateOfId`, `entryId`, status PENDING/APPROVED/REJECTED.
+

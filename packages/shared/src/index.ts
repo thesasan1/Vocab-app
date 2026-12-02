@@ -7,3 +7,4 @@ export * from './notifications.js';
 export * from './billing.js';
 export * from './collections.js';
 export * from './scope.js';
+export * from './capture.js';

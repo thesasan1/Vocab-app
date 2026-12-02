@@ -44,6 +44,8 @@ export const envSchema = z
     /** AI generations per user per hour (counted in the database, so it holds across instances). */
     /** Run the once-a-minute reminder scheduler in this process (turn off on extra API replicas if you like; it's safe either way). */
     REMINDER_SCHEDULER: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+    /** Run the background job worker (capture extraction) in this process. Safe on several replicas: jobs are claimed with SKIP LOCKED (D-051). */
+    JOB_WORKER: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
     /** Request header carrying the visitor's country from a trusted edge proxy (D-048); the client IP is looked up when it is missing. */
     GEO_COUNTRY_HEADER: z.string().min(1).default('cf-ipcountry'),
     AI_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(60),
