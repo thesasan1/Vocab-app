@@ -37,7 +37,7 @@ Legend: [x] done, [~] in progress, [ ] pending.
 - [x] Many-to-many collection membership, bulk add/remove, notebook filter by collection (with nested)
 - [x] Occurrences and sources: the same entry seen in several contexts (sentence, season/episode, page, timestamp, URL)
 - [x] Collections UI (reorder by up/down buttons, keyboard friendly; drag-and-drop later if wanted): tree, breadcrumbs, create/rename/move/reorder/archive/delete, multi-select assignment, collection page with stats
-- [ ] Review and practice scoped to a collection (filters the existing queue; no new schedules)
+- [x] Review and practice scoped to a collection (filters the existing queue; no new schedules) — D-050, also category and overdue/difficult/archive focus
 
 ### Phase 2: Smart Capture and Learning Inbox
 - [ ] Capture jobs (Postgres job table + worker), content hash idempotency

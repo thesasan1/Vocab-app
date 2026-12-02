@@ -299,6 +299,10 @@ model ReviewSession {
   forDate     DateTime  @db.Date
   entryIds    String[]  @db.Uuid // ordered queue snapshot for resumption
   position    Int       @default(0)
+  /// What the session draws from (D-050): {} is the whole daily queue.
+  scope       Json      @default("{}")
+  /// Canonical scope ('' = whole queue); one open session per user, day and scope.
+  scopeKey    String    @default("")
   startedAt   DateTime  @default(now()) @db.Timestamptz(3)
   pausedAt    DateTime? @db.Timestamptz(3)
   completedAt DateTime? @db.Timestamptz(3)

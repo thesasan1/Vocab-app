@@ -1,7 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { toLocalDate, type QueueItem } from '@vocab/learning-engine';
-import type { ReviewHistoryQuery } from '@vocab/shared';
+import { countQueue, toLocalDate, type QueueItem } from '@vocab/learning-engine';
+import { isWholeScope, scopeKey, type LearningScope, type ReviewHistoryQuery } from '@vocab/shared';
+import { CollectionsService } from '../collections/collections.service';
 import { LearningService } from '../learning/learning.service';
 import { fromDbDate, toDbDate } from '../learning/mappers';
 import { PrismaService } from '../prisma/prisma.service';
@@ -19,11 +20,34 @@ export class ReviewsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly learning: LearningService,
+    private readonly collections: CollectionsService,
   ) {}
 
-  async today(userId: string, now = new Date()) {
+  async today(userId: string, now = new Date(), scope?: LearningScope) {
     const queue = await this.learning.dailyQueue(userId, now);
-    return { today: queue.today, counts: queue.counts, items: await this.cards(userId, queue.items) };
+    if (!scope || isWholeScope(scope)) return { today: queue.today, counts: queue.counts, items: await this.cards(userId, queue.items) };
+    const items = await this.narrow(userId, queue.items, scope);
+    return { today: queue.today, counts: countQueue(items), items: await this.cards(userId, items) };
+  }
+
+  /**
+   * Narrows the due queue to a scope (D-050): collections (with sub-collections), categories,
+   * or a focus. Only ever filters: the schedule, and so every review, stays the entry's own.
+   */
+  private async narrow(userId: string, items: readonly QueueItem[], scope: LearningScope): Promise<QueueItem[]> {
+    let out = [...items];
+    if (scope.focus === 'overdue') out = out.filter((i) => i.daysOverdue > 0);
+    if (scope.focus === 'archive') out = out.filter((i) => i.cycleKind === 'archive');
+    const and: Prisma.VocabularyEntryWhereInput[] = [];
+    if (scope.collectionIds?.length) {
+      and.push({ OR: await Promise.all(scope.collectionIds.map((id) => this.collections.entryFilter(userId, id, scope.nested))) });
+    }
+    if (scope.category?.length) and.push({ category: { slug: { in: scope.category } } });
+    if (scope.focus === 'difficult') and.push({ status: 'DIFFICULT' });
+    if (and.length === 0 || out.length === 0) return out;
+    const keep = await this.prisma.vocabularyEntry.findMany({ where: { userId, deletedAt: null, id: { in: out.map((i) => i.entryId) }, AND: and }, select: { id: true } });
+    const ids = new Set(keep.map((k) => k.id));
+    return out.filter((i) => ids.has(i.entryId));
   }
 
   async overdue(userId: string, now = new Date()) {
@@ -42,21 +66,30 @@ export class ReviewsService {
    * Returns today's open session (resume) or starts one with a snapshot of the
    * current queue. An unfinished session from an earlier day is closed first.
    */
-  async startOrResume(userId: string, now = new Date()) {
+  async startOrResume(userId: string, now = new Date(), scope?: LearningScope) {
     const timezone = await this.learning.timezoneFor(userId);
     const today = toDbDate(toLocalDate(now, timezone));
-    const queue = await this.learning.dailyQueue(userId, now);
+    const key = scope ? scopeKey(scope) : '';
+    const full = await this.learning.dailyQueue(userId, now);
+    const queue = { items: key && scope ? await this.narrow(userId, full.items, scope) : full.items };
     const sessionId = await this.prisma.$transaction(async (tx) => {
       // One open session per user per day: serialise concurrent starts.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'review-session:' + userId}))`;
       await tx.reviewSession.updateMany({ where: { userId, completedAt: null, forDate: { lt: today } }, data: { completedAt: now } });
-      const open = await tx.reviewSession.findFirst({ where: { userId, completedAt: null, forDate: today }, orderBy: { startedAt: 'desc' } });
+      const open = await tx.reviewSession.findFirst({ where: { userId, completedAt: null, forDate: today, scopeKey: key }, orderBy: { startedAt: 'desc' } });
       if (open) {
         if (open.pausedAt) await tx.reviewSession.update({ where: { id: open.id }, data: { pausedAt: null } });
         return open.id;
       }
       const created = await tx.reviewSession.create({
-        data: { userId, forDate: today, entryIds: queue.items.map((i) => i.entryId), ...(queue.items.length === 0 ? { completedAt: now } : {}) },
+        data: {
+          userId,
+          forDate: today,
+          scopeKey: key,
+          scope: key && scope ? (scope as Prisma.InputJsonObject) : {},
+          entryIds: queue.items.map((i) => i.entryId),
+          ...(queue.items.length === 0 ? { completedAt: now } : {}),
+        },
       });
       return created.id;
     });
@@ -94,6 +127,7 @@ export class ReviewsService {
       id: s.id,
       forDate: fromDbDate(s.forDate),
       status: s.completedAt ? 'completed' : s.pausedAt ? 'paused' : 'in_progress',
+      scope: s.scope,
       startedAt: s.startedAt.toISOString(),
       completedAt: s.completedAt?.toISOString() ?? null,
       progress: { total: s.entryIds.length, answered: answered.size, remaining: remaining.length },
@@ -181,3 +215,4 @@ export class ReviewsService {
     });
   }
 }
+

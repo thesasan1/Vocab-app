@@ -2,6 +2,8 @@ import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Q
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import {
   idempotencyKeySchema,
+  learningScopeSchema,
+  type LearningScope,
   listEntriesQuerySchema,
   masteryEvidenceSchema,
   reviewHistoryQuerySchema,
@@ -11,12 +13,16 @@ import {
   type ReviewHistoryQuery,
   type SubmitReviewBody,
 } from '@vocab/shared';
+import { z } from 'zod';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CurrentUser, type AuthContext } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { LearningService } from '../learning/learning.service';
 import { VocabularyService } from '../vocabulary/vocabulary.service';
 import { ReviewsService } from './reviews.service';
+
+// An empty body (older clients) means the whole queue.
+const sessionBody = z.preprocess((v) => v ?? {}, z.object({ scope: learningScopeSchema.optional() }).strict());
 
 @ApiTags('reviews')
 @ApiBearerAuth()
@@ -28,9 +34,10 @@ export class ReviewsController {
     private readonly notifications: NotificationsService,
   ) {}
 
+  /** Today's due queue, optionally narrowed to a scope (collections, categories, focus). */
   @Get('today')
-  today(@CurrentUser() u: AuthContext) {
-    return this.reviews.today(u.userId);
+  today(@CurrentUser() u: AuthContext, @Query(new ZodValidationPipe(learningScopeSchema)) scope: LearningScope) {
+    return this.reviews.today(u.userId, new Date(), scope);
   }
 
   @Get('overdue')
@@ -43,11 +50,11 @@ export class ReviewsController {
     return this.reviews.history(u.userId, q);
   }
 
-  /** Starts today's session, or resumes the open one. */
+  /** Starts today's session for a scope (the whole queue by default), or resumes the open one. */
   @Post('sessions')
   @HttpCode(200)
-  startSession(@CurrentUser() u: AuthContext) {
-    return this.reviews.startOrResume(u.userId);
+  startSession(@CurrentUser() u: AuthContext, @Body(new ZodValidationPipe(sessionBody)) body: { scope?: LearningScope }) {
+    return this.reviews.startOrResume(u.userId, new Date(), body.scope);
   }
 
   @Get('sessions/:id')

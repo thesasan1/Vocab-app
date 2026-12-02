@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-02 (review a collection)
+- Review or practise just one collection, with or without its sub-collections; each collection shows how many of its words are due (D-050).
+- Review filters: all due, overdue, difficult, or archive checks.
+- A word reviewed from a collection counts everywhere: there is still one schedule per word.
+
 ### Added — 2026-12-02 (collections)
 - Collections: your own nested folders (Friends › Season 1 › Episode 2) with icons, descriptions, reorder, move, archive and safe delete that keeps every word (D-049).
 - One word can sit in several collections; add many at once from the notebook, or save a new word straight into a collection.

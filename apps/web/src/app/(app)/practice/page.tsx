@@ -1,8 +1,10 @@
 'use client';
 
 import { CheckCircle2, ListChecks, PenLine, SpellCheck2, TextCursorInput, XCircle, type LucideIcon } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { ScopeBar } from '@/components/scope-bar';
 import { SentencePractice } from '@/components/sentence-practice';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -12,6 +14,7 @@ import { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useAiEnabled } from '@/lib/use-ai-status';
+import { scopeFromParams, scopeToApiQuery } from '@/lib/scope';
 import { cn } from '@/lib/utils';
 
 type Mode = 'meaning_choice' | 'complete_sentence' | 'correct_version' | 'sentence';
@@ -38,8 +41,20 @@ interface Question {
 type Result = { correct: boolean; correctAnswer: string };
 
 export default function PracticePage() {
+  return (
+    <Suspense>
+      <Practice />
+    </Suspense>
+  );
+}
+
+function Practice() {
   const { api } = useAuth();
   const { t } = useI18n();
+  const qs = useSearchParams().toString();
+  // Practice only what's in a collection when opened from one (D-050).
+  const scope = useMemo(() => scopeFromParams(new URLSearchParams(qs)), [qs]);
+  const scopeQ = useMemo(() => scopeToApiQuery({ ...scope, focus: 'all' }), [scope]);
   const [modes, setModes] = useState<ModeInfo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [quiz, setQuiz] = useState<{ mode: Mode; questions: Question[] } | null>(null);
@@ -48,26 +63,27 @@ export default function PracticePage() {
 
   const load = useCallback(() => {
     setError(null);
-    api.request<ModeInfo[]>('/practice/modes').then(setModes, (e: unknown) => setError(errorMessage(e, t)));
-  }, [api, t]);
+    api.request<ModeInfo[]>(`/practice/modes${scopeQ ? `?${scopeQ}` : ''}`).then(setModes, (e: unknown) => setError(errorMessage(e, t)));
+  }, [api, t, scopeQ]);
   useEffect(load, [load]);
 
   async function start(mode: Mode) {
     setError(null);
     if (mode === 'sentence') return setWriting(true);
     try {
-      setQuiz(await api.request<{ mode: Mode; questions: Question[] }>(`/practice/quiz?mode=${mode}&count=10`));
+      setQuiz(await api.request<{ mode: Mode; questions: Question[] }>(`/practice/quiz?mode=${mode}&count=10${scopeQ ? `&${scopeQ}` : ''}`));
     } catch (e) {
       setError(errorMessage(e, t));
     }
   }
 
-  if (writing) return <SentencePractice onExit={() => setWriting(false)} />;
+  if (writing) return <SentencePractice onExit={() => setWriting(false)} collectionIds={scope.collectionIds} nested={scope.nested} />;
   if (quiz && quiz.questions.length > 0) return <Quiz key={`${quiz.mode}-${quiz.questions[0]!.entryId}`} quiz={quiz} onAgain={() => start(quiz.mode)} onExit={() => { setQuiz(null); load(); }} />;
 
   return (
     <>
       <PageHeader title={t.nav.practice} description={t.practice.subtitle} />
+      <ScopeBar scope={{ ...scope, focus: 'all' }} path="/practice" />
       {error && (
         <Alert tone="error" className="mb-4">
           {error}
