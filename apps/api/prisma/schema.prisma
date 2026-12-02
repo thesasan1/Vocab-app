@@ -43,6 +43,9 @@ model User {
   notifications           Notification[]
   idempotencyKeys         IdempotencyKey[]
   subscription            Subscription?
+  collections             Collection[]
+  sources                 VocabularySource[]
+  occurrences             VocabularyOccurrence[]
 }
 
 model UserSettings {
@@ -146,14 +149,16 @@ model VocabularyEntry {
   deletedAt         DateTime?   @db.Timestamptz(3)
   version           Int         @default(0) // optimistic concurrency for learning transitions
 
-  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category         VocabularyCategory @relation(fields: [categoryId], references: [id])
+  user             User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category         VocabularyCategory     @relation(fields: [categoryId], references: [id])
   tags             EntryTag[]
   cycles           LearningCycle[]
   attempts         ReviewAttempt[]
   practiceAttempts PracticeAttempt[]
   events           EntryEvent[]
   schedule         ReviewSchedule?
+  collections      CollectionEntry[]
+  occurrences      VocabularyOccurrence[]
 
   @@index([userId, categoryId, status])
   @@index([userId, termNormalized])
@@ -561,4 +566,93 @@ model Subscription {
   updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ───────────────────────────── Collections (D-049) ─────────────────────────────
+
+/// A user's own folder of entries, nestable. `path` is the materialized path of ancestor ids
+/// ending with this id ("a/b/c"), so a subtree is `path = x OR path LIKE 'x/%'`.
+model Collection {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  parentId    String?   @db.Uuid
+  name        String
+  description String?
+  icon        String?
+  path        String
+  depth       Int
+  position    Int       @default(0)
+  archivedAt  DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent      Collection?            @relation("CollectionTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    Collection[]           @relation("CollectionTree")
+  entries     CollectionEntry[]
+  occurrences VocabularyOccurrence[]
+
+  @@index([userId, parentId, position])
+  @@index([userId, path])
+}
+
+/// Entry ↔ collection membership. One entry, many collections; never a copy of the entry.
+model CollectionEntry {
+  collectionId String   @db.Uuid
+  entryId      String   @db.Uuid
+  addedAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  collection Collection      @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  entry      VocabularyEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, entryId])
+  @@index([entryId])
+}
+
+enum SourceKind {
+  MANUAL
+  TEXT
+  URL
+  FILE
+  IMAGE
+  AUDIO
+  SHARE
+}
+
+/// Where material came from: a show, a book, a web page, a file.
+model VocabularySource {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @db.Uuid
+  kind      SourceKind
+  title     String
+  url       String?
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+
+  user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  occurrences VocabularyOccurrence[]
+
+  @@index([userId, title])
+}
+
+/// One sighting of an entry in context. An entry can have many.
+model VocabularyOccurrence {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @db.Uuid
+  entryId      String   @db.Uuid
+  sourceId     String?  @db.Uuid
+  collectionId String?  @db.Uuid
+  sentence     String?
+  context      String?
+  /// Where in the source: { season, episode, chapter, page, timestamp } (all optional).
+  locator      Json     @default("{}")
+  url          String?
+  capturedAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entry      VocabularyEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  source     VocabularySource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  collection Collection?       @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+
+  @@index([entryId, capturedAt])
+  @@index([userId, sourceId])
 }

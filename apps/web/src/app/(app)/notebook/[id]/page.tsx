@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { CategoryBadge, StatusBadge } from '@/components/entry-badges';
+import { EntryCollectionsCard, OccurrencesSection } from '@/components/collections/entry-collections';
 import { MasteryPanel } from '@/components/mastery-panel';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -217,12 +218,15 @@ function EntryDetail() {
               <p className="mt-2 text-sm text-muted-foreground">{entry.masteryEligible ? t.entry.cycleCompleteHint : t.entry.nothingScheduled}</p>
             )}
           </Card>
+          <EntryCollectionsCard entryId={entry.id} initial={entry.collections ?? []} />
           <Card className="p-5 text-sm">
             <p className="text-muted-foreground">{t.categories[entry.category].name}</p>
             <p className="mt-1 text-muted-foreground">{t.entry.added(fmt.date(entry.createdAt))}</p>
           </Card>
         </div>
       </div>
+
+      <OccurrencesSection entryId={entry.id} />
 
       <section aria-labelledby="timeline-title">
         <h2 id="timeline-title" className="mb-3 text-lg font-semibold">

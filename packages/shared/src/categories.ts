@@ -100,11 +100,13 @@ export const tagSchema = z
 
 /** Request body for creating an entry, discriminated by category. */
 export const createEntrySchema = z.discriminatedUnion('category', [
-  z.object({ category: z.literal('expressions'), term: text(300), data: expressionDataSchema, tags: z.array(tagSchema).max(20).default([]) }),
-  z.object({ category: z.literal('phrasal_verbs'), term: text(300), data: phrasalVerbDataSchema, tags: z.array(tagSchema).max(20).default([]) }),
-  z.object({ category: z.literal('common_mistakes'), term: text(1000), data: commonMistakeDataSchema, tags: z.array(tagSchema).max(20).default([]) }),
+  z.object({ category: z.literal('expressions'), term: text(300), data: expressionDataSchema, tags: z.array(tagSchema).max(20).default([]), collectionIds: z.array(z.uuid()).max(100).default([]) }),
+  z.object({ category: z.literal('phrasal_verbs'), term: text(300), data: phrasalVerbDataSchema, tags: z.array(tagSchema).max(20).default([]), collectionIds: z.array(z.uuid()).max(100).default([]) }),
+  z.object({ category: z.literal('common_mistakes'), term: text(1000), data: commonMistakeDataSchema, tags: z.array(tagSchema).max(20).default([]), collectionIds: z.array(z.uuid()).max(100).default([]) }),
 ]);
 export type CreateEntryInput = z.infer<typeof createEntrySchema>;
+/** What callers may pass before defaults apply (tags and collections optional). */
+export type CreateEntryArgs = z.input<typeof createEntrySchema>;
 
 export function parseCategoryData<C extends CategorySlug>(category: C, data: unknown): CategoryData<C> {
   return categoryDataSchemas[category].parse(data) as CategoryData<C>;

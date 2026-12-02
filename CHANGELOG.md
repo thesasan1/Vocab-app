@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-02 (collections)
+- Collections: your own nested folders (Friends › Season 1 › Episode 2) with icons, descriptions, reorder, move, archive and safe delete that keeps every word (D-049).
+- One word can sit in several collections; add many at once from the notebook, or save a new word straight into a collection.
+- Contexts on each word: the sentence, source, season, episode, page, time and link where you met it.
+- Expansion brief and plan: docs/EXPANSION_SPEC.md and DEVELOPMENT_PROGRESS.md.
+
 ### Added — 2026-12-02 (plans and free trial)
 - Free and Pro plans with a 14-day Pro trial for every account, no card needed (D-048).
 - Pricing page in toman or US dollars, picked from the visitor's country with a manual switch.

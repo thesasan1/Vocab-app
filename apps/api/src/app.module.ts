@@ -11,6 +11,7 @@ import { HealthModule } from './health/health.module';
 import { LearningModule } from './learning/learning.module';
 import { AiModule } from './ai/ai.module';
 import { BillingModule } from './billing/billing.module';
+import { CollectionsModule } from './collections/collections.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { PracticeModule } from './practice/practice.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -49,6 +50,7 @@ import { AlertsModule } from './common/alerts';
     ReviewsModule,
     AiModule,
     BillingModule,
+    CollectionsModule,
     AnalyticsModule,
     PracticeModule,
     NotificationsModule,

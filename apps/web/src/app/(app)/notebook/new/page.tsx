@@ -20,6 +20,12 @@ export default function QuickAddPage() {
   const router = useRouter();
   const [defaultCategory, setDefaultCategory] = useState<CategorySlug | null>(null);
   const [saved, setSaved] = useState<{ id: string; term: string } | null>(null);
+  // Opened from a collection ("New word here"): save into it too (D-049).
+  const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('collection');
+    if (id) api.request<{ id: string; name: string }>(`/collections/${id}`).then((c) => setTarget({ id: c.id, name: c.name }), () => undefined);
+  }, [api]);
 
   // Preference order: the account's default category, then the last one used on this device.
   useEffect(() => {
@@ -35,6 +41,11 @@ export default function QuickAddPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title={t.form.quickAddTitle} description={t.form.quickAddSubtitle} />
+      {target && (
+        <Alert tone="info" className="mb-4">
+          {t.collections.savingInto(target.name)}
+        </Alert>
+      )}
       {saved && (
         <Alert tone="success" className="mb-4">
           {t.form.savedAnother(saved.term)}
@@ -53,7 +64,7 @@ export default function QuickAddPage() {
             defaultCategory={defaultCategory}
             cancelHref="/notebook"
             onSubmit={async (input, { addAnother }) => {
-              const entry = await api.request<Entry>('/vocabulary', { method: 'POST', body: input });
+              const entry = await api.request<Entry>('/vocabulary', { method: 'POST', body: target ? { ...input, collectionIds: [target.id] } : input });
               localStorage.setItem(LAST_CATEGORY, input.category);
               if (addAnother) setSaved({ id: entry.id, term: entry.term });
               else router.push(`/notebook/${entry.id}?created=1`);

@@ -25,6 +25,9 @@ export interface Entry {
   collection: 'active' | 'archive';
   nextReview: NextReview | null;
   masteryEligible: boolean;
+  /** Detail view only (D-049). */
+  collections?: import('./collections').EntryCollection[];
+  occurrenceCount?: number;
   createdAt: string;
   updatedAt: string;
 }
