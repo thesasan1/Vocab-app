@@ -5,6 +5,7 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added — 2026-12-03 (Learning Inbox)
+- Fixed a race in the collections E2E test (empty-state button).
 - Learning Inbox: paste subtitles, an article or notes; AI finds expressions, phrasal verbs and mistakes with the sentence they came from (D-051).
 - Approve, edit or reject each item, or approve all; nothing reaches your notebook without your approval.
 - Items already in your notebook are marked, and can be added there as another context.
