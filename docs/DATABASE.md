@@ -9,6 +9,8 @@ Schema: `apps/api/prisma/schema.prisma`. Migrations: `apps/api/prisma/migrations
 | Learning | LearningCycle (active + archive), ReviewSchedule (one pending per entry), ReviewAttempt (append-only), ReviewSession, EntryEvent (append-only timeline), IdempotencyKey |
 | Practice | PracticeSession, PracticeAnswer |
 | AI | AIPromptVersion, AIRequest (usage, cost, latency) |
+| Collections (D-049) | Collection (materialized `path`, `depth`, `position`, `archivedAt`), CollectionEntry (many-to-many), VocabularySource, VocabularyOccurrence (sentence, context, `locator` JSON, url) |
+| Billing (D-048) | Subscription (`trialEndsAt`, `proUntil`) |
 | Notifications | NotificationPreference (per type and channel, D-043), PushSubscription, Notification (dedupe key), NotificationLog; `UserSettings.reminderDays` |
 
 Rules:
@@ -16,4 +18,5 @@ Rules:
 - Archive = `LearningCycle.kind = ARCHIVE`; multiple archive cycles per entry via `(entryId, kind, sequence)`.
 - Append-only enforced by triggers (migration `20261129000100_append_only_history`).
 - Duplicate protection: unique idempotency key per user; unique `(cycleId, stage, kind, dueOn)` per attempt; unique schedule per entry.
+- Collections: `path` is the ancestor ids joined by `/`; a subtree is `path = p OR path LIKE 'p/%'` (index with `text_pattern_ops`). Sibling names are unique per parent ignoring case (expression index `Collection_sibling_name_key`). Deleting a collection cascades to sub-collections and memberships, never to entries; an occurrence's collection becomes null.
 - Indexes for queue (`ReviewSchedule(userId, dueOn)`), history (`EntryEvent(entryId, occurredAt)`), search (`VocabularyEntry(userId, termNormalized)`).

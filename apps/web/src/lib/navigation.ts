@@ -1,4 +1,4 @@
-import { BarChart3, Bell, BookOpen, Dumbbell, LayoutDashboard, Repeat2, Settings, Sparkles, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bell, BookOpen, Dumbbell, FolderTree, LayoutDashboard, Repeat2, Settings, Sparkles, type LucideIcon } from 'lucide-react';
 import type { Dict } from './i18n/en';
 
 export interface NavItem {
@@ -10,11 +10,12 @@ export interface NavItem {
   mobile?: boolean;
 }
 
-/** The eight primary sections (AGENTS.md §3). Daily Review is the primary action. */
+/** The primary sections (AGENTS.md §3). Daily Review is the primary action. */
 export const NAV: readonly NavItem[] = [
   { href: '/dashboard', key: 'dashboard', Icon: LayoutDashboard, mobile: true },
   { href: '/notebook', key: 'notebook', Icon: BookOpen, mobile: true },
   { href: '/review', key: 'review', Icon: Repeat2, mobile: true },
+  { href: '/collections', key: 'collections', Icon: FolderTree },
   { href: '/practice', key: 'practice', Icon: Dumbbell },
   { href: '/assistant', key: 'assistant', Icon: Sparkles },
   { href: '/analytics', key: 'analytics', Icon: BarChart3 },

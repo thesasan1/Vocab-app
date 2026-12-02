@@ -23,6 +23,9 @@ export const listEntriesQuerySchema = z
     tag: csv(tagSchema).optional(),
     /** active = everything not archived; archive = the Archive collection (§5.1). */
     collection: z.enum(['all', 'active', 'archive']).default('all'),
+    /** One of the user's own collections (D-049); `nested` includes its sub-collections. */
+    collectionId: z.uuid().optional(),
+    nested: z.preprocess((v) => (v === undefined ? undefined : v === 'true' || v === true), z.boolean()).default(true),
     sort: z.enum(ENTRY_SORTS).default('created_desc'),
     cursor: z.string().max(200).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(20),

@@ -9,13 +9,14 @@ import {
   TERM_MAX,
   validateEntryData,
   type CategorySlug,
-  type CreateEntryInput,
+  type CreateEntryArgs,
   type ListEntriesQuery,
   type UpdateEntryInput,
 } from '@vocab/shared';
 import { createHash } from 'node:crypto';
 import { seedCategories } from '../categories/categories.seed';
 import { BillingService } from '../billing/billing.service';
+import { CollectionsService } from '../collections/collections.service';
 import { LearningService } from '../learning/learning.service';
 import { fromDbDate } from '../learning/mappers';
 import { PrismaService } from '../prisma/prisma.service';
@@ -54,6 +55,7 @@ export class VocabularyService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly learning: LearningService,
     private readonly billing: BillingService,
+    private readonly collections: CollectionsService,
   ) {}
 
   async onModuleInit() {
@@ -64,9 +66,9 @@ export class VocabularyService implements OnModuleInit {
     return CATEGORIES.map((c) => ({ ...c, fields: categoryFields(c.slug) }));
   }
 
-  async create(userId: string, input: CreateEntryInput, now = new Date()) {
+  async create(userId: string, input: CreateEntryArgs, now = new Date()) {
     const termNormalized = normalizeTerm(input.term);
-    const tags = unique(input.tags);
+    const tags = unique(input.tags ?? []);
     const id = await this.prisma.$transaction(async (tx) => {
       const category = await tx.vocabularyCategory.findUniqueOrThrow({ where: { slug: input.category } });
       await this.lockTerm(tx, userId, category.id, termNormalized);
@@ -86,6 +88,7 @@ export class VocabularyService implements OnModuleInit {
         },
       });
       await this.setTags(tx, userId, entry.id, tags);
+      if (input.collectionIds?.length) await this.collections.setEntryCollections(userId, entry.id, input.collectionIds, tx);
       await this.learning.startInitialCycle(tx, { userId, entryId: entry.id, createdAt: now, timezone });
       return entry.id;
     });
@@ -95,7 +98,8 @@ export class VocabularyService implements OnModuleInit {
   async get(userId: string, id: string, now = new Date()) {
     const row = await this.prisma.vocabularyEntry.findFirst({ where: { id, userId, deletedAt: null }, include: entryInclude });
     if (!row) throw notFound();
-    return toEntryDto(row, toLocalDate(now, await this.learning.timezoneFor(userId)));
+    const [collections, occurrenceCount] = await Promise.all([this.collections.entryCollections(userId, id), this.prisma.vocabularyOccurrence.count({ where: { entryId: id, userId } })]);
+    return { ...toEntryDto(row, toLocalDate(now, await this.learning.timezoneFor(userId))), collections, occurrenceCount };
   }
 
   async list(userId: string, q: ListEntriesQuery, now = new Date()) {
@@ -105,6 +109,7 @@ export class VocabularyService implements OnModuleInit {
     if (q.category?.length) and.push({ category: { slug: { in: q.category } } });
     if (q.status?.length) and.push({ status: { in: q.status.map((s) => s.toUpperCase() as EntryStatus) } });
     if (q.tag?.length) and.push(...q.tag.map((name) => ({ tags: { some: { tag: { name } } } })));
+    if (q.collectionId) and.push(await this.collections.entryFilter(userId, q.collectionId, q.nested));
     if (q.collection === 'archive') and.push({ status: EntryStatus.ARCHIVED });
     if (q.collection === 'active') and.push({ status: { not: EntryStatus.ARCHIVED } });
     if (and.length) where.AND = and;
