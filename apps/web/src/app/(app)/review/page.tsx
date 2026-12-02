@@ -2,10 +2,12 @@
 
 import { ArrowRight, CheckCircle2, CircleAlert, CircleCheck, CircleX, Eye, Pause, Play, Plus, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CategoryBadge } from '@/components/entry-badges';
 import { MasteryReady } from '@/components/mastery-ready';
 import { PageHeader } from '@/components/page-header';
+import { ScopeBar } from '@/components/scope-bar';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,6 +18,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { AnswerKeys, OUTCOMES, nextReviewText, percent, type AttemptResult, type Outcome, type ReviewCard, type ReviewSession, type TodayQueue } from '@/lib/review';
 import { notifyDueChanged } from '@/lib/use-due';
+import { isWhole, scopeFromParams, scopeToApiQuery, scopeToBody, type UrlScope } from '@/lib/scope';
 import { cn } from '@/lib/utils';
 import { CATEGORY_FIELDS, localToday } from '@/lib/vocabulary';
 
@@ -28,18 +31,31 @@ type View =
   | { name: 'done'; session: ReviewSession | null };
 
 export default function ReviewPage() {
+  return (
+    <Suspense>
+      <Review />
+    </Suspense>
+  );
+}
+
+function Review() {
   const { api } = useAuth();
   const { t } = useI18n();
+  const params = useSearchParams();
+  const qs = params.toString();
+  // A scope from a collection page or a focus filter (D-050); empty is the whole daily queue.
+  const scope = useMemo(() => scopeFromParams(new URLSearchParams(qs)), [qs]);
   const [view, setView] = useState<View>({ name: 'loading' });
   const [busy, setBusy] = useState(false);
 
   const loadIntro = useCallback(() => {
     setView({ name: 'loading' });
-    api.request<TodayQueue>('/reviews/today').then(
+    const q = scopeToApiQuery(scope);
+    api.request<TodayQueue>(`/reviews/today${q ? `?${q}` : ''}`).then(
       (queue) => setView(queue.counts.total === 0 ? { name: 'done', session: null } : { name: 'intro', queue }),
       (e: unknown) => setView({ name: 'error', message: errorMessage(e, t) }),
     );
-  }, [api, t]);
+  }, [api, t, scope]);
   useEffect(loadIntro, [loadIntro]);
 
   const show = useCallback((s: ReviewSession) => {
@@ -52,14 +68,15 @@ export default function ReviewPage() {
   const start = useCallback(async () => {
     setBusy(true);
     try {
-      const s = await api.request<ReviewSession>('/reviews/sessions', { method: 'POST', body: {} });
+      const body = scopeToBody(scope);
+      const s = await api.request<ReviewSession>('/reviews/sessions', { method: 'POST', body: body ? { scope: body } : {} });
       show(s);
     } catch (e) {
       setView({ name: 'error', message: errorMessage(e, t) });
     } finally {
       setBusy(false);
     }
-  }, [api, show, t]);
+  }, [api, show, t, scope]);
 
   const pause = useCallback(
     async (s: ReviewSession) => {
@@ -94,23 +111,24 @@ export default function ReviewPage() {
           </div>
         </>
       )}
-      {view.name === 'intro' && <Intro queue={view.queue} onStart={start} busy={busy} />}
+      {view.name === 'intro' && <Intro queue={view.queue} onStart={start} busy={busy} scope={scope} />}
       {view.name === 'paused' && <Paused session={view.session} onResume={start} busy={busy} />}
       {view.name === 'session' && <Session key={view.session.id} initial={view.session} onUpdate={show} onPause={pause} pausing={busy} />}
-      {view.name === 'done' && <Done session={view.session} />}
+      {view.name === 'done' && <Done session={view.session} scope={scope} />}
     </div>
   );
 }
 
 /* ───────────────────────── Intro: today's queue (§12.4) ───────────────────────── */
 
-function Intro({ queue, onStart, busy }: { queue: TodayQueue; onStart: () => void; busy: boolean }) {
+function Intro({ queue, onStart, busy, scope }: { queue: TodayQueue; onStart: () => void; busy: boolean; scope: UrlScope }) {
   const { t, fmt } = useI18n();
   const c = queue.counts;
   const minutes = Math.max(1, Math.round((c.total * 25) / 60));
   return (
     <>
       <PageHeader title={t.review.title} description={t.review.subtitle} />
+      <ScopeBar scope={scope} path="/review" focus />
       <Card className="p-6 sm:p-8">
         <p className="text-5xl font-semibold tabular-nums tracking-tight">{fmt.num(c.total)}</p>
         <p className="mt-1 text-muted-foreground">
@@ -389,19 +407,21 @@ function Paused({ session, onResume, busy }: { session: ReviewSession; onResume:
   );
 }
 
-function Done({ session }: { session: ReviewSession | null }) {
+function Done({ session, scope }: { session: ReviewSession | null; scope: UrlScope }) {
   const { t, fmt } = useI18n();
   const s = session?.summary;
+  const scoped = !isWhole(scope);
   return (
     <>
       <PageHeader title={t.review.title} />
+      <ScopeBar scope={scope} path="/review" focus />
       <Card className="flex flex-col items-center px-6 py-12 text-center">
         <span className="grid size-16 animate-pop place-items-center rounded-3xl bg-success-soft text-success ring-8 ring-success-soft/40">
           <CheckCircle2 className="size-8" aria-hidden />
         </span>
         <h2 className="mt-4 text-xl font-semibold">{s && s.attempts > 0 ? t.review.sessionComplete : t.review.caughtUp}</h2>
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          {s && s.attempts > 0 ? t.review.sessionCompleteBody : t.review.caughtUpBody}
+          {s && s.attempts > 0 ? t.review.sessionCompleteBody : scoped ? t.scope.nothingHere : t.review.caughtUpBody}
         </p>
         {s && s.attempts > 0 && (
           <dl className="mt-6 grid w-full max-w-sm grid-cols-3 gap-2">

@@ -1,7 +1,7 @@
 'use client';
 
 import { CATEGORY_SLUGS } from '@vocab/shared';
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, ChevronLeft, FolderTree, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, ChevronLeft, Dumbbell, FolderTree, Pencil, Plus, Repeat2, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -37,6 +37,7 @@ export default function CollectionPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'edit' | 'sub' | 'add' | 'delete' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [due, setDue] = useState<number | null>(null);
   const today = localToday();
 
   const load = useCallback(() => {
@@ -48,6 +49,7 @@ export default function CollectionPage() {
       (e) => (e instanceof ApiError && e.status === 404 ? setMissing(true) : setError(errorMessage(e, t))),
     );
     api.request<Collection[]>('/collections?archived=include').then(setAll, () => undefined);
+    api.request<{ counts: { total: number } }>(`/reviews/today?collectionIds=${id}`).then((q) => setDue(q.counts.total), () => setDue(null));
   }, [api, id, t]);
 
   const loadEntries = useCallback(
@@ -171,8 +173,23 @@ export default function CollectionPage() {
             {error}
           </Alert>
         )}
-        <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={c.actions}>
-          <Button size="sm" onClick={() => setDialog('add')}>
+        {detail.totalCount > 0 && (
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button size="sm" variant={due ? 'primary' : 'secondary'} asChild>
+              <Link href={`/review?collection=${detail.id}`}>
+                <Repeat2 aria-hidden /> {t.scope.review}
+                {due !== null && <span className="font-normal">· {t.scope.due(due)}</span>}
+              </Link>
+            </Button>
+            <Button size="sm" variant="secondary" asChild>
+              <Link href={`/practice?collection=${detail.id}`}>
+                <Dumbbell aria-hidden /> {t.scope.practice}
+              </Link>
+            </Button>
+          </div>
+        )}
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={c.actions}>
+          <Button size="sm" variant={detail.totalCount > 0 ? 'secondary' : 'primary'} onClick={() => setDialog('add')}>
             <Plus aria-hidden /> {c.addWords}
           </Button>
           <Button size="sm" variant="secondary" asChild>

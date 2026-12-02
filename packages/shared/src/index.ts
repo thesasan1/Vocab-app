@@ -6,3 +6,4 @@ export * from './reviews.js';
 export * from './notifications.js';
 export * from './billing.js';
 export * from './collections.js';
+export * from './scope.js';

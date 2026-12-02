@@ -25,7 +25,9 @@ interface Feedback {
 const TONE = { correct: 'border-success/50 bg-success-soft/50', almost: 'border-warning/50 bg-warning-soft/50', incorrect: 'border-danger/50 bg-danger-soft/50' } as const;
 
 /** Write-a-sentence practice with AI feedback (D-029). Picks a random entry from the notebook. */
-export function SentencePractice({ onExit }: { onExit: () => void }) {
+/** `collectionIds`: practise only words from that collection (the first one, when several are given). */
+export function SentencePractice({ onExit, collectionIds = [], nested = true }: { onExit: () => void; collectionIds?: string[]; nested?: boolean }) {
+  const scoped = collectionIds[0] ? `&collectionId=${collectionIds[0]}&nested=${nested}` : '';
   const { api } = useAuth();
   const { t, dir } = useI18n();
   const [entries, setEntries] = useState<Entry[] | null>(null);
@@ -45,14 +47,14 @@ export function SentencePractice({ onExit }: { onExit: () => void }) {
   }, []);
 
   useEffect(() => {
-    api.request<EntryPage>('/vocabulary?limit=100').then(
+    api.request<EntryPage>(`/vocabulary?limit=100${scoped}`).then(
       (p) => {
         setEntries(p.items);
         pick(p.items);
       },
       (e: unknown) => setError(errorMessage(e, t)),
     );
-  }, [api, t, pick]);
+  }, [api, t, pick, scoped]);
 
   useEffect(() => headingRef.current?.focus(), [entry?.id]);
 

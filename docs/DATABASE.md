@@ -6,7 +6,7 @@ Schema: `apps/api/prisma/schema.prisma`. Migrations: `apps/api/prisma/migrations
 | --- | --- |
 | Users | User, UserSettings, Session (refresh tokens), AuthToken (verification/reset) |
 | Vocabulary | VocabularyCategory, VocabularyEntry (term + JSONB data), Tag, EntryTag |
-| Learning | LearningCycle (active + archive), ReviewSchedule (one pending per entry), ReviewAttempt (append-only), ReviewSession, EntryEvent (append-only timeline), IdempotencyKey |
+| Learning | LearningCycle (active + archive), ReviewSchedule (one pending per entry), ReviewAttempt (append-only), ReviewSession (with `scope`/`scopeKey`, D-050), EntryEvent (append-only timeline), IdempotencyKey |
 | Practice | PracticeSession, PracticeAnswer |
 | AI | AIPromptVersion, AIRequest (usage, cost, latency) |
 | Collections (D-049) | Collection (materialized `path`, `depth`, `position`, `archivedAt`), CollectionEntry (many-to-many), VocabularySource, VocabularyOccurrence (sentence, context, `locator` JSON, url) |

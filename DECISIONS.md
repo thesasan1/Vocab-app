@@ -356,3 +356,11 @@
 - **Integrity:** every route checks ownership of the collection and of each entry (404 otherwise); moving under itself or a descendant is refused (`COLLECTION_CYCLE`); sibling names unique ignoring case (`COLLECTION_NAME_TAKEN`). Archiving hides the subtree from the default list and changes nothing about reviews. Deleting removes the subtree and its memberships only: entries, schedules and history are untouched.
 - **Occurrences:** `VocabularyOccurrence` keeps a sentence, context, link and a locator (season, episode, chapter, page, timestamp). Sources are found again by title (case-insensitive) per kind. Adding a context inside a collection also adds the entry to it.
 - **Reviews:** collection-scoped review will filter the existing queue; there is never a second schedule per collection.
+
+## D-050 — Scoped review and practice
+- **Date:** 2026-12-02
+- **Context:** Expansion brief §9.7 and §13.3: review or practise one collection, a category, or only overdue, difficult or archive items.
+- **Decision:** a scope (`collectionIds` with `nested`, `category`, `focus` = all | overdue | difficult | archive; shared `learningScopeSchema`) only filters. Review narrows today's due queue; nothing outside it is ever offered and nothing becomes due early. Answers go through the same `submitReview`, so a word reviewed from a collection is reviewed everywhere: one schedule per entry, never per collection.
+- **Sessions:** `ReviewSession` gains `scope` and `scopeKey` (canonical, '' = whole queue). One open session per user, day and scope, so a collection session and the daily session resume independently. Old clients that post no body get the whole queue.
+- **Practice:** the quiz pool, its distractors and the sentence prompt come only from the scope; practice still never touches the schedule (D-028).
+- **Alternatives rejected:** a schedule per collection (two answers for one word, broken determinism); snapshotting collection membership at session start only (kept implicitly via `entryIds`).

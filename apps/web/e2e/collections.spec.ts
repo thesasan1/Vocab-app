@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addEntry, signUp } from './helpers';
+import { addEntry, makeDue, signUp } from './helpers';
 
 async function createCollection(page: Page, name: string, opts: { icon?: string; parent?: string } = {}) {
   const dialog = page.getByRole('dialog');
@@ -86,4 +86,45 @@ test('collections read naturally in Persian', async ({ page }) => {
   await page.locator('main').getByRole('radio', { name: 'فارسی' }).click();
   await page.goto('/collections');
   await expect(page.getByRole('heading', { name: 'هنوز کالکشنی ندارید' })).toBeVisible();
+});
+
+test('review and practise one collection; the review counts everywhere', async ({ page }) => {
+  const email = await signUp(page);
+  await page.goto('/collections');
+  await page.getByRole('button', { name: 'New collection' }).first().click();
+  await createCollection(page, 'Work');
+  await page.getByTestId('collection-tree').getByRole('link', { name: /Work/ }).click();
+  await page.getByRole('link', { name: 'New word here' }).click();
+  await page.locator('input[name=term]').fill('touch base');
+  await page.getByRole('button', { name: 'Save to notebook' }).click();
+  await expect(page).toHaveURL(/created=1/);
+  await addEntry(page, 'cut corners');
+  await makeDue(email, 1);
+
+  await page.goto('/collections');
+  await page.getByTestId('collection-tree').getByRole('link', { name: /Work/ }).click();
+  await page.getByRole('link', { name: /Review · 1 due/ }).click();
+  const main = page.locator('main');
+  await expect(main.getByTestId('scope-bar').getByRole('link', { name: 'Work' })).toBeVisible();
+  await expect(main.getByText('1', { exact: true }).first()).toBeVisible();
+  await main.getByRole('button', { name: 'Start review' }).click();
+  await expect(main.getByRole('heading', { name: 'touch base' })).toBeVisible();
+  await main.getByRole('button', { name: /Show answer/ }).click();
+  await main.getByRole('button', { name: /^Remembered/ }).click();
+  await expect(main.getByRole('heading', { name: 'Session complete' })).toBeVisible();
+
+  // The full queue now holds only the other word.
+  await main.getByTestId('scope-bar').getByRole('link', { name: 'Show everything' }).click();
+  await expect(page).toHaveURL(/\/review$/);
+  await main.getByRole('button', { name: 'Start review' }).click();
+  await expect(main.getByRole('heading', { name: 'cut corners' })).toBeVisible();
+
+  // Focus filters narrow the queue.
+  await page.goto('/review?focus=difficult');
+  await expect(main.getByRole('link', { name: 'Difficult' })).toHaveAttribute('aria-current', 'page');
+
+  await page.goto('/collections');
+  await page.getByTestId('collection-tree').getByRole('link', { name: /Work/ }).click();
+  await main.getByRole('link', { name: 'Practice' }).click();
+  await expect(main.getByTestId('scope-bar').getByRole('link', { name: 'Work' })).toBeVisible();
 });

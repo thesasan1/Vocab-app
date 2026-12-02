@@ -1,6 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { PracticeMode } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
+import type { LearningScope } from '@vocab/shared';
 import { AiService } from '../ai/ai.service';
+import { CollectionsService } from '../collections/collections.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MIN_ENTRIES, MODES, buildQuiz, correctAnswer, eligible, type Mode, type QuizEntry } from './quiz';
 
@@ -11,21 +14,28 @@ export class PracticeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
+    private readonly collections: CollectionsService,
   ) {}
 
-  private async entries(userId: string): Promise<QuizEntry[]> {
-    const rows = await this.prisma.vocabularyEntry.findMany({ where: { userId, deletedAt: null }, select: { id: true, term: true, data: true, category: { select: { slug: true } } } });
+  /** The practice pool: every entry, or only those in a scope (D-050). Questions and distractors both come from it. */
+  private async entries(userId: string, scope?: LearningScope): Promise<QuizEntry[]> {
+    const and: Prisma.VocabularyEntryWhereInput[] = [];
+    if (scope?.collectionIds?.length) and.push({ OR: await Promise.all(scope.collectionIds.map((id) => this.collections.entryFilter(userId, id, scope.nested))) });
+    if (scope?.category?.length) and.push({ category: { slug: { in: scope.category } } });
+    if (scope?.focus === 'difficult') and.push({ status: 'DIFFICULT' });
+    if (scope?.focus === 'archive') and.push({ status: 'ARCHIVED' });
+    const rows = await this.prisma.vocabularyEntry.findMany({ where: { userId, deletedAt: null, ...(and.length ? { AND: and } : {}) }, select: { id: true, term: true, data: true, category: { select: { slug: true } } } });
     return rows.map((r) => ({ id: r.id, term: r.term, category: r.category.slug, data: (r.data ?? {}) as Record<string, unknown> }));
   }
 
   /** How many entries can be practised in each mode, and the minimum each needs. */
-  async modes(userId: string) {
-    const all = await this.entries(userId);
+  async modes(userId: string, scope?: LearningScope) {
+    const all = await this.entries(userId, scope);
     return [...MODES.map((mode) => ({ mode: mode as string, available: eligible(all, mode).length, minimum: MIN_ENTRIES[mode] })), { mode: 'sentence', available: all.length, minimum: 1 }];
   }
 
-  async quiz(userId: string, mode: Mode, count: number) {
-    return { mode, questions: buildQuiz(await this.entries(userId), mode, count) };
+  async quiz(userId: string, mode: Mode, count: number, scope?: LearningScope) {
+    return { mode, questions: buildQuiz(await this.entries(userId, scope), mode, count) };
   }
 
   /** AI feedback on the learner's own sentence; recorded as a SENTENCE practice attempt. Never touches the schedule. */

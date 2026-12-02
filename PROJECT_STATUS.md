@@ -31,7 +31,7 @@ None known.
 - Production settings need the owner: server and domain with HTTPS, SMTP with SPF/DKIM, `OPENROUTER_API_KEY`, VAPID keys, the alert webhook, and an off-site backup destination (RELEASE_CHECKLIST §A).
 
 ## Last completed task
-Collections (D-049): nested collections, multi-collection membership, contexts per word. Expansion plan in DEVELOPMENT_PROGRESS.md.
+Collections (D-049): nested collections, multi-collection membership, contexts per word. Scoped review and practice (D-050): one collection, a category, or overdue/difficult/archive focus, on the same schedule. Expansion plan in DEVELOPMENT_PROGRESS.md.
 
 ## Exact next recommended task
 - **Expansion (docs/EXPANSION_SPEC.md):** next item in DEVELOPMENT_PROGRESS.md: collection-scoped review and practice, then Phase 2 (Smart Capture and Learning Inbox).
@@ -46,11 +46,11 @@ Collections (D-049): nested collections, multi-collection membership, contexts p
 | Package | Result |
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
-| shared (Vitest) | 23 passed |
+| shared (Vitest) | 25 passed |
 | api unit (Jest) | 41 passed |
-| api integration (Jest + PostgreSQL 16 + Redis 7) | 96 (93 locally: 3 need Redis; 7 collections; 5 billing; 7 notification types/preferences/email; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
-| web unit (Vitest) | 35 passed |
-| web E2E (Playwright, desktop + mobile) | 101 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
+| api integration (Jest + PostgreSQL 16 + Redis 7) | 100 (97 locally: 3 need Redis; 7 collections; 4 scoped review/practice; 5 billing; 7 notification types/preferences/email; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
+| web unit (Vitest) | 37 passed |
+| web E2E (Playwright, desktop + mobile) | 103 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

@@ -60,6 +60,11 @@ export function buildDailyQueue(candidates: readonly QueueCandidate[], today: Lo
     if (d !== 0) return d;
     return a.entryId < b.entryId ? -1 : a.entryId > b.entryId ? 1 : 0;
   });
+  return { today, items, counts: countQueue(items) };
+}
+
+/** Bucket counts for any list of queue items (a whole queue or a narrowed one). */
+export function countQueue(items: readonly QueueItem[]): DailyQueue['counts'] {
   const counts = {
     recovery: 0,
     active_overdue: 0,
@@ -77,5 +82,5 @@ export function buildDailyQueue(candidates: readonly QueueCandidate[], today: Lo
     else counts.archive += 1;
     if (i.daysOverdue > 0) counts.overdue += 1;
   }
-  return { today, items, counts };
+  return counts;
 }
