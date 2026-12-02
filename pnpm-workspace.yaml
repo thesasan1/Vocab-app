@@ -5,3 +5,6 @@ packages:
 # Security patches for transitive dependencies pinned by NestJS 10 (D-040).
 # Same major versions as the pinned ones. Remove when NestJS 11 is adopted.
 
+overrides:
+  # geoip-country pins ip-address 6 for its data-update script only (not used at runtime); take the patched release (D-048).
+  ip-address: ^10.7.7
