@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security — 2026-12-02 (zod 4)
+- Validation runs on zod 4.6 (D-045). The dependency audit now passes with no accepted advisories.
+- Error messages for invalid fields read the same in both languages as before.
+
 ### Changed — 2026-12-02 (visual polish, second pass)
 - Notebook rows start with a colored letter tile per category (expressions, phrasal verbs, common mistakes), and "due" or "overdue" shows as a small pill.
 - Daily Review: the Forgotten, Difficult and Remembered buttons have icons, and Android phones give a short vibration when you answer. The "session complete" check pops in.

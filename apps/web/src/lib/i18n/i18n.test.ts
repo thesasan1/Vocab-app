@@ -41,8 +41,12 @@ describe('dictionaries', () => {
   });
 
   it('translates validation messages', () => {
-    expect(issueMessage({ code: 'too_small', message: 'x', minimum: 10, type: 'string' }, fa)).toBe('دست‌کم ۱۰ نویسه وارد کنید.');
-    expect(issueMessage({ code: 'invalid_string', message: 'x', validation: 'email' }, en)).toBe('Enter a valid email address.');
+    expect(issueMessage({ code: 'too_small', message: 'x', minimum: 10, origin: 'string' }, fa)).toBe('دست‌کم ۱۰ نویسه وارد کنید.');
+    expect(issueMessage({ code: 'invalid_format', message: 'x', format: 'email' }, en)).toBe('Enter a valid email address.');
+    // zod 4 wording from the API
+    expect(serverFieldMessage('Too small: expected string to have >=8 characters', en)).toBe(en.errors.field.tooShort(8));
+    expect(serverFieldMessage('Too big: expected string to have <=300 characters', en)).toBe(en.errors.field.tooLong(300));
+    expect(serverFieldMessage('Invalid input: expected string, received undefined', en)).toBe(en.errors.field.required);
     expect(serverFieldMessage('Use at least 10 characters', en)).toBe('Use at least 10 characters.');
     expect(serverFieldMessage('Something odd', fa)).toBe(fa.errors.field.invalid);
   });

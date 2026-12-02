@@ -10,12 +10,5 @@
   },
   "engines": {
     "node": ">=20"
-  },
-  "pnpm": {
-    "auditConfig": {
-      "ignoreGhsas": [
-        "GHSA-mrhx-c7xc-m3w5"
-      ]
-    }
   }
 }

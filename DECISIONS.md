@@ -321,3 +321,10 @@
 - **Accessibility:** the Quick Add button is labeled "Quick Add", the Review tab's name includes the due count ("Review 5 due", badge after the label so the name starts with the visible text), the bell's name includes the unread count, the More sheet keeps its focus trap and Escape. The decorative bar shape is `aria-hidden`.
 - **Also:** dashboard review hero (accent gradient), per-mode practice icons, card radius 1.25rem, colored shadow on primary buttons.
 - **Next:** the Google Play app will be a Trusted Web Activity wrapping the PWA (not a separate native app, per AGENTS.md §2), which needs the production HTTPS domain for Digital Asset Links.
+
+## D-045 — zod 4
+- **Date:** 2026-12-02
+- **What:** `zod` moves from 3.x to 4.6 in `packages/shared`, `apps/api` and `apps/web`. The last accepted audit advisory (GHSA-mrhx-c7xc-m3w5, fixed in zod 4.6.6) is gone, and so is `pnpm.auditConfig.ignoreGhsas`: `pnpm audit --prod` now passes with no exceptions.
+- **Code changes:** `z.record()` takes an explicit key schema (`z.record(z.string(), …)`). The API's `ZodValidationPipe` and the web's `validate()` are generic over the schema and return its output type. Issue codes changed: `invalid_string` is now `invalid_format` (with `format: 'email'`), and `too_small` / `too_big` carry `origin` instead of `type`. The web maps both the old and the new English server messages ("at least 8" and ">=8", "received undefined" as required) to the translated field errors.
+- **Unchanged:** request and response shapes, error envelope (`VALIDATION_ERROR` with `details[].path` and `message`), and all schema limits. All unit, integration and E2E suites pass.
+- **Rejected:** keeping zod 3 with the advisory accepted. The migration was small and removes the only exception from the audit gate.
