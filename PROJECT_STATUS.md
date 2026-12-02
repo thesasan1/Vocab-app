@@ -21,7 +21,6 @@ All v1.0 phases (0–10) are implemented: auth, the bilingual notebook, reviews 
 - Visual polish passes across the app (D-044).
 
 ## Pending (not blocking v1.0)
-- zod 4 migration, which removes the last accepted audit advisory.
 - NestJS 12 (ES modules only) after v1.0.
 - Real-device checks: iPhone Add to Home Screen push, the new icon, a screen-reader pass (RELEASE_CHECKLIST §C).
 
@@ -32,13 +31,13 @@ None known.
 - Production settings need the owner: server and domain with HTTPS, SMTP with SPF/DKIM, `OPENROUTER_API_KEY`, VAPID keys, the alert webhook, and an off-site backup destination (RELEASE_CHECKLIST §A).
 
 ## Last completed task
-Visual polish, second pass: notebook letter tiles, review answer icons and haptics, top bar edge on scroll; Review badge updates after each answer.
+zod 4 migration (D-045): the dependency audit passes with no accepted advisories.
 
 ## Exact next recommended task
 1. **Owner review of the privacy and terms text.** Then set `LEGAL_CONTACT` and `LEGAL_DRAFT = false` in `apps/web/src/lib/legal.ts`.
 2. **Tag `v1.0.0`** after the owner works through docs/RELEASE_CHECKLIST.md sections A–D (owner approves the tag).
 3. **Google Play app** as a Trusted Web Activity (waits for the owner's production domain).
-4. **zod 4 migration** (no owner input needed).
+4. **More UI polish passes** (settings, sign-in pages, dark mode and Persian checks; no owner input needed).
 5. **Waiting on user:** server/domain, SMTP, `OPENROUTER_API_KEY` in `.env`, VAPID keys, alert webhook, account-deletion policy, off-site backups (all listed in RELEASE_CHECKLIST §A).
 
 ## Latest test status (2026-11-30)

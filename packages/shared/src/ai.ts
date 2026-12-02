@@ -15,7 +15,7 @@ export const aiGenerateRequestSchema = z.object({
   term: z.string().trim().min(1).max(1000),
   mode: z.enum(['auto', 'hybrid']),
   /** Existing user values (hybrid). These fields are never regenerated. */
-  existing: z.record(z.unknown()).default({}),
+  existing: z.record(z.string(), z.unknown()).default({}),
   /** Restrict generation to these fields (regenerate selected fields). */
   fields: z.array(z.string().max(60)).max(40).optional(),
 });

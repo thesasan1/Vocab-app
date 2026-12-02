@@ -34,7 +34,7 @@ export type ListEntriesQuery = z.infer<typeof listEntriesQuerySchema>;
 export const updateEntrySchema = z
   .object({
     term: z.string().trim().min(1).max(1000),
-    data: z.record(z.unknown()),
+    data: z.record(z.string(), z.unknown()),
     tags: z.array(tagSchema).max(20),
   })
   .partial()

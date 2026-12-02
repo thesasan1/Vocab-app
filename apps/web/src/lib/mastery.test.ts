@@ -12,7 +12,7 @@ describe('mastery evidence', () => {
 
   it('covers every boolean criterion in the shared schema', () => {
     const booleans = Object.entries(masteryEvidenceSchema.shape)
-      .filter(([, v]) => v._def.typeName === 'ZodBoolean')
+      .filter(([, v]) => v.def.type === 'boolean')
       .map(([k]) => k)
       .sort();
     expect([...MASTERY_CHECKS].sort()).toEqual(booleans);
