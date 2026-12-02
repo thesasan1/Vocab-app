@@ -41,7 +41,7 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
   const [category, setCategory] = useState<CategorySlug>(initial?.category ?? defaultCategory);
   const [expanded, setExpanded] = useState(() => mode === 'edit' && hasSecondary(initial?.category ?? defaultCategory, initial?.values ?? {}));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<{ message: string; existingId?: string } | null>(null);
+  const [formError, setFormError] = useState<{ message: string; existingId?: string; upgrade?: boolean } | null>(null);
   const [busy, setBusy] = useState<false | 'save' | 'another'>(false);
   const formRef = useRef<HTMLFormElement>(null);
   const termRef = useRef<HTMLInputElement>(null);
@@ -76,6 +76,8 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
       if (err instanceof ApiError && err.code === 'DUPLICATE_ENTRY') {
         const existingId = (err.details as { existingId?: string } | undefined)?.existingId;
         setFormError({ message: t.form.duplicate, existingId });
+      } else if (err instanceof ApiError && err.code === 'PLAN_LIMIT') {
+        setFormError({ message: errorMessage(err, t), upgrade: true });
       } else {
         setErrors(err instanceof ApiError ? err.fieldErrors(t) : {});
         setFormError({ message: errorMessage(err, t) });
@@ -96,6 +98,11 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
           {formError.existingId && (
             <Link href={`/notebook/${formError.existingId}`} className="font-medium underline">
               {t.form.openExisting}
+            </Link>
+          )}
+          {formError.upgrade && (
+            <Link href="/pricing" className="font-medium underline">
+              {t.billing.seePlans}
             </Link>
           )}
         </Alert>

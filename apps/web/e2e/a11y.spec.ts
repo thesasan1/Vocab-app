@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { addEntry, makeDue, signUp } from './helpers';
 
 // WCAG 2.1 A/AA checks with axe-core on every main screen, in both languages (D-038).
-const PAGES = ['/dashboard', '/notebook', '/notebook/new', '/review', '/practice', '/analytics', '/notifications', '/settings', '/privacy', '/terms'];
+const PAGES = ['/dashboard', '/notebook', '/notebook/new', '/review', '/practice', '/analytics', '/notifications', '/settings', '/privacy', '/terms', '/pricing'];
 
 async function audit(page: import('@playwright/test').Page, where: string) {
   // Measure contrast on the settled page: entry animations fade content in, and a half-faded line reads as low contrast.
@@ -18,7 +18,7 @@ async function audit(page: import('@playwright/test').Page, where: string) {
 
 test('public pages have no WCAG A/AA violations', async ({ page }) => {
   const all: string[] = [];
-  for (const p of ['/login', '/signup', '/forgot-password', '/privacy', '/terms']) {
+  for (const p of ['/login', '/signup', '/forgot-password', '/privacy', '/terms', '/pricing']) {
     await page.goto(p);
     all.push(...(await audit(page, p)));
   }

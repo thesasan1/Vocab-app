@@ -42,6 +42,7 @@ model User {
   pushSubscriptions       PushSubscription[]
   notifications           Notification[]
   idempotencyKeys         IdempotencyKey[]
+  subscription            Subscription?
 }
 
 model UserSettings {
@@ -548,4 +549,16 @@ model PracticeAttempt {
 
   @@index([userId, createdAt])
   @@index([entryId])
+}
+
+/// A user's plan (D-048). Created on first use with a Pro trial; Pro is prepaid until proUntil.
+model Subscription {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @unique @db.Uuid
+  trialEndsAt DateTime  @db.Timestamptz(3)
+  proUntil    DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

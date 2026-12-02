@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-02 (plans and free trial)
+- Free and Pro plans with a 14-day Pro trial for every account, no card needed (D-048).
+- Pricing page in toman or US dollars, picked from the visitor's country with a manual switch.
+- Plan section in settings with trial days left and usage.
+- Free-plan limits on notebook size and daily AI suggestions, with a link to the plans.
+
 ### Changed — 2026-12-02 (glass design)
 - New glass look across the app: soft backdrop with frosted cards, bars, sheet and dialogs, in light and dark (D-047).
 - The phone Quick Add button floats in a notch with an even gap around it.

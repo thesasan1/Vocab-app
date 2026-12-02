@@ -24,6 +24,7 @@
     "@prisma/client": "^5.22.0",
     "@vocab/learning-engine": "workspace:*",
     "@vocab/shared": "workspace:*",
+    "geoip-country": "^5.0.202611280456",
     "helmet": "^8.0.0",
     "ioredis": "^5.11.1",
     "jose": "^5.10.0",

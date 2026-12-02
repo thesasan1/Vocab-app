@@ -8,6 +8,7 @@ import { costMicroUsd } from './openai.provider';
 import { z } from 'zod';
 import { sentencePrompt, sentenceUserMessage, vocabularyPrompt, vocabularyUserMessage } from './prompts';
 import { AI_PROVIDER, AiPermanentError, AiTransientError, type AiCompletion, type AiProvider } from './provider';
+import { BillingService } from '../billing/billing.service';
 
 /** Never generated: pronunciation must not be fabricated (§7.4); notes are the learner's own. */
 const NEVER_GENERATED = new Set(['pronunciation', 'notes']);
@@ -37,6 +38,7 @@ export class AiService {
     private readonly prisma: PrismaService,
     @Inject(AI_PROVIDER) private readonly provider: AiProvider,
     @Inject(ENV) private readonly env: Env,
+    private readonly billing: BillingService,
   ) {}
 
   status() {
@@ -157,6 +159,7 @@ export class AiService {
   }
 
   private async enforceRateLimit(userId: string, now: Date) {
+    await this.billing.assertCanUseAi(userId, now);
     const since = new Date(now.getTime() - 60 * 60 * 1000);
     const used = await this.prisma.aIRequest.count({ where: { userId, createdAt: { gte: since } } });
     if (used >= this.env.AI_RATE_LIMIT_PER_HOUR) {

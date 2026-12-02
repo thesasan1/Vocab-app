@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { PageHeader } from '@/components/page-header';
+import { PlanSection } from '@/components/plan-section';
 import { SettingsNav } from '@/components/settings-nav';
 import { DeleteAccountSection, DevicesSection, NotificationTypesSection, PasswordSection, PreferencesSection, ProfileSection, RemindersSection, Section } from '@/components/settings-sections';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -34,6 +35,7 @@ export default function SettingsPage() {
       <SettingsNav />
       <div className="space-y-4">
         <ProfileSection />
+        <PlanSection />
 
         <Section title={t.settings.appearance} testId="appearance">
           <div className="space-y-4">

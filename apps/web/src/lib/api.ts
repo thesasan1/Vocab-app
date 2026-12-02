@@ -183,6 +183,11 @@ export function errorMessage(err: unknown, t: Dict): string {
         return e.resendTooSoon;
       case 'VALIDATION_ERROR':
         return e.validation;
+      case 'PLAN_LIMIT': {
+        const d = err.details as { kind?: string; limit?: number } | undefined;
+        const limit = d?.limit ?? 0;
+        return d?.kind === 'ai' ? t.billing.limitAi(limit) : t.billing.limitEntries(limit);
+      }
       case 'AI_UNAVAILABLE':
         return t.ai.unavailable;
       case 'AI_RATE_LIMITED':
