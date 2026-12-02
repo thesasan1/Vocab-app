@@ -36,6 +36,7 @@ describe('dictionaries', () => {
 
   it('formats numbers and calendar days per locale', () => {
     expect(formatters('fa').num(12)).toBe('۱۲');
+    expect(formatters('en').percent(0.9)).toBe('90%');
     expect(formatters('en').day('2026-12-20')).toBe('Dec 20');
     expect(formatters('fa').day('2026-12-20')).toMatch(/[۰-۹]/);
   });

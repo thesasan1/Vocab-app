@@ -42,9 +42,9 @@ Legend: [x] done, [~] in progress, [ ] pending.
 ### Phase 2: Smart Capture and Learning Inbox
 - [x] Capture jobs (Postgres job table + worker), content hash idempotency — D-051
 - [x] Extraction prompt: classify text into items (expression, phrasal verb, mistake), per-field confidence, validated schema — D-051
-- [ ] Learning Inbox: statuses, edit, approve/reject/regenerate, batch approve, retry — done except regenerate (D-051)
-- [ ] Automation levels (assisted, smart, highly automated) in settings; default assisted
-- [ ] Quick Add saves a draft to the inbox when fields are missing
+- [x] Learning Inbox: statuses, edit, approve/reject/regenerate, batch approve, retry — D-051, regenerate D-052
+- [x] Automation levels (assisted, smart, highly automated) in settings; default assisted — D-052
+- [x] Quick Add saves a draft to the inbox when fields are missing — D-052
 
 ### Phase 3: enrichment, provenance, duplicates
 - [ ] Field provenance and edit history; AI never overwrites user edits
@@ -72,6 +72,7 @@ Legend: [x] done, [~] in progress, [ ] pending.
 - `20261202001000_collections`: Collection, CollectionEntry, VocabularySource, VocabularyOccurrence.
 - `20261202002000_review_scope`: ReviewSession.scope, scopeKey.
 - `20261203003000_capture_inbox`: Job, Capture, InboxItem (+ enums).
+- `20261203004000_inbox_automation`: UserSettings.automationLevel, autoSaveConfidence; Capture.autoSaved; InboxItem.source, autoApproved.
 
 ## Test results
 See PROJECT_STATUS.md, updated with every PR.

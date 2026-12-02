@@ -1,7 +1,7 @@
 'use client';
 
 import { CATEGORY_SLUGS, CAPTURE_TEXT_MAX, type CategorySlug } from '@vocab/shared';
-import { Check, CheckCheck, Inbox as InboxIcon, Pencil, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Check, CheckCheck, ExternalLink, Inbox as InboxIcon, Pencil, RotateCcw, Sparkles, Wand2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { CategoryBadge } from '@/components/entry-badges';
@@ -17,28 +17,37 @@ import { ApiError, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { buildTree, flattenTree, type Collection } from '@/lib/collections';
 import { useI18n } from '@/lib/i18n';
-import { meaningField, readyToApprove, type CaptureDto, type InboxItemDto } from '@/lib/inbox';
+import { meaningField, readyToApprove, type AutomationLevel, type CaptureDto, type InboxItemDto } from '@/lib/inbox';
+import { cn } from '@/lib/utils';
 import { useAiEnabled } from '@/lib/use-ai-status';
 
 /** The Learning Inbox (D-051): capture text, then approve, edit or reject what was found. */
+type Tab = 'pending' | 'approved' | 'rejected';
+
 export default function InboxPage() {
   const { api } = useAuth();
   const { t } = useI18n();
   const l = t.learn;
+  const [tab, setTab] = useState<Tab>('pending');
   const [items, setItems] = useState<InboxItemDto[] | null>(null);
+  const [level, setLevel] = useState<AutomationLevel>('assisted');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyAll, setBusyAll] = useState(false);
 
   const load = useCallback(() => {
-    api.request<{ items: InboxItemDto[] }>('/inbox?status=pending&limit=100').then(
-      (r) => setItems(r.items),
+    api.request<{ items: InboxItemDto[]; automation: { level: AutomationLevel } }>(`/inbox?status=${tab}&limit=100`).then(
+      (r) => {
+        setItems(r.items);
+        setLevel(r.automation.level);
+      },
       (e: unknown) => setError(errorMessage(e, t)),
     );
-  }, [api, t]);
+  }, [api, t, tab]);
   useEffect(load, [load]);
 
-  const ready = items ? readyToApprove(items) : [];
+  const smart = tab === 'pending' && level === 'smart';
+  const ready = items && tab === 'pending' ? readyToApprove(items, smart) : [];
 
   async function approveAll() {
     setBusyAll(true);
@@ -55,19 +64,32 @@ export default function InboxPage() {
     }
   }
 
-  const done = useCallback(
-    (id: string, message: string) => {
-      setNotice(message);
-      setItems((list) => list?.filter((i) => i.id !== id) ?? null);
-    },
-    [],
-  );
-  const replace = useCallback((item: InboxItemDto) => setItems((list) => list?.map((i) => (i.id === item.id ? item : i)) ?? null), []);
+  const done = useCallback((id: string, message: string) => {
+    setNotice(message);
+    setItems((list) => list?.filter((i) => i.id !== id) ?? null);
+  }, []);
+  const replace = useCallback((item: InboxItemDto, message?: string) => {
+    if (message) setNotice(message);
+    setItems((list) => list?.map((i) => (i.id === item.id ? item : i)) ?? null);
+  }, []);
+
+  const groups: [string | null, InboxItemDto[]][] = !items ? [] : smart ? [[l.readyGroup, items.filter((i) => i.confident)], [l.reviewGroup, items.filter((i) => !i.confident)]] : [[null, items]];
+  const emptyText = tab === 'approved' ? l.savedEmpty : tab === 'rejected' ? l.rejectedEmpty : null;
+  const tabs: [Tab, string][] = [
+    ['pending', l.tabPending],
+    ['approved', l.tabApproved],
+    ['rejected', l.tabRejected],
+  ];
 
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title={t.nav.learningInbox} description={l.subtitle} />
-      <CaptureCard onReady={load} />
+      <CaptureCard
+        onReady={() => {
+          setTab('pending');
+          load();
+        }}
+      />
 
       {notice && (
         <Alert tone="success" className="mt-4">
@@ -80,15 +102,32 @@ export default function InboxPage() {
         </Alert>
       )}
 
-      <section aria-labelledby="waiting" className="mt-8">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="waiting" className="text-lg font-semibold">
-            {l.waiting}
-            {items && items.length > 0 && <span className="ms-2 text-muted-foreground">({items.length})</span>}
-          </h2>
+      <section aria-labelledby="inbox-list" className="mt-8">
+        <h2 id="inbox-list" className="sr-only">
+          {t.nav.learningInbox}
+        </h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div role="group" aria-label={l.tabs} className="inline-flex rounded-xl border bg-surface p-1">
+            {tabs.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={tab === key}
+                onClick={() => {
+                  setItems(null);
+                  setNotice(null);
+                  setTab(key);
+                }}
+                className={cn('rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground', tab === key && 'bg-accent-soft text-accent-soft-foreground hover:text-accent-soft-foreground')}
+              >
+                {label}
+                {key === 'pending' && tab === 'pending' && items && items.length > 0 && <span className="ms-1">({items.length})</span>}
+              </button>
+            ))}
+          </div>
           {ready.length > 1 && (
             <Button size="sm" variant="secondary" onClick={approveAll} loading={busyAll}>
-              <CheckCheck aria-hidden /> {l.approveAll} ({ready.length})
+              <CheckCheck aria-hidden /> {smart ? l.approveConfident : l.approveAll} ({ready.length})
             </Button>
           )}
         </div>
@@ -98,22 +137,53 @@ export default function InboxPage() {
             <Skeleton className="h-28 w-full" />
           </div>
         )}
-        {items?.length === 0 && (
-          <Card className="flex flex-col items-center px-6 py-10 text-center">
-            <InboxIcon className="size-8 text-muted-foreground" aria-hidden />
-            <h3 className="mt-3 font-semibold">{l.emptyTitle}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{l.emptyBody}</p>
-          </Card>
-        )}
-        <ul className="space-y-3">
-          {items?.map((item) => (
-            <li key={item.id}>
-              <ItemCard item={item} onDone={done} onChange={replace} />
-            </li>
+        {items?.length === 0 &&
+          (emptyText ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">{emptyText}</p>
+          ) : (
+            <Card className="flex flex-col items-center px-6 py-10 text-center">
+              <InboxIcon className="size-8 text-muted-foreground" aria-hidden />
+              <h3 className="mt-3 font-semibold">{l.emptyTitle}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{l.emptyBody}</p>
+            </Card>
           ))}
-        </ul>
+        {groups.map(([title, list]) =>
+          list.length === 0 ? null : (
+            <div key={title ?? 'all'} className="mb-6">
+              {title && <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{title} ({list.length})</h3>}
+              <ul className="space-y-3">
+                {list.map((item) => (
+                  <li key={item.id}>{item.status === 'pending' ? <ItemCard item={item} onDone={done} onChange={replace} /> : <DecidedCard item={item} />}</li>
+                ))}
+              </ul>
+            </div>
+          ),
+        )}
       </section>
     </div>
+  );
+}
+
+function DecidedCard({ item }: { item: InboxItemDto }) {
+  const { t } = useI18n();
+  const l = t.learn;
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-2 p-4" data-testid="inbox-item">
+      <div className="min-w-0">
+        <p className="font-medium" dir="auto">
+          {item.term}
+        </p>
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          {item.category && <CategoryBadge category={item.category} />}
+          {item.autoApproved && <Badge tone="accent">{l.autoSaved}</Badge>}
+        </div>
+      </div>
+      {item.entryId && (
+        <Link href={`/notebook/${item.entryId}`} className="inline-flex items-center gap-1 text-sm font-medium text-accent-soft-foreground underline-offset-2 hover:underline">
+          {l.openEntry} <ExternalLink className="size-3.5 rtl:-scale-x-100" aria-hidden />
+        </Link>
+      )}
+    </Card>
   );
 }
 
@@ -195,7 +265,7 @@ function CaptureCard({ onReady }: { onReady: () => void }) {
       </form>
       <div role="status" aria-live="polite" className="mt-3 text-sm">
         {capture?.status === 'processing' && <p className="text-muted-foreground">{l.reading}</p>}
-        {capture?.status === 'ready' && <p className="text-muted-foreground">{reused ? l.sameText : l.found(capture.itemCount)}</p>}
+        {capture?.status === 'ready' && <p className="text-muted-foreground">{reused ? l.sameText : [l.found(capture.itemCount), capture.autoSaved ? l.autoSavedN(capture.autoSaved) : ''].filter(Boolean).join(' ')}</p>}
         {capture?.status === 'failed' && (
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-foreground">{l.failed}</span>
@@ -209,12 +279,13 @@ function CaptureCard({ onReady }: { onReady: () => void }) {
   );
 }
 
-function ItemCard({ item, onDone, onChange }: { item: InboxItemDto; onDone: (id: string, message: string) => void; onChange: (i: InboxItemDto) => void }) {
+function ItemCard({ item, onDone, onChange }: { item: InboxItemDto; onDone: (id: string, message: string) => void; onChange: (i: InboxItemDto, message?: string) => void }) {
   const { api } = useAuth();
   const { t } = useI18n();
   const l = t.learn;
+  const aiEnabled = useAiEnabled();
   const [editing, setEditing] = useState(false);
-  const [busy, setBusy] = useState<'approve' | 'reject' | 'save' | null>(null);
+  const [busy, setBusy] = useState<'approve' | 'reject' | 'save' | 'regenerate' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const field = meaningField(item.category);
   const meaning = field ? (item.data[field] as string | undefined) : undefined;
@@ -227,6 +298,18 @@ function ItemCard({ item, onDone, onChange }: { item: InboxItemDto; onDone: (id:
       onDone(item.id, kind === 'reject' ? l.rejected(item.term) : addToExisting ? l.addedContext(item.duplicateOf?.term ?? item.term) : l.approved(item.term));
     } catch (e) {
       if (e instanceof ApiError && e.code === 'INBOX_CATEGORY_REQUIRED') setEditing(true);
+      setError(errorMessage(e, t));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function regenerate() {
+    setBusy('regenerate');
+    setError(null);
+    try {
+      onChange(await api.request<InboxItemDto>(`/inbox/${item.id}/regenerate`, { method: 'POST', body: {} }), l.regenerated(item.term));
+    } catch (e) {
       setError(errorMessage(e, t));
     } finally {
       setBusy(null);
@@ -289,6 +372,7 @@ function ItemCard({ item, onDone, onChange }: { item: InboxItemDto; onDone: (id:
         </h3>
         <div className="flex flex-wrap gap-1.5">
           {item.category ? <CategoryBadge category={item.category} /> : <Badge tone="warning">{l.chooseCategory}</Badge>}
+          {item.source === 'quick_add' && <Badge tone="muted">{l.quickAddDraft}</Badge>}
           {item.lowConfidence && <Badge tone="warning">{l.checkThis}</Badge>}
           {item.duplicateOf && (
             <Link href={`/notebook/${item.duplicateOf.id}`} className="rounded-full">
@@ -326,6 +410,11 @@ function ItemCard({ item, onDone, onChange }: { item: InboxItemDto; onDone: (id:
         <Button size="sm" variant="secondary" onClick={() => setEditing(true)} aria-label={`${l.edit}: ${item.term}`}>
           <Pencil aria-hidden /> {l.edit}
         </Button>
+        {aiEnabled !== false && item.category && (
+          <Button size="sm" variant="secondary" onClick={regenerate} loading={busy === 'regenerate'} aria-label={`${item.userEdited ? l.fillWithAi : l.regenerate}: ${item.term}`}>
+            <Wand2 aria-hidden /> {item.userEdited ? l.fillWithAi : l.regenerate}
+          </Button>
+        )}
         <Button size="sm" variant="ghost" onClick={() => act('reject')} loading={busy === 'reject'} aria-label={`${l.reject}: ${item.term}`}>
           <X aria-hidden /> {l.reject}
         </Button>

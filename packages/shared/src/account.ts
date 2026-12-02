@@ -90,6 +90,9 @@ export const updateSettingsSchema = z
     quietHoursEnd: hhmm.nullable(),
     notificationsEnabled: z.boolean(),
     reminderDays: reminderDaysSchema,
+    automationLevel: z.enum(['assisted', 'smart', 'auto']),
+    /** Every field confidence must reach this for "smart" grouping and "auto" saving (D-052). */
+    autoSaveConfidence: z.number().min(0.7).max(0.99),
   })
   .partial()
   .strict()

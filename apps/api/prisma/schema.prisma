@@ -51,23 +51,33 @@ model User {
 }
 
 model UserSettings {
-  userId               String   @id @db.Uuid
-  timezone             String   @default("UTC")
-  interfaceLanguage    String   @default("en")
-  learningLanguage     String   @default("en")
-  explanationLanguage  String   @default("fa")
-  dailyGoal            Int      @default(20)
+  userId               String          @id @db.Uuid
+  timezone             String          @default("UTC")
+  interfaceLanguage    String          @default("en")
+  learningLanguage     String          @default("en")
+  explanationLanguage  String          @default("fa")
+  dailyGoal            Int             @default(20)
   defaultCategory      String?
-  theme                Theme    @default(SYSTEM)
-  dailyStudyTime       String?  @default("20:00") // "HH:mm" local time; null = no daily reminder
+  theme                Theme           @default(SYSTEM)
+  dailyStudyTime       String?         @default("20:00") // "HH:mm" local time; null = no daily reminder
   quietHoursStart      String? // "HH:mm"
   quietHoursEnd        String? // "HH:mm"
-  notificationsEnabled Boolean  @default(true)
+  notificationsEnabled Boolean         @default(true)
   /// Weekdays (0 = Sunday) on which scheduled reminders go out, in the user's time zone (D-043).
-  reminderDays         Int[]    @default([0, 1, 2, 3, 4, 5, 6])
-  updatedAt            DateTime @updatedAt @db.Timestamptz(3)
+  reminderDays         Int[]           @default([0, 1, 2, 3, 4, 5, 6])
+  /// How much the AI may do on its own in the Learning Inbox (D-052).
+  automationLevel      AutomationLevel @default(ASSISTED)
+  /// Every field confidence must reach this for smart grouping and automatic saving.
+  autoSaveConfidence   Float           @default(0.9)
+  updatedAt            DateTime        @updatedAt @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum AutomationLevel {
+  ASSISTED
+  SMART
+  AUTO
 }
 
 enum Theme {
@@ -707,6 +717,8 @@ model Capture {
   sourceTitle  String?
   collectionId String?       @db.Uuid
   itemCount    Int           @default(0)
+  /// Items saved to the notebook without a tap (automation level "auto").
+  autoSaved    Int           @default(0)
   /// AI was off: items are raw lines for the learner to complete.
   manual       Boolean       @default(false)
   error        String?
@@ -741,6 +753,10 @@ model InboxItem {
   confidence    Json        @default("{}")
   /// The learner changed it: AI never rewrites it again.
   userEdited    Boolean     @default(false)
+  /// "capture" (found in pasted text) or "quick_add" (a draft saved for later).
+  source        String      @default("capture")
+  /// Saved by automation, not by a tap (D-052).
+  autoApproved  Boolean     @default(false)
   collectionIds String[]    @db.Uuid
   /// An entry with the same term already in the notebook (checked at capture and again at approval).
   duplicateOfId String?     @db.Uuid

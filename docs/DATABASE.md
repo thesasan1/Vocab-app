@@ -25,4 +25,4 @@ Rules:
 - `Job`: background work queue (type, payload, status QUEUED/RUNNING/DONE/FAILED, attempts, runAfter, lock). Claimed with `FOR UPDATE SKIP LOCKED`.
 - `Capture`: pasted text with source title, collection, status PROCESSING/READY/FAILED, `manual` when AI was off; unique (userId, contentHash).
 - `InboxItem`: a candidate entry (category may be null), data, sentence, per-field confidence, `userEdited`, `collectionIds`, `duplicateOfId`, `entryId`, status PENDING/APPROVED/REJECTED.
-
+- D-052: `UserSettings.automationLevel` (ASSISTED/SMART/AUTO) and `autoSaveConfidence`; `Capture.autoSaved`; `InboxItem.source` (capture/quick_add) and `autoApproved`.

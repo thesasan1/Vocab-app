@@ -8,7 +8,7 @@ import { LanguageSwitcher } from '@/components/language-switcher';
 import { PageHeader } from '@/components/page-header';
 import { PlanSection } from '@/components/plan-section';
 import { SettingsNav } from '@/components/settings-nav';
-import { DeleteAccountSection, DevicesSection, NotificationTypesSection, PasswordSection, PreferencesSection, ProfileSection, RemindersSection, Section } from '@/components/settings-sections';
+import { AutomationSection, DeleteAccountSection, DevicesSection, NotificationTypesSection, PasswordSection, PreferencesSection, ProfileSection, RemindersSection, Section } from '@/components/settings-sections';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
@@ -49,6 +49,7 @@ export default function SettingsPage() {
         </Section>
 
         <PreferencesSection />
+        <AutomationSection />
         <RemindersSection />
         <NotificationTypesSection />
 

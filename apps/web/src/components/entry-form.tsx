@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { SelectField, TextareaField } from '@/components/ui/form-controls';
 import { ApiError, errorMessage } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { validate } from '@/lib/form';
 import { useT } from '@/lib/i18n';
 import type { Dict } from '@/lib/i18n/en';
@@ -38,11 +39,13 @@ interface Props {
  */
 export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSubmit, cancelHref }: Props) {
   const t = useT();
+  const { api } = useAuth();
+  const [drafted, setDrafted] = useState<string | null>(null);
   const [category, setCategory] = useState<CategorySlug>(initial?.category ?? defaultCategory);
   const [expanded, setExpanded] = useState(() => mode === 'edit' && hasSecondary(initial?.category ?? defaultCategory, initial?.values ?? {}));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<{ message: string; existingId?: string; upgrade?: boolean } | null>(null);
-  const [busy, setBusy] = useState<false | 'save' | 'another'>(false);
+  const [busy, setBusy] = useState<false | 'save' | 'another' | 'draft'>(false);
   const formRef = useRef<HTMLFormElement>(null);
   const termRef = useRef<HTMLInputElement>(null);
   const fields = CATEGORY_FIELDS[category];
@@ -87,11 +90,48 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
     }
   }
 
+  /** Quick Add "save for later" (D-052): only the term is needed; the rest is finished in the inbox. */
+  async function saveDraft() {
+    const form = formRef.current!;
+    const fd = new FormData(form);
+    const term = String(fd.get('term') ?? '').trim();
+    setFormError(null);
+    setDrafted(null);
+    if (!term) {
+      setErrors({ term: t.errors.field.required });
+      termRef.current?.focus();
+      return;
+    }
+    const values: FormValues = {};
+    for (const f of fields) values[f.name] = String(fd.get(`data.${f.name}`) ?? '');
+    setErrors({});
+    setBusy('draft');
+    try {
+      await api.request('/inbox', { method: 'POST', body: { term, category, data: toEntryData(category, values) } });
+      form.reset();
+      setDrafted(term);
+      termRef.current?.focus();
+    } catch (err) {
+      setErrors(err instanceof ApiError ? err.fieldErrors(t) : {});
+      setFormError({ message: errorMessage(err, t) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const primary = fields.filter((f) => f.primary);
   const secondary = fields.filter((f) => !f.primary);
 
   return (
     <form ref={formRef} onSubmit={(e) => submit(e)} noValidate className="space-y-6">
+      {drafted && (
+        <Alert tone="success">
+          {t.form.savedForLater(drafted)}{' '}
+          <Link href="/inbox" className="font-medium underline">
+            {t.nav.learningInbox}
+          </Link>
+        </Alert>
+      )}
       {formError && (
         <Alert tone="error">
           {formError.message}{' '}
@@ -168,6 +208,11 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
         <Button asChild variant="ghost">
           <Link href={cancelHref}>{t.common.cancel}</Link>
         </Button>
+        {mode === 'create' && (
+          <Button type="button" variant="ghost" loading={busy === 'draft'} disabled={busy !== false} onClick={saveDraft}>
+            {t.form.saveForLater}
+          </Button>
+        )}
         {mode === 'create' && (
           <Button
             type="button"

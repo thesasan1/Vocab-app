@@ -11,6 +11,10 @@ import { normalizeTerm } from './vocabulary.js';
 export const CAPTURE_TEXT_MAX = 20_000;
 export const CAPTURE_ITEMS_MAX = 50;
 export const LOW_CONFIDENCE = 0.6;
+/** How much the AI may do on its own (D-052). "assisted" is the safe default. */
+export const AUTOMATION_LEVELS = ['assisted', 'smart', 'auto'] as const;
+export type AutomationLevel = (typeof AUTOMATION_LEVELS)[number];
+export const DEFAULT_AUTO_SAVE_CONFIDENCE = 0.9;
 export const INBOX_STATUSES = ['pending', 'approved', 'rejected'] as const;
 export type InboxStatus = (typeof INBOX_STATUSES)[number];
 
@@ -121,3 +125,23 @@ export const listInboxQuerySchema = z
   })
   .strict();
 export type ListInboxQuery = z.infer<typeof listInboxQuerySchema>;
+
+/**
+ * Field-level confidence check (D-052): every field the AI scored must reach the threshold,
+ * and both the category and the term must have been scored. One weak field is enough to say no.
+ */
+export function isConfident(c: { category?: number; term?: number } | null | undefined, threshold: number): boolean {
+  return typeof c?.category === 'number' && typeof c?.term === 'number' && c.category >= threshold && c.term >= threshold;
+}
+
+/** Quick Add "save for later": only the term is needed; the rest can be filled in the inbox. */
+export const createInboxDraftSchema = z
+  .object({
+    term: z.string().trim().min(1).max(1000),
+    category: z.enum(CATEGORY_SLUGS).optional(),
+    data: z.record(z.string(), z.unknown()).default({}),
+    sentence: z.string().trim().max(1000).optional(),
+    collectionIds: z.array(z.uuid()).max(100).default([]),
+  })
+  .strict();
+export type CreateInboxDraftInput = z.infer<typeof createInboxDraftSchema>;

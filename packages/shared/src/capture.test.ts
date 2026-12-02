@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAPTURE_ITEMS_MAX, minConfidence, splitForManualReview, validateExtraction } from './capture.js';
+import { CAPTURE_ITEMS_MAX, createInboxDraftSchema, isConfident, minConfidence, splitForManualReview, validateExtraction } from './capture.js';
 
 describe('extraction validation', () => {
   it('keeps good items, drops bad ones and unknown fields, collapses duplicates', () => {
@@ -27,5 +27,15 @@ describe('extraction validation', () => {
     expect(splitForManualReview('- break the ice\n\n2. call it a day\nbreak the ice\n• hang out')).toEqual(['break the ice', 'call it a day', 'hang out']);
     expect(minConfidence({ category: 0.9, term: 0.4 })).toBe(0.4);
     expect(minConfidence({})).toBeUndefined();
+  });
+  it('judges confidence field by field', () => {
+    expect(isConfident({ category: 0.95, term: 0.91 }, 0.9)).toBe(true);
+    expect(isConfident({ category: 0.99, term: 0.5 }, 0.9)).toBe(false);
+    expect(isConfident({ category: 0.99 }, 0.9)).toBe(false);
+    expect(isConfident(null, 0.7)).toBe(false);
+  });
+  it('accepts a bare Quick Add draft', () => {
+    expect(createInboxDraftSchema.parse({ term: 'on the fence' })).toEqual({ term: 'on the fence', data: {}, collectionIds: [] });
+    expect(createInboxDraftSchema.safeParse({ term: ' ' }).success).toBe(false);
   });
 });

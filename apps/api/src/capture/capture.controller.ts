@@ -4,6 +4,8 @@ import {
   approveInboxItemSchema,
   batchInboxSchema,
   captureTextSchema,
+  createInboxDraftSchema,
+  type CreateInboxDraftInput,
   listInboxQuerySchema,
   updateInboxItemSchema,
   type CaptureTextInput,
@@ -58,6 +60,12 @@ export class InboxController {
     return this.inbox.list(u.userId, q);
   }
 
+  /** Quick Add "save for later". */
+  @Post()
+  createDraft(@CurrentUser() u: AuthContext, @Body(new ZodValidationPipe(createInboxDraftSchema)) b: CreateInboxDraftInput) {
+    return this.inbox.createDraft(u.userId, b);
+  }
+
   @Post('approve')
   @HttpCode(200)
   approveMany(@CurrentUser() u: AuthContext, @Body(new ZodValidationPipe(batchInboxSchema)) b: { ids: string[] }) {
@@ -79,6 +87,12 @@ export class InboxController {
   @HttpCode(200)
   approve(@CurrentUser() u: AuthContext, @Param('id', new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(approveInboxItemSchema.optional().transform((v) => v ?? { addToExisting: false }))) b: { addToExisting: boolean }) {
     return this.inbox.approve(u.userId, id, b);
+  }
+
+  @Post(':id/regenerate')
+  @HttpCode(200)
+  regenerate(@CurrentUser() u: AuthContext, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.inbox.regenerate(u.userId, id);
   }
 
   @Post(':id/reject')
