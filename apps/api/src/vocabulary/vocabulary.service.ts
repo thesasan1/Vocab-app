@@ -15,6 +15,7 @@ import {
 } from '@vocab/shared';
 import { createHash } from 'node:crypto';
 import { seedCategories } from '../categories/categories.seed';
+import { BillingService } from '../billing/billing.service';
 import { LearningService } from '../learning/learning.service';
 import { fromDbDate } from '../learning/mappers';
 import { PrismaService } from '../prisma/prisma.service';
@@ -52,6 +53,7 @@ export class VocabularyService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly learning: LearningService,
+    private readonly billing: BillingService,
   ) {}
 
   async onModuleInit() {
@@ -69,6 +71,7 @@ export class VocabularyService implements OnModuleInit {
       const category = await tx.vocabularyCategory.findUniqueOrThrow({ where: { slug: input.category } });
       await this.lockTerm(tx, userId, category.id, termNormalized);
       await this.assertNoDuplicate(tx, userId, category.id, termNormalized);
+      await this.billing.assertCanAddEntry(userId, now, tx);
       const timezone = await this.learning.timezoneFor(userId, tx);
       const entry = await tx.vocabularyEntry.create({
         data: {

@@ -31,24 +31,25 @@ None known.
 - Production settings need the owner: server and domain with HTTPS, SMTP with SPF/DKIM, `OPENROUTER_API_KEY`, VAPID keys, the alert webhook, and an off-site backup destination (RELEASE_CHECKLIST §A).
 
 ## Last completed task
-Glass design (D-047): frosted surfaces on a soft backdrop and the notched bottom bar.
+Billing foundation (D-048): Free and Pro plans, 14-day trial, limits, pricing page with region by IP.
 
 ## Exact next recommended task
+0. **Payments (D-048):** `Payment` records and the Zarinpal checkout (request → redirect → verify, idempotent, sandbox-tested), then the international gateway once the owner picks one.
 1. **Owner review of the privacy and terms text.** Then set `LEGAL_CONTACT` and `LEGAL_DRAFT = false` in `apps/web/src/lib/legal.ts`.
 2. **Tag `v1.0.0`** after the owner works through docs/RELEASE_CHECKLIST.md sections A–D (owner approves the tag).
 3. **Google Play app** as a Trusted Web Activity (waits for the owner's production domain).
 4. **More UI polish passes** (settings, sign-in pages, dark mode and Persian checks; no owner input needed).
 5. **Waiting on user:** server/domain, SMTP, `OPENROUTER_API_KEY` in `.env`, VAPID keys, alert webhook, account-deletion policy, off-site backups (all listed in RELEASE_CHECKLIST §A).
 
-## Latest test status (2026-11-30)
+## Latest test status (2026-12-02)
 | Package | Result |
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
-| shared (Vitest) | 16 passed |
-| api unit (Jest) | 38 passed |
-| api integration (Jest + PostgreSQL 16 + Redis 7) | 84 (81 locally: 3 need Redis; 7 notification types/preferences/email; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
-| web unit (Vitest) | 30 passed |
-| web E2E (Playwright, desktop + mobile) | 93 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
+| shared (Vitest) | 19 passed |
+| api unit (Jest) | 41 passed |
+| api integration (Jest + PostgreSQL 16 + Redis 7) | 89 (86 locally: 3 need Redis; 5 billing; 7 notification types/preferences/email; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
+| web unit (Vitest) | 32 passed |
+| web E2E (Playwright, desktop + mobile) | 97 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

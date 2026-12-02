@@ -9,6 +9,7 @@ export function SettingsNav() {
   const t = useT();
   const items: [id: string, label: string][] = [
     ['profile', t.settings.profile],
+    ['plan', t.billing.navPlan],
     ['appearance', t.settings.appearance],
     ['preferences', t.settings.navLearning],
     ['reminders', t.settings.reminders],

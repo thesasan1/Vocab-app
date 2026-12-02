@@ -10,6 +10,7 @@ import { EmailModule } from './email/email.module';
 import { HealthModule } from './health/health.module';
 import { LearningModule } from './learning/learning.module';
 import { AiModule } from './ai/ai.module';
+import { BillingModule } from './billing/billing.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { PracticeModule } from './practice/practice.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -47,6 +48,7 @@ import { AlertsModule } from './common/alerts';
     VocabularyModule,
     ReviewsModule,
     AiModule,
+    BillingModule,
     AnalyticsModule,
     PracticeModule,
     NotificationsModule,

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { BillingModule } from '../billing/billing.module';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { AiController } from './ai.controller';
@@ -8,6 +9,7 @@ import { OpenAiProvider, openRouterProvider } from './openai.provider';
 import { AI_PROVIDER, type AiProvider } from './provider';
 
 @Module({
+  imports: [BillingModule],
   controllers: [AiController],
   providers: [
     AiService,
