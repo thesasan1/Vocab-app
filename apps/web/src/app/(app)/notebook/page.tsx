@@ -233,6 +233,13 @@ function Notebook() {
   );
 }
 
+/** Monogram tint per category, so the list scans by type at a glance. */
+const MONOGRAM: Record<Entry['category'], string> = {
+  expressions: 'bg-accent-soft text-accent-soft-foreground',
+  phrasal_verbs: 'bg-success-soft text-success',
+  common_mistakes: 'bg-warning-soft text-warning',
+};
+
 function EntryRow({ entry, today }: { entry: Entry; today: string }) {
   const { t, fmt, dir } = useI18n();
   /** Mixed-direction text aligns with the page, whatever its own direction. */
@@ -241,7 +248,10 @@ function EntryRow({ entry, today }: { entry: Entry; today: string }) {
   const r = entry.nextReview;
   return (
     <Link href={`/notebook/${entry.id}`} className="block rounded-(--radius-card) focus-visible:outline-offset-4">
-      <Card className="flex items-start gap-4 p-4 transition-[border-color,transform] duration-150 hover:border-accent/40 active:scale-[0.995]">
+      <Card className="flex items-start gap-3.5 p-4 transition-[border-color,transform,box-shadow] duration-150 hover:border-accent/40 hover:shadow-lg active:scale-[0.99]">
+        <span aria-hidden dir="ltr" className={cn('grid size-11 shrink-0 place-items-center rounded-2xl text-lg font-bold uppercase', MONOGRAM[entry.category])}>
+          {entry.term.trim().charAt(0)}
+        </span>
         <div className="min-w-0 flex-1">
           <p dir="ltr" className={cn('truncate text-[16px] font-semibold', align)}>
             {entry.term}
@@ -261,7 +271,7 @@ function EntryRow({ entry, today }: { entry: Entry; today: string }) {
             ))}
           </div>
         </div>
-        {r && <span className={cn('shrink-0 pt-0.5 text-xs font-medium', r.isOverdue ? 'text-warning' : r.isDue ? 'text-accent' : 'text-muted-foreground')}>{dueLabel(r, today, t, fmt)}</span>}
+        {r && <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-xs font-medium', r.isOverdue ? 'bg-warning-soft text-warning' : r.isDue ? 'bg-accent-soft text-accent-soft-foreground' : 'text-muted-foreground')}>{dueLabel(r, today, t, fmt)}</span>}
       </Card>
     </Link>
   );
