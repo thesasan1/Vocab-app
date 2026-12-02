@@ -48,7 +48,7 @@ Collections (D-049): nested collections, multi-collection membership, contexts p
 | learning-engine (Vitest) | 32 passed |
 | shared (Vitest) | 23 passed |
 | api unit (Jest) | 41 passed |
-| api integration (Jest + PostgreSQL 16 + Redis 7) | 89 (86 locally: 3 need Redis; 5 billing; 7 notification types/preferences/email; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
+| api integration (Jest + PostgreSQL 16 + Redis 7) | 96 (93 locally: 3 need Redis; 7 collections; 5 billing; 7 notification types/preferences/email; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
 | web unit (Vitest) | 35 passed |
 | web E2E (Playwright, desktop + mobile) | 101 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
 | api typecheck, package typechecks | clean |
