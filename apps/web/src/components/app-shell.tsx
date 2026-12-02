@@ -26,6 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const unread = useUnreadCount(pathname);
   const due = useDueCount(pathname);
+  const scrolled = useScrolled();
   useEffect(() => setMoreOpen(false), [pathname]);
 
   return (
@@ -74,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b bg-background/80 px-4 backdrop-blur-xl lg:hidden">
+      <header className={cn('sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b px-4 backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-200 lg:hidden', scrolled ? 'bg-background/85 shadow-[0_6px_20px_-12px_oklch(0.2_0.02_265/0.25)]' : 'border-transparent bg-background')}>
         <Link href="/dashboard" aria-label={t.common.vocabHome}>
           <Logo />
         </Link>
@@ -248,6 +249,18 @@ function Tab({ href, label, Icon, active, badge }: { href: string; label: string
       </Link>
     </li>
   );
+}
+
+/** True once the page has scrolled a little; the phone top bar only shows its edge then. */
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  return scrolled;
 }
 
 function UnreadBadge({ count }: { count: number }) {

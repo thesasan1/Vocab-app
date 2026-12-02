@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, CheckCircle2, Eye, Pause, Play, Plus, RotateCcw } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CircleAlert, CircleCheck, CircleX, Eye, Pause, Play, Plus, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CategoryBadge } from '@/components/entry-badges';
@@ -15,6 +15,7 @@ import { ApiError, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { AnswerKeys, OUTCOMES, nextReviewText, percent, type AttemptResult, type Outcome, type ReviewCard, type ReviewSession, type TodayQueue } from '@/lib/review';
+import { notifyDueChanged } from '@/lib/use-due';
 import { cn } from '@/lib/utils';
 import { CATEGORY_FIELDS, localToday } from '@/lib/vocabulary';
 
@@ -180,6 +181,7 @@ function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSessi
         });
         keys.current.done(session.id, card.entryId);
         setFeedback(nextReviewText(result, today, t));
+        notifyDueChanged();
         await refresh();
       } catch (e) {
         if (e instanceof ApiError && ['NO_PENDING_REVIEW', 'REVIEW_NOT_DUE', 'ENTRY_NOT_FOUND'].includes(e.code)) {
@@ -285,7 +287,10 @@ function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSessi
               <button
                 key={o.value}
                 type="button"
-                onClick={() => answer(o.value)}
+                onClick={() => {
+                  haptic(o.value);
+                  void answer(o.value);
+                }}
                 disabled={submitting !== null}
                 aria-keyshortcuts={o.key}
                 className={cn(
@@ -296,6 +301,7 @@ function Session({ initial, onUpdate, onPause, pausing }: { initial: ReviewSessi
                   submitting === o.value && 'animate-pulse',
                 )}
               >
+                <OutcomeIcon outcome={o.value} />
                 {t.outcomes[o.value]}
                 <span className="text-[11px] font-normal text-foreground/60">
                   <span className="hidden sm:inline">{fmt.num(Number(o.key))} · </span>
@@ -390,8 +396,8 @@ function Done({ session }: { session: ReviewSession | null }) {
     <>
       <PageHeader title={t.review.title} />
       <Card className="flex flex-col items-center px-6 py-12 text-center">
-        <span className="grid size-14 place-items-center rounded-2xl bg-success-soft text-success">
-          <CheckCircle2 className="size-7" aria-hidden />
+        <span className="grid size-16 animate-pop place-items-center rounded-3xl bg-success-soft text-success ring-8 ring-success-soft/40">
+          <CheckCircle2 className="size-8" aria-hidden />
         </span>
         <h2 className="mt-4 text-xl font-semibold">{s && s.attempts > 0 ? t.review.sessionComplete : t.review.caughtUp}</h2>
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
@@ -427,4 +433,18 @@ function SummaryStat({ label, value, className }: { label: string; value: string
       <dd className={cn('text-2xl font-semibold tabular-nums', className)}>{value}</dd>
     </div>
   );
+}
+
+function OutcomeIcon({ outcome }: { outcome: Outcome }) {
+  const Icon = outcome === 'remembered' ? CircleCheck : outcome === 'difficult' ? CircleAlert : CircleX;
+  return <Icon className="mb-0.5 size-5" aria-hidden />;
+}
+
+/** A short vibration on phones that support it (Android); a no-op elsewhere. */
+function haptic(outcome: Outcome) {
+  try {
+    navigator.vibrate?.(outcome === 'remembered' ? 12 : outcome === 'difficult' ? [10, 50, 10] : 30);
+  } catch {
+    // Some browsers throw when vibration isn't allowed; feedback is optional.
+  }
 }
