@@ -37,6 +37,7 @@ export default defineConfig({
         EMAIL_PROVIDER: 'console',
         MAIL_OUTBOX_FILE: MAIL_OUTBOX,
         AUTH_RATE_LIMIT_PER_MINUTE: '200',
+        STORAGE_DRIVER: 'memory',
       },
     },
     {

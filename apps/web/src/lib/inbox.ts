@@ -2,7 +2,10 @@ import type { CategorySlug } from '@vocab/shared';
 
 export interface CaptureDto {
   id: string;
-  status: 'processing' | 'ready' | 'failed';
+  status: 'processing' | 'ready' | 'failed' | 'cancelled';
+  kind: string;
+  file: { name: string; format: string; size: number } | null;
+  progress: { done: number; total: number };
   sourceTitle: string | null;
   collectionId: string | null;
   itemCount: number;

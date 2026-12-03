@@ -31,10 +31,10 @@ None known.
 - Production settings need the owner: server and domain with HTTPS, SMTP with SPF/DKIM, `OPENROUTER_API_KEY`, VAPID keys, the alert webhook, and an off-site backup destination (RELEASE_CHECKLIST §A).
 
 ## Last completed task
-Collections (D-049): nested collections, multi-collection membership, contexts per word. Scoped review and practice (D-050): one collection, a category, or overdue/difficult/archive focus, on the same schedule. Learning Inbox (D-051): paste text, AI extraction through a Postgres job queue, approve/edit/reject; automation levels, regenerate and Quick Add drafts (D-052). Field provenance and edit history (D-053). Layered duplicate detection (D-054). Expansion plan in DEVELOPMENT_PROGRESS.md.
+Collections (D-049): nested collections, multi-collection membership, contexts per word. Scoped review and practice (D-050): one collection, a category, or overdue/difficult/archive focus, on the same schedule. Learning Inbox (D-051): paste text, AI extraction through a Postgres job queue, approve/edit/reject; automation levels, regenerate and Quick Add drafts (D-052). Field provenance and edit history (D-053). Layered duplicate detection (D-054), merging (D-055), AI collection suggestions (D-056). File storage and text file import (D-057: TXT, Markdown, SRT, VTT, CSV; long files read in parts with stop and resume). Expansion plan in DEVELOPMENT_PROGRESS.md.
 
 ## Exact next recommended task
-- **Expansion (docs/EXPANSION_SPEC.md):** next item in DEVELOPMENT_PROGRESS.md: collection-scoped review and practice, then Phase 2 (Smart Capture and Learning Inbox).
+- **Expansion (docs/EXPANSION_SPEC.md):** D-057 (file import) is in a draft PR awaiting the owner's merge. Next: document import (PDF, DOCX, XLSX), then image OCR, voice, share target and URL capture (need owner keys for vision/STT).
 0. **Payments (D-048):** `Payment` records and the Zarinpal checkout (request → redirect → verify, idempotent, sandbox-tested), then the international gateway once the owner picks one.
 1. **Owner review of the privacy and terms text.** Then set `LEGAL_CONTACT` and `LEGAL_DRAFT = false` in `apps/web/src/lib/legal.ts`.
 2. **Tag `v1.0.0`** after the owner works through docs/RELEASE_CHECKLIST.md sections A–D (owner approves the tag).
@@ -42,15 +42,15 @@ Collections (D-049): nested collections, multi-collection membership, contexts p
 4. **More UI polish passes** (settings, sign-in pages, dark mode and Persian checks; no owner input needed).
 5. **Waiting on user:** server/domain, SMTP, `OPENROUTER_API_KEY` in `.env`, VAPID keys, alert webhook, account-deletion policy, off-site backups (all listed in RELEASE_CHECKLIST §A).
 
-## Latest test status (2026-12-02)
+## Latest test status (2026-12-03)
 | Package | Result |
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
-| shared (Vitest) | 42 passed |
+| shared (Vitest) | 46 passed |
 | api unit (Jest) | 41 passed |
-| api integration (Jest + PostgreSQL 16 + Redis 7) | 122 (119 locally: 3 need Redis; 12 capture/inbox/automation; 4 collection suggestions; 2 provenance; 4 duplicates and merge; 7 collections; 4 scoped review/practice; 5 billing; 7 notification types/preferences/email; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
+| api integration (Jest + PostgreSQL 16 + Redis 7) | 126 (123 locally: 3 need Redis; 4 file import; 12 capture/inbox/automation; 4 collection suggestions; 2 provenance; 4 duplicates and merge; 7 collections; 4 scoped review/practice; 5 billing; 7 notification types/preferences/email; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
 | web unit (Vitest) | 39 passed |
-| web E2E (Playwright, desktop + mobile) | 113 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
+| web E2E (Playwright, desktop + mobile) | 115 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

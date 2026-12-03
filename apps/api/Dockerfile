@@ -17,9 +17,11 @@ RUN pnpm install --frozen-lockfile --filter @vocab/api... \
  && cd /out && npx prisma generate
 
 FROM base AS runtime
-ENV NODE_ENV=production PORT=4000
+ENV NODE_ENV=production PORT=4000 STORAGE_DIR=/data/uploads
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
+# Uploaded files (D-057); mount a volume here.
+RUN mkdir -p /data/uploads && chown -R node:node /data
 COPY --chmod=755 apps/api/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 USER node
 EXPOSE 4000

@@ -25,6 +25,7 @@ Rules:
 - `Job`: background work queue (type, payload, status QUEUED/RUNNING/DONE/FAILED, attempts, runAfter, lock). Claimed with `FOR UPDATE SKIP LOCKED`.
 - `Capture`: pasted text with source title, collection, status PROCESSING/READY/FAILED, `manual` when AI was off; unique (userId, contentHash).
 - `InboxItem`: a candidate entry (category may be null), data, sentence, per-field confidence, `userEdited`, `collectionIds`, `duplicateOfId`, `entryId`, status PENDING/APPROVED/REJECTED.
+- D-057: `Capture.kind` `file` with `fileName`, `fileFormat`, `fileSize`, `storageKey` (original in file storage under `users/<userId>/`), `chunkCount`/`chunksDone` (progress of a text read in parts), status `CANCELLED`. Capture items keep the capture's `createdAt` and use positions `part*1000+n`.
 - D-052: `UserSettings.automationLevel` (ASSISTED/SMART/AUTO) and `autoSaveConfidence`; `Capture.autoSaved`; `InboxItem.source` (capture/quick_add) and `autoApproved`.
 - D-053: `VocabularyEntry.fieldSources`, `InboxItem.fieldSources` (field → ai | ai_edited | user); `ENTRY_EDITED.data.changes` holds `{ field, from, to }`.
 - D-054: `VocabularyEntry.matchKey` (+ index `userId, matchKey`); raw GIN index `VocabularyEntry_termNormalized_trgm_idx` (pg_trgm, schema looked up at run time). `prisma migrate diff` will try to drop it: strip that line.

@@ -137,12 +137,14 @@ export class ApiClient {
 
   private send(path: string, options: RequestOptions & { anonymous?: boolean }): Promise<Response> {
     const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
-    if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+    const form = typeof FormData !== 'undefined' && options.body instanceof FormData;
+    // A FormData body (file upload) sets its own multipart boundary.
+    if (options.body !== undefined && !form) headers['Content-Type'] = 'application/json';
     if (this.accessToken && !options.anonymous) headers.Authorization = `Bearer ${this.accessToken}`;
     return this.fetchImpl(`${this.baseUrl}${path}`, {
       method: options.method ?? 'GET',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.body === undefined ? undefined : form ? (options.body as FormData) : JSON.stringify(options.body),
       credentials: 'same-origin',
       signal: options.signal,
     });
@@ -188,6 +190,19 @@ export function errorMessage(err: unknown, t: Dict): string {
         const limit = d?.limit ?? 0;
         return d?.kind === 'ai' ? t.billing.limitAi(limit) : t.billing.limitEntries(limit);
       }
+      case 'FILE_TYPE':
+        return t.importFile.errors.type;
+      case 'FILE_TOO_LARGE':
+      case 'PAYLOAD_TOO_LARGE':
+        return t.importFile.errors.tooLarge;
+      case 'FILE_TOO_LONG':
+        return t.importFile.errors.tooLong;
+      case 'FILE_EMPTY':
+        return t.importFile.errors.empty;
+      case 'FILE_UNREADABLE':
+        return t.importFile.errors.unreadable;
+      case 'FILE_REQUIRED':
+        return t.importFile.errors.required;
       case 'AI_UNAVAILABLE':
         return t.ai.unavailable;
       case 'AI_RATE_LIMITED':

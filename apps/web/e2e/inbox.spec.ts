@@ -109,3 +109,24 @@ test('suggests collections for a capture and files the items only when asked (D-
   await expect(card.getByRole('checkbox', { name: 'Friends › Season 1', exact: true })).toBeChecked();
   await expect(card.getByRole('checkbox', { name: /Create Friends › Season 1 › Episode 4/ })).not.toBeChecked();
 });
+
+test('imports a subtitle file into the Learning Inbox (D-057)', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/inbox');
+  const main = page.locator('main');
+  await main.getByLabel('Or import a file').setInputFiles({
+    name: 'Friends.S01E05.srt',
+    mimeType: 'application/x-subrip',
+    buffer: Buffer.from('1\n00:00:01,000 --> 00:00:02,000\n<i>We should put off the party.</i>\n\n2\n00:00:03,000 --> 00:00:04,000\nLet’s just hang out.\n'),
+  });
+  await expect(main.getByText('Importing “Friends.S01E05.srt”. The text box is ignored.')).toBeVisible();
+  await main.getByRole('button', { name: 'Find items' }).click();
+  await expect(main.getByText('Found 2 items.')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByTestId('inbox-item')).toHaveCount(2);
+  await expect(main.getByTestId('inbox-item').first().getByText('From Friends S01E05')).toBeVisible();
+  await expect(main.getByTestId('inbox-item').first().getByText('We should put off the party.')).toBeVisible();
+
+  await main.getByLabel('Or import a file').setInputFiles({ name: 'report.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7') });
+  await main.getByRole('button', { name: 'Find items' }).click();
+  await expect(main.getByText('This kind of file can’t be imported yet. Use TXT, SRT, VTT or CSV.')).toBeVisible();
+});

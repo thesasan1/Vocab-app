@@ -1,6 +1,14 @@
-import { ConflictException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, Injectable, PayloadTooLargeException, UnsupportedMediaTypeException, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { Prisma, type Capture } from '@prisma/client';
 import {
+  chunkText,
+  importFormat,
+  importText,
+  IMPORT_FILE_MAX_BYTES,
+  IMPORT_TEXT_MAX,
+  titleFromFileName,
+  type CaptureFileFields,
+  type ImportFormat,
   heuristicCollectionSuggestion,
   normalizeTerm,
   sourcesOnCreate,
@@ -14,15 +22,18 @@ import {
   type ExtractedItem,
   type TreeNode,
 } from '@vocab/shared';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { AiService } from '../ai/ai.service';
 import { AiPermanentError } from '../ai/provider';
 import { CollectionsService } from '../collections/collections.service';
+import { StorageService } from '../storage/storage.service';
 import { JobsService, PermanentJobError } from '../jobs/jobs.service';
 import { DuplicatesService } from '../vocabulary/duplicates.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 export const CAPTURE_JOB = 'capture.text';
+/** Items of part N sort after part N-1 (positions N*1000+). */
+const PART_POSITIONS = 1000;
 const notFound = () => new NotFoundException({ code: 'CAPTURE_NOT_FOUND', message: 'Capture not found' });
 
 /** The same paste (ignoring spacing) gives the same hash, so a double submit is one capture. */
@@ -48,17 +59,42 @@ export function suggestionDto(c: Capture, tree: readonly TreeNode[]) {
   return { existing, create, preselected: (s.preselected ?? []).filter((id) => byId.has(id)), applied: !!c.collectionSuggestionAppliedAt };
 }
 
+type UploadedText = { name: string; format: ImportFormat; body: Buffer; contentType: string };
+
+/**
+ * UTF-8 (with or without BOM) or UTF-16 with a BOM; null for binary or undecodable content.
+ * Windows-1252 subtitles are common, so invalid UTF-8 falls back to it when no control bytes appear.
+ */
+export function decodeText(buf: Buffer): string | null {
+  if (buf.length >= 2 && ((buf[0] === 0xff && buf[1] === 0xfe) || (buf[0] === 0xfe && buf[1] === 0xff))) {
+    try {
+      return new TextDecoder(buf[0] === 0xff ? 'utf-16le' : 'utf-16be', { fatal: true }).decode(buf);
+    } catch {
+      return null;
+    }
+  }
+  // Control bytes other than tab, newline, carriage return and form feed mean it isn't text.
+  for (const b of buf.subarray(0, 8192)) if (b < 0x20 && b !== 9 && b !== 10 && b !== 13 && b !== 12) return null;
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+  } catch {
+    return new TextDecoder('windows-1252').decode(buf);
+  }
+}
+
 export function toCaptureDto(c: Capture, tree: readonly TreeNode[] = []) {
   return {
     id: c.id,
     kind: c.kind,
-    status: c.status.toLowerCase() as 'processing' | 'ready' | 'failed',
+    status: c.status.toLowerCase() as 'processing' | 'ready' | 'failed' | 'cancelled',
     sourceTitle: c.sourceTitle,
     collectionId: c.collectionId,
     itemCount: c.itemCount,
     autoSaved: c.autoSaved,
     manual: c.manual,
     error: c.error,
+    file: c.fileName ? { name: c.fileName, format: c.fileFormat, size: c.fileSize } : null,
+    progress: { done: c.chunksDone, total: c.chunkCount },
     collectionSuggestion: suggestionDto(c, tree),
     createdAt: c.createdAt.toISOString(),
   };
@@ -80,6 +116,7 @@ export class CaptureService implements OnModuleInit {
     private readonly jobs: JobsService,
     private readonly dupes: DuplicatesService,
     private readonly collections: CollectionsService,
+    private readonly storage: StorageService,
   ) {}
 
   /** The learner's collections, as the AI and the suggestion rules see them (D-056). */
@@ -130,7 +167,7 @@ export class CaptureService implements OnModuleInit {
 
   onModuleInit() {
     this.jobs.register(CAPTURE_JOB, {
-      run: (payload) => this.process((payload as { captureId: string }).captureId),
+      run: (payload) => this.process((payload as { captureId: string; chunk?: number }).captureId, (payload as { chunk?: number }).chunk),
       onFailed: async (payload, error) => {
         await this.prisma.capture.updateMany({
           where: { id: (payload as { captureId: string }).captureId, status: 'PROCESSING' },
@@ -144,7 +181,7 @@ export class CaptureService implements OnModuleInit {
     this.afterExtract = fn;
   }
 
-  async submit(userId: string, input: CaptureTextInput, now = new Date()) {
+  async submit(userId: string, input: CaptureTextInput, now = new Date(), file?: UploadedText) {
     if (input.collectionId && !(await this.prisma.collection.findFirst({ where: { id: input.collectionId, userId }, select: { id: true } }))) {
       throw new NotFoundException({ code: 'COLLECTION_NOT_FOUND', message: 'Collection not found' });
     }
@@ -153,25 +190,58 @@ export class CaptureService implements OnModuleInit {
     if (existing && existing.status !== 'FAILED') return { capture: await this.dto(existing), reused: true };
     if (existing) return { capture: await this.retry(userId, existing.id, now), reused: true };
 
+    const id = randomUUID();
+    const fileData = file
+      ? { kind: 'file', fileName: file.name, fileFormat: file.format, fileSize: file.body.length, storageKey: `${StorageService.userPrefix(userId)}captures/${id}/original.${file.format}` }
+      : {};
+    const base = { id, userId, contentHash: hash, text: input.text, sourceTitle: input.sourceTitle ?? null, collectionId: input.collectionId ?? null, chunkCount: chunkText(input.text).length, ...fileData };
+    if (!this.ai.disabled) await this.ai.assertCanUseAi(userId, now);
+    // The original is kept as the capture's source (D-057); it goes with the capture's owner.
+    if (file && fileData.storageKey) await this.storage.put(fileData.storageKey, file.body, file.contentType);
+
     if (this.ai.disabled) {
-      const capture = await this.prisma.capture.create({ data: { userId, contentHash: hash, text: input.text, sourceTitle: input.sourceTitle ?? null, collectionId: input.collectionId ?? null, manual: true } });
+      const capture = await this.prisma.capture.create({ data: { ...base, manual: true } });
       return { capture: await this.dto(await this.saveManual(capture)), reused: false };
     }
-    await this.ai.assertCanUseAi(userId, now);
     try {
       const capture = await this.prisma.$transaction(async (tx) => {
-        const c = await tx.capture.create({ data: { userId, contentHash: hash, text: input.text, sourceTitle: input.sourceTitle ?? null, collectionId: input.collectionId ?? null } });
-        await this.jobs.enqueue(CAPTURE_JOB, { captureId: c.id }, tx);
+        const c = await tx.capture.create({ data: base });
+        await this.jobs.enqueue(CAPTURE_JOB, { captureId: c.id, chunk: 0 }, tx);
         return c;
       });
       return { capture: toCaptureDto(capture), reused: false };
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        if (fileData.storageKey) await this.storage.deletePrefix(`${StorageService.userPrefix(userId)}captures/${id}/`);
         const c = await this.prisma.capture.findUniqueOrThrow({ where: { userId_contentHash: { userId, contentHash: hash } } });
         return { capture: await this.dto(c), reused: true };
       }
       throw e;
     }
+  }
+
+  /**
+   * File import (D-057): checks the type, size and encoding, reads the text out (subtitle timings,
+   * CSV quoting), and captures it like a paste. The file's name is the default source title.
+   */
+  async submitFile(userId: string, upload: { originalname: string; buffer: Buffer; mimetype: string } | undefined, fields: CaptureFileFields, now = new Date()) {
+    if (!upload) throw new BadRequestException({ code: 'FILE_REQUIRED', message: 'Choose a file to import' });
+    const name = upload.originalname.replace(/[\u0000-\u001f]/g, '').slice(-200) || 'file';
+    const format = importFormat(name);
+    if (!format) throw new UnsupportedMediaTypeException({ code: 'FILE_TYPE', message: 'This kind of file can’t be imported yet' });
+    if (upload.buffer.length > IMPORT_FILE_MAX_BYTES) throw new PayloadTooLargeException({ code: 'FILE_TOO_LARGE', message: 'The file is too large' });
+    const raw = decodeText(upload.buffer);
+    if (raw === null) throw new BadRequestException({ code: 'FILE_UNREADABLE', message: 'The file isn’t readable text' });
+    const text = importText(format, raw);
+    if (!text.trim()) throw new BadRequestException({ code: 'FILE_EMPTY', message: 'There is no text in this file' });
+    if (text.length > IMPORT_TEXT_MAX) throw new PayloadTooLargeException({ code: 'FILE_TOO_LONG', message: 'The file has too much text' });
+    const sourceTitle = fields.sourceTitle ?? (titleFromFileName(name) || undefined);
+    return this.submit(userId, { text, ...(sourceTitle ? { sourceTitle } : {}), ...(fields.collectionId ? { collectionId: fields.collectionId } : {}) }, now, {
+      name,
+      format,
+      body: upload.buffer,
+      contentType: format === 'csv' ? 'text/csv' : format === 'vtt' ? 'text/vtt' : 'text/plain',
+    });
   }
 
   async get(userId: string, id: string) {
@@ -190,42 +260,80 @@ export class CaptureService implements OnModuleInit {
   async retry(userId: string, id: string, now = new Date()) {
     const c = await this.prisma.capture.findFirst({ where: { id, userId } });
     if (!c) throw notFound();
-    if (c.status !== 'FAILED') throw new ConflictException({ code: 'CAPTURE_NOT_FAILED', message: 'Only a failed capture can be retried' });
+    if (c.status !== 'FAILED' && c.status !== 'CANCELLED') throw new ConflictException({ code: 'CAPTURE_NOT_FAILED', message: 'Only a failed or stopped capture can be retried' });
     if (this.ai.disabled) {
       return this.dto(await this.saveManual(await this.prisma.capture.update({ where: { id }, data: { status: 'PROCESSING', error: null, manual: true } })));
     }
     await this.ai.assertCanUseAi(userId, now);
     const updated = await this.prisma.$transaction(async (tx) => {
-      const r = await tx.capture.updateMany({ where: { id, status: 'FAILED' }, data: { status: 'PROCESSING', error: null } });
-      if (r.count === 0) throw new ConflictException({ code: 'CAPTURE_NOT_FAILED', message: 'Only a failed capture can be retried' });
-      await this.jobs.enqueue(CAPTURE_JOB, { captureId: id }, tx);
+      const r = await tx.capture.updateMany({ where: { id, status: { in: ['FAILED', 'CANCELLED'] } }, data: { status: 'PROCESSING', error: null } });
+      if (r.count === 0) throw new ConflictException({ code: 'CAPTURE_NOT_FAILED', message: 'Only a failed or stopped capture can be retried' });
+      // Continues where it stopped: parts already read are not sent to the AI again.
+      await this.jobs.enqueue(CAPTURE_JOB, { captureId: id, chunk: c.chunksDone }, tx);
       return tx.capture.findUniqueOrThrow({ where: { id } });
     });
     return this.dto(updated);
   }
 
-  /** Job handler: extract, mark duplicates, and save the items in one transaction. */
-  async process(captureId: string) {
+  /**
+   * Job handler for one part of a capture: extract, mark duplicates, and save the items and the
+   * progress in one transaction, then queue the next part. A part that already ran is skipped,
+   * so a retried job never adds items twice. Items repeated in an earlier part are skipped too.
+   */
+  async process(captureId: string, chunk?: number) {
     const capture = await this.prisma.capture.findUnique({ where: { id: captureId } });
     if (!capture || capture.status !== 'PROCESSING') return;
+    const part = chunk ?? capture.chunksDone;
+    if (part !== capture.chunksDone) return;
     if (this.ai.disabled) {
       await this.saveManual(capture);
       return;
     }
+    const chunks = chunkText(capture.text);
+    const first = part === 0;
+    if (!first) {
+      // Every later part is one more AI request: stop politely at the plan or hourly limit.
+      try {
+        await this.ai.assertCanUseAi(capture.userId);
+      } catch (e) {
+        if (e instanceof HttpException) {
+          const code = (e.getResponse() as { code?: string }).code ?? 'AI_FAILED';
+          await this.prisma.capture.updateMany({ where: { id: captureId, status: 'PROCESSING' }, data: { status: 'FAILED', error: code } });
+          return;
+        }
+        throw e;
+      }
+    }
     let items: ExtractedItem[];
     let rawCollections: unknown;
-    const tree = capture.collectionId ? [] : await this.tree(capture.userId);
+    const tree = first && !capture.collectionId ? await this.tree(capture.userId) : [];
     try {
-      ({ items, collections: rawCollections } = await this.ai.extractItems(capture.userId, capture.text, { sourceTitle: capture.sourceTitle, collections: tree }));
+      ({ items, collections: rawCollections } = await this.ai.extractItems(capture.userId, chunks[part] ?? '', first ? { sourceTitle: capture.sourceTitle, collections: tree } : { sourceTitle: capture.sourceTitle }));
     } catch (e) {
       if (e instanceof AiPermanentError) throw new PermanentJobError(e.message);
       throw e;
     }
+    // Skip what an earlier part of the same capture already found.
+    if (!first) {
+      const earlier = await this.prisma.inboxItem.findMany({ where: { captureId }, select: { category: true, term: true } });
+      const seen = new Set(earlier.map((e) => `${e.category}:${normalizeTerm(e.term)}`));
+      items = items.filter((i) => !seen.has(`${i.category}:${normalizeTerm(i.term)}`));
+    }
     const dupes = await this.duplicates(capture.userId, items.map((i) => ({ category: i.category, term: i.term })));
-    await this.prisma.$transaction(async (tx) => {
-      await tx.inboxItem.deleteMany({ where: { captureId, status: 'PENDING' } });
+    const last = part + 1 >= capture.chunkCount;
+    const moved = await this.prisma.$transaction(async (tx) => {
+      const r = await tx.capture.updateMany({
+        where: { id: captureId, status: 'PROCESSING', chunksDone: part },
+        data: {
+          chunksDone: part + 1,
+          itemCount: { increment: items.length },
+          error: null,
+          ...(first ? { collectionSuggestion: this.suggest(rawCollections, tree, capture), collectionSuggestionAppliedAt: null } : {}),
+        },
+      });
+      if (r.count === 0) return false; // cancelled meanwhile, or another worker got here first
       await tx.inboxItem.createMany({
-        data: items.map((i, position) => ({
+        data: items.map((i, index) => ({
           userId: capture.userId,
           captureId,
           category: i.category,
@@ -236,17 +344,30 @@ export class CaptureService implements OnModuleInit {
           confidence: i.confidence as Prisma.InputJsonObject,
           collectionIds: capture.collectionId ? [capture.collectionId] : [],
           duplicateOfId: dupes.get(`${i.category}:${normalizeTerm(i.term)}`) ?? null,
-          position,
+          position: part * PART_POSITIONS + index,
+          // Items keep the capture's time, so a long file's parts stay together and in order.
+          createdAt: capture.createdAt,
         })),
       });
-      await tx.capture.update({ where: { id: captureId }, data: { itemCount: items.length, error: null, collectionSuggestion: this.suggest(rawCollections, tree, capture), collectionSuggestionAppliedAt: null } });
+      if (!last) await this.jobs.enqueue(CAPTURE_JOB, { captureId, chunk: part + 1 }, tx);
+      return true;
     });
-    this.log.log(`Capture ${captureId}: ${items.length} item(s)`);
+    if (!moved) return;
+    this.log.log(`Capture ${captureId} part ${part + 1}/${capture.chunkCount}: ${items.length} item(s)`);
     // Automation runs before the capture shows as ready, so the learner sees its result at once.
     // It never blocks the capture: a failure here leaves the items pending.
     const saved = await this.prisma.capture.findUniqueOrThrow({ where: { id: captureId } });
     if (this.afterExtract) await this.afterExtract(saved).catch((e: Error) => this.log.warn(`Automation for capture ${captureId} failed: ${e.message}`));
-    await this.prisma.capture.update({ where: { id: captureId }, data: { status: 'READY' } });
+    if (last) await this.prisma.capture.updateMany({ where: { id: captureId, status: 'PROCESSING' }, data: { status: 'READY' } });
+  }
+
+  /** Stops a capture that is still being read; what was found so far stays in the inbox. */
+  async cancel(userId: string, id: string) {
+    const c = await this.prisma.capture.findFirst({ where: { id, userId } });
+    if (!c) throw notFound();
+    const r = await this.prisma.capture.updateMany({ where: { id, status: 'PROCESSING' }, data: { status: 'CANCELLED' } });
+    if (r.count === 0) throw new ConflictException({ code: 'CAPTURE_NOT_PROCESSING', message: 'This capture is not being read' });
+    return this.dto(await this.prisma.capture.findUniqueOrThrow({ where: { id } }));
   }
 
   private async saveManual(capture: Capture) {
@@ -266,7 +387,7 @@ export class CaptureService implements OnModuleInit {
           position,
         })),
       });
-      return tx.capture.update({ where: { id: capture.id }, data: { status: 'READY', itemCount: terms.length, manual: true, error: null, collectionSuggestion: this.suggest(undefined, tree, capture), collectionSuggestionAppliedAt: null } });
+      return tx.capture.update({ where: { id: capture.id }, data: { status: 'READY', itemCount: terms.length, chunksDone: capture.chunkCount, manual: true, error: null, collectionSuggestion: this.suggest(undefined, tree, capture), collectionSuggestionAppliedAt: null } });
     });
   }
 

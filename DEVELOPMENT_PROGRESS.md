@@ -53,7 +53,8 @@ Legend: [x] done, [~] in progress, [ ] pending.
 - [x] AI collection suggestions (existing, nested, new chain from the source title; approval before creating) — D-056
 
 ### Phase 4: multi-modal input
-- [ ] Storage abstraction; file import (TXT, CSV, SRT, VTT, PDF, DOCX, XLSX)
+- [x] Storage abstraction; text file import (TXT, Markdown, CSV, SRT, VTT) read in parts, with progress, stop and resume — D-057
+- [ ] Document import (PDF, DOCX, XLSX)
 - [ ] Image OCR (vision provider), voice (STT provider), Web Share Target, URL capture with SSRF protection
 
 ### Phase 5: AI assistant with a validated tool layer and audit log

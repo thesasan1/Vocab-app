@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-03 (File import)
+- Import a TXT, Markdown, SRT, WebVTT or CSV file (up to 1 MB) in the Learning Inbox. Subtitle timings and tags are removed, and the file name becomes the source, so collection suggestions work too (D-057).
+- Long files are read in parts with progress; you can stop and continue later, and parts already read are not sent to the AI again.
+- Uploaded files are kept with your account and deleted with it. New settings: `STORAGE_DRIVER`, `STORAGE_DIR` (Docker: the `uploads` volume).
+
 ### Added — 2026-12-03 (Collection suggestions)
 - After a capture, the Learning Inbox suggests collections for it: the matching show, season or episode you already have, or a new one to create from the source title (for example "Friends S01E04" → Episode 4 under Season 1) (D-056).
 - Nothing is filed or created until you choose; at the smart and highly automated levels, confident existing collections are pre-selected.

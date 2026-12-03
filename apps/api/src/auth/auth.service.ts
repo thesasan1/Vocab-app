@@ -1,3 +1,4 @@
+import { StorageService } from '../storage/storage.service';
 import { ConflictException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Logger as NestLogger } from '@nestjs/common';
 import { AuthTokenPurpose, Prisma } from '@prisma/client';
@@ -53,6 +54,7 @@ export class AuthService {
     private readonly accessTokens: AccessTokenService,
     private readonly email: EmailService,
     @Inject(ENV) private readonly env: Env,
+    private readonly storage: StorageService,
   ) {}
 
   async register(input: SignUpInput, meta: ClientMeta): Promise<IssuedSession> {
@@ -222,6 +224,8 @@ export class AuthService {
       throw new ForbiddenException(err('WRONG_PASSWORD', 'Password is incorrect'));
     }
     await this.prisma.user.delete({ where: { id: userId } });
+    // Uploaded files go with the account (D-057).
+    await this.storage.deletePrefix(StorageService.userPrefix(userId));
   }
 
   // ───────────────────────── internals ─────────────────────────

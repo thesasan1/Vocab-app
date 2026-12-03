@@ -30,6 +30,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-vocab}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-vocab}
       REDIS_URL: redis://redis:6379
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+    # Uploaded files (D-057). Back this volume up with the database.
+    volumes: [uploads:/data/uploads]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }
@@ -67,3 +69,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+  uploads:
