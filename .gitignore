@@ -10,3 +10,6 @@ coverage/
 
 # Database backups (docker-compose.prod.yml)
 /backups/
+
+# Uploaded files (D-057)
+apps/api/storage/

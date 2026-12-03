@@ -1,3 +1,4 @@
+import { StorageModule } from './storage/storage.service';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule, type ThrottlerStorage } from '@nestjs/throttler';
@@ -26,6 +27,7 @@ import { AlertsModule } from './common/alerts';
     ConfigModule,
     AlertsModule,
     PrismaModule,
+    StorageModule,
     EmailModule,
     ThrottlerStorageModule,
     ThrottlerModule.forRootAsync({

@@ -46,6 +46,9 @@ export const envSchema = z
     REMINDER_SCHEDULER: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
     /** Run the background job worker (capture extraction) in this process. Safe on several replicas: jobs are claimed with SKIP LOCKED (D-051). */
     JOB_WORKER: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+    /** Where uploaded files are kept (D-057): a directory (`local`, mount a volume in production) or `memory` for tests. */
+    STORAGE_DRIVER: z.enum(['local', 'memory']).default('local'),
+    STORAGE_DIR: z.string().min(1).default('./storage'),
     /** Request header carrying the visitor's country from a trusted edge proxy (D-048); the client IP is looked up when it is missing. */
     GEO_COUNTRY_HEADER: z.string().min(1).default('cf-ipcountry'),
     AI_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(60),

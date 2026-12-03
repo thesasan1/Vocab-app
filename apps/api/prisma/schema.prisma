@@ -710,6 +710,8 @@ enum CaptureStatus {
   PROCESSING
   READY
   FAILED
+  /// The learner stopped a long file part-way (D-057); items found so far stay.
+  CANCELLED
 }
 
 /// Something the learner pasted or shared, split into inbox items (D-051).
@@ -728,6 +730,14 @@ model Capture {
   autoSaved                     Int           @default(0)
   /// AI was off: items are raw lines for the learner to complete.
   manual                        Boolean       @default(false)
+  /// D-057: an imported file. `text` holds what was read from it; the original is in storage.
+  fileName                      String?
+  fileFormat                    String?
+  fileSize                      Int?
+  storageKey                    String?
+  /// Long text is read in parts, one AI request each; `chunksDone` is the progress.
+  chunkCount                    Int           @default(1)
+  chunksDone                    Int           @default(0)
   /// D-056: where this text could be filed ({existing, create}); advice until the learner applies it.
   collectionSuggestion          Json?
   collectionSuggestionAppliedAt DateTime?     @db.Timestamptz(3)

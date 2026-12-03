@@ -11,3 +11,4 @@ export * from './capture.js';
 export * from './provenance.js';
 export * from './duplicates.js';
 export * from './collection-suggestions.js';
+export * from './file-import.js';

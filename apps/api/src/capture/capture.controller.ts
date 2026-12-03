@@ -1,6 +1,10 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
+  captureFileFieldsSchema,
+  type CaptureFileFields,
+  IMPORT_FILE_MAX_BYTES,
   applyCollectionSuggestionSchema,
   type ApplyCollectionSuggestionInput,
   approveInboxItemSchema,
@@ -20,6 +24,12 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { CaptureService } from './capture.service';
 import { InboxService } from './inbox.service';
 
+/** Multer reads multipart file names as Latin-1; browsers send UTF-8. */
+function utf8Name(name: string): string {
+  const fixed = Buffer.from(name, 'latin1').toString('utf8');
+  return fixed.includes('\uFFFD') ? name : fixed;
+}
+
 @ApiTags('capture')
 @ApiBearerAuth()
 @Controller('capture')
@@ -32,6 +42,32 @@ export class CaptureController {
     const r = await this.capture.submit(u.userId, body);
     res.status(r.reused ? 200 : r.capture.status === 'processing' ? 202 : 201);
     return r;
+  }
+
+  /**
+   * Import a text file (D-057): multipart field `file` (TXT, Markdown, SRT, WebVTT, CSV; up to 1 MB),
+   * with optional `sourceTitle` and `collectionId`. Same responses as a paste.
+   */
+  @Post('file')
+  // No `dest`: multer keeps the upload in memory (at most 1 MB), nothing touches the disk unchecked.
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: IMPORT_FILE_MAX_BYTES, files: 1, fields: 5, fieldSize: 1000 } }))
+  async submitFile(
+    @CurrentUser() u: AuthContext,
+    @UploadedFile() file: { originalname: string; buffer: Buffer; mimetype: string } | undefined,
+    @Body(new ZodValidationPipe(captureFileFieldsSchema)) body: CaptureFileFields,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const upload = file ? { originalname: utf8Name(file.originalname), buffer: file.buffer, mimetype: file.mimetype } : undefined;
+    const r = await this.capture.submitFile(u.userId, upload, body);
+    res.status(r.reused ? 200 : r.capture.status === 'processing' ? 202 : 201);
+    return r;
+  }
+
+  /** Stop reading a long file; items found so far stay (D-057). */
+  @Post(':id/cancel')
+  @HttpCode(200)
+  cancel(@CurrentUser() u: AuthContext, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.capture.cancel(u.userId, id);
   }
 
   @Get()

@@ -1,7 +1,7 @@
 'use client';
 
-import { CATEGORY_SLUGS, CAPTURE_TEXT_MAX, type CategorySlug } from '@vocab/shared';
-import { Check, CheckCheck, ExternalLink, FolderTree, Inbox as InboxIcon, Pencil, RotateCcw, Sparkles, Wand2, X } from 'lucide-react';
+import { CATEGORY_SLUGS, CAPTURE_TEXT_MAX, IMPORT_ACCEPT, type CategorySlug } from '@vocab/shared';
+import { Check, CheckCheck, ExternalLink, FileUp, FolderTree, Square, Inbox as InboxIcon, Pencil, RotateCcw, Sparkles, Wand2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { CollectionSuggestionCard } from '@/components/collection-suggestion';
@@ -207,6 +207,8 @@ function CaptureCard({ collections, onReady, onFiled }: { collections: Collectio
   const aiEnabled = useAiEnabled();
   const [capture, setCapture] = useState<CaptureDto | null>(null);
   const [reused, setReused] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const im = t.importFile;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -217,7 +219,8 @@ function CaptureCard({ collections, onReady, onFiled }: { collections: Collectio
     const id = setInterval(() => {
       api.request<CaptureDto>(`/capture/${capture.id}`).then((c) => {
         setCapture(c);
-        if (c.status === 'ready') onReady();
+        // A long file shows its items part by part.
+        if (c.status !== 'processing' || c.progress.done !== capture.progress.done) onReady();
       }, () => undefined);
     }, 1500);
     return () => clearInterval(id);
@@ -229,19 +232,44 @@ function CaptureCard({ collections, onReady, onFiled }: { collections: Collectio
     const text = String(f.get('text') ?? '').trim();
     const sourceTitle = String(f.get('sourceTitle') ?? '').trim();
     const collectionId = String(f.get('collectionId') ?? '');
-    if (!text) return setError(t.errors.field.required);
+    const file = f.get('file');
+    const hasFile = file instanceof File && file.size > 0;
+    if (!text && !hasFile) return setError(t.errors.field.required);
     setBusy(true);
     setError(null);
     try {
-      const r = await api.request<{ capture: CaptureDto; reused: boolean }>('/capture', { method: 'POST', body: { text, ...(sourceTitle ? { sourceTitle } : {}), ...(collectionId ? { collectionId } : {}) } });
+      let r: { capture: CaptureDto; reused: boolean };
+      if (hasFile) {
+        // File import (D-057): the server reads the text out of the file.
+        const body = new FormData();
+        body.append('file', file);
+        if (sourceTitle) body.append('sourceTitle', sourceTitle);
+        if (collectionId) body.append('collectionId', collectionId);
+        r = await api.request<{ capture: CaptureDto; reused: boolean }>('/capture/file', { method: 'POST', body });
+      } else {
+        r = await api.request<{ capture: CaptureDto; reused: boolean }>('/capture', { method: 'POST', body: { text, ...(sourceTitle ? { sourceTitle } : {}), ...(collectionId ? { collectionId } : {}) } });
+      }
       setCapture(r.capture);
       setReused(r.reused);
       if (r.capture.status !== 'processing') onReady();
-      if (!r.reused) formRef.current?.reset();
+      if (!r.reused) {
+        formRef.current?.reset();
+        setFileName(null);
+      }
     } catch (err) {
       setError(errorMessage(err, t));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function stop() {
+    if (!capture) return;
+    try {
+      setCapture(await api.request<CaptureDto>(`/capture/${capture.id}/cancel`, { method: 'POST', body: {} }));
+      onReady();
+    } catch (err) {
+      setError(errorMessage(err, t));
     }
   }
 
@@ -262,7 +290,24 @@ function CaptureCard({ collections, onReady, onFiled }: { collections: Collectio
       {aiEnabled === false && <p className="mt-1 text-sm text-muted-foreground">{l.aiOff}</p>}
       <form ref={formRef} onSubmit={submit} noValidate className="mt-4 space-y-4">
         {error && <Alert tone="error">{error}</Alert>}
-        <TextareaField label={l.text} name="text" rows={5} maxLength={CAPTURE_TEXT_MAX} placeholder={l.textPlaceholder} dir="auto" required />
+        <TextareaField label={l.text} name="text" rows={5} maxLength={CAPTURE_TEXT_MAX} placeholder={l.textPlaceholder} dir="auto" />
+        <div>
+          <label htmlFor="capture-file" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium">
+            <FileUp className="size-4" aria-hidden /> {im.label}
+          </label>
+          <input
+            id="capture-file"
+            name="file"
+            type="file"
+            accept={IMPORT_ACCEPT}
+            aria-describedby="capture-file-hint"
+            onChange={(e) => setFileName(e.currentTarget.files?.[0]?.name ?? null)}
+            className="block w-full text-sm text-muted-foreground file:me-3 file:rounded-lg file:border file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground hover:file:bg-surface-2"
+          />
+          <p id="capture-file-hint" className="mt-1 text-xs text-muted-foreground">
+            {fileName ? im.chosen(fileName) : im.hint}
+          </p>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={l.source} name="sourceTitle" maxLength={200} placeholder={l.sourcePlaceholder} dir="auto" />
           <SelectField label={l.collection} name="collectionId" placeholder={l.noCollection} options={flattenTree(buildTree(collections)).map(({ node, trail }) => ({ value: node.id, label: trail.join(' › ') }))} />
@@ -282,13 +327,32 @@ function CaptureCard({ collections, onReady, onFiled }: { collections: Collectio
         />
       )}
       <div role="status" aria-live="polite" className="mt-3 text-sm">
-        {capture?.status === 'processing' && <p className="text-muted-foreground">{l.reading}</p>}
+        {capture?.status === 'processing' &&
+          (capture.progress.total > 1 ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-muted-foreground">{im.readingPart(capture.progress.done + 1, capture.progress.total)}</span>
+              <progress className="h-1.5 w-32 accent-[var(--accent)]" value={capture.progress.done} max={capture.progress.total} aria-hidden />
+              <Button size="sm" variant="secondary" onClick={stop}>
+                <Square aria-hidden /> {im.stop}
+              </Button>
+            </div>
+          ) : (
+            <p className="text-muted-foreground">{l.reading}</p>
+          ))}
+        {capture?.status === 'cancelled' && (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-foreground">{im.stopped(capture.progress.done, capture.progress.total)}</span>
+            <Button size="sm" variant="secondary" onClick={retry}>
+              <RotateCcw aria-hidden /> {im.resume}
+            </Button>
+          </div>
+        )}
         {capture?.status === 'ready' && <p className="text-muted-foreground">{reused ? l.sameText : [l.found(capture.itemCount), capture.autoSaved ? l.autoSavedN(capture.autoSaved) : ''].filter(Boolean).join(' ')}</p>}
         {capture?.status === 'failed' && (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-foreground">{l.failed}</span>
+            <span className="text-foreground">{capture.progress.done > 0 && (capture.error === 'PLAN_LIMIT' || capture.error === 'AI_RATE_LIMITED') ? im.limit : l.failed}</span>
             <Button size="sm" variant="secondary" onClick={retry}>
-              <RotateCcw aria-hidden /> {l.retry}
+              <RotateCcw aria-hidden /> {capture.progress.done > 0 ? im.resume : l.retry}
             </Button>
           </div>
         )}
