@@ -24,7 +24,7 @@ docs/                  Architecture, database, learning engine, deployment, secu
 | --- | --- |
 | Web | Next.js (App Router), React, Tailwind, service worker + Web Push |
 | API | NestJS 11 (Express 5), Prisma, PostgreSQL 16, Redis 7 (shared rate limits) |
-| AI | OpenAI (optional) or off; a deterministic mock in development only |
+| AI | OpenRouter (free models) or OpenAI, or off; a deterministic mock in development only |
 | Ops | Docker Compose, JSON logs with request ids, webhook alerts, `/readyz`, daily verified backups |
 
 ## Run it locally (5 minutes)
@@ -40,6 +40,8 @@ pnpm --filter @vocab/shared build && pnpm --filter @vocab/learning-engine build
 (cd apps/api && npx prisma migrate deploy && pnpm build && pnpm start)   # http://localhost:4000 (Swagger: /api/docs)
 pnpm --filter @vocab/web dev                 # http://localhost:3000
 ```
+
+For real AI, set `OPENROUTER_API_KEY` and the model name (`OPENROUTER_MODEL`) in `apps/api/.env`, then run `pnpm --filter @vocab/api ai:check`.
 
 Sign up at http://localhost:3000. The verification link appears in the API console. Switch the interface between English and فارسی in Settings.
 

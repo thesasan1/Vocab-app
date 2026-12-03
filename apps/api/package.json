@@ -12,7 +12,8 @@
     "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate dev",
     "test:integration": "jest -c jest.integration.config.js",
-    "db:seed": "node dist/prisma/seed.js"
+    "db:seed": "node dist/prisma/seed.js",
+    "ai:check": "node dist/src/ai/check.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.12",

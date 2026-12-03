@@ -1,4 +1,5 @@
-import { costMicroUsd, extractJsonText, OpenAiProvider, openRouterProvider } from './openai.provider';
+import { hint } from './check';
+import { costMicroUsd, describeAi, extractJsonText, OpenAiProvider, openRouterProvider } from './openai.provider';
 import { AiPermanentError, AiTransientError } from './provider';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -66,5 +67,26 @@ describe('OpenRouter', () => {
   it('records free models at zero cost', () => {
     expect(costMicroUsd('google/gemma-4-31b-it:free', 1000, 1000)).toBe(0);
     expect(costMicroUsd('openrouter/free', 1000, 1000)).toBe(0);
+  });
+});
+
+describe('provider errors and setup hints', () => {
+  it('puts the provider reason in the error, never the key', async () => {
+    const fetchImpl = (async () => new Response(JSON.stringify({ error: { message: 'No endpoints found matching your data policy' } }), { status: 404 })) as typeof fetch;
+    const p = openRouterProvider('sk-or-secret', 'meta-llama/llama-3.3-70b-instruct:free', 'http://localhost:3000', fetchImpl);
+    const err = await p.complete({ system: 's', user: 'u', timeoutMs: 1000 }).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(AiPermanentError);
+    expect((err as Error).message).toBe('AI provider openrouter returned 404 for model meta-llama/llama-3.3-70b-instruct:free: No endpoints found matching your data policy');
+    expect((err as Error).message).not.toContain('secret');
+    expect(hint((err as Error).message)).toMatch(/privacy/);
+  });
+
+  it('keeps 429 retryable and explains common setup problems', async () => {
+    const fetchImpl = (async () => new Response('busy', { status: 429 })) as typeof fetch;
+    const err = await openRouterProvider('k', 'x:free', 'http://a', fetchImpl).complete({ system: 's', user: 'u', timeoutMs: 1000 }).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(AiTransientError);
+    expect(hint('AI provider openrouter returned 401 for model x: User not found.')).toMatch(/key was refused/);
+    expect(hint('AI provider openrouter returned 400 for model foo: foo is not a valid model ID')).toMatch(/model id is wrong/);
+    expect(describeAi({ name: 'mock', isMock: true })).toMatch(/AI_PROVIDER=openrouter/);
   });
 });

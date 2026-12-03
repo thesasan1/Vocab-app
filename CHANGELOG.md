@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed — 2026-12-04 (AI setup)
+- `apps/api/.env` is now read when the API starts with `pnpm start`; before, keys put there were ignored and the mock AI answered. Values set in the environment (Docker, CI) still win.
+- AI failures now record the provider's own reason (wrong key, unknown model, no free endpoint, rate limit) in the log and the AI request history. The startup log says which AI and model are in use.
+- New `pnpm --filter @vocab/api ai:check` sends one test request and explains what to fix.
+- `.env.production.example` now has the OpenRouter settings (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL`); `AI_MODEL` only applies to `AI_PROVIDER=openai`.
+- Only two settings are needed for real AI: `OPENROUTER_API_KEY` and the model name. When the key is set and `AI_PROVIDER` is unset or still `mock`, OpenRouter is used; the model may be given as `OPENROUTER_MODEL` or `AI_MODEL`.
+
 ### Added — 2026-12-03 (Assistant tools)
 - The assistant can analyse your recent reviews (recall by category, items you keep missing, recent mistakes) and give advice, and build a short quiz from your notebook or a collection that you answer right in the chat. Quizzes don't change your review schedule (D-060).
 - It can also move entries between collections, take them out of a collection, and change an entry's meaning, example or context. The confirmation card shows the old and new value, and the change is kept in the entry's history.

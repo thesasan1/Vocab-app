@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { AiPermanentError, AiTransientError, type AiCompletion, type AiCompletionRequest, type AiProvider } from './provider';
 
 /**
@@ -44,13 +45,43 @@ export class OpenAiProvider implements AiProvider {
     } finally {
       clearTimeout(timer);
     }
-    if (res.status === 429 || res.status >= 500) throw new AiTransientError(`AI provider returned ${res.status}`);
-    if (!res.ok) throw new AiPermanentError(`AI provider returned ${res.status}`);
+    if (!res.ok) {
+      // The provider's own reason (bad key, unknown model, no free endpoint…) makes setup problems visible in the log and in AIRequest.error.
+      const detail = await providerError(res);
+      const message = `AI provider ${this.name} returned ${res.status} for model ${this.model}${detail ? `: ${detail}` : ''}`;
+      Logger.warn(message, 'AiProvider');
+      if (res.status === 429 || res.status >= 500) throw new AiTransientError(message);
+      throw new AiPermanentError(message);
+    }
     const body = (await res.json()) as { model?: string; choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
     const text = body.choices?.[0]?.message?.content;
     if (!text) throw new AiTransientError('AI provider returned no content');
     return { text: extractJsonText(text), model: body.model ?? this.model, inputTokens: body.usage?.prompt_tokens, outputTokens: body.usage?.completion_tokens };
   }
+}
+
+/** The error message an OpenAI-compatible API puts in its body, trimmed; never the request or the key. */
+async function providerError(res: Response): Promise<string | null> {
+  try {
+    const text = await res.text();
+    try {
+      const body = JSON.parse(text) as { error?: { message?: unknown } | string; message?: unknown };
+      const m = typeof body.error === 'string' ? body.error : typeof body.error?.message === 'string' ? body.error.message : typeof body.message === 'string' ? body.message : null;
+      if (m) return m.slice(0, 300);
+    } catch {
+      /* not JSON */
+    }
+    return text.trim().slice(0, 300) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** One line describing which AI the API will use, for the startup log. */
+export function describeAi(provider: { name: string; isMock: boolean; model?: string }): string {
+  if (provider.isMock) return 'AI: mock (canned answers, development only). For real AI set AI_PROVIDER=openrouter and OPENROUTER_API_KEY.';
+  if (provider.name === 'none') return 'AI: off (AI_PROVIDER=none)';
+  return `AI: ${provider.name}, model ${provider.model}`;
 }
 
 /**
