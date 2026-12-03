@@ -12,6 +12,7 @@ export function SettingsNav() {
     ['plan', t.billing.navPlan],
     ['appearance', t.settings.appearance],
     ['preferences', t.settings.navLearning],
+    ['automation', t.automation.title],
     ['reminders', t.settings.reminders],
     ['notifications', t.settings.notifTypes],
     ['password', t.settings.security],

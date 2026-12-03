@@ -374,3 +374,13 @@
 - **Inbox:** `InboxItem` (pending / approved / rejected) with `userEdited`, `duplicateOfId` and `entryId`. Approval claims the item first (no double entries), then uses the normal entry creation (duplicate check, plan limit, first review cycle), adds the sentence and source as a context, and joins the capture's collection. A duplicate is refused unless the learner chooses "Add as context". Batch approve handles each item on its own.
 - **AI off:** each line becomes an item with no category; the learner chooses one before approving. Nothing is faked.
 - **Later (same phase):** regenerate one item, automation levels, Quick Add drafts.
+
+## D-052 — Inbox automation levels, regenerate and Quick Add drafts
+- **Date:** 2026-12-03
+- **Levels** (`UserSettings.automationLevel`, default `assisted`):
+  - `assisted`: the AI suggests, the learner approves every item (unchanged behaviour).
+  - `smart`: items whose every scored field reaches the threshold are grouped as "Confident" with one "Approve confident" button; Quick Add drafts are completed in the background.
+  - `auto`: after extraction, confident items with a category and no duplicate are saved to the notebook without a tap (`InboxItem.autoApproved`, `Capture.autoSaved`); uncertain items and duplicates stay in the inbox. Runs before the capture shows as ready, so the learner sees the result at once.
+- **Confidence is field level:** `isConfident` requires both the category and the term scores at or above `autoSaveConfidence` (0.7 to 0.99, default 0.9). One weak field is enough to send an item to review.
+- **Regenerate:** an untouched item gets a fresh full set of AI fields; a learner-edited item (or a Quick Add draft) only gets its empty fields filled. AI never overwrites the learner. Uses the normal suggestion path (rate limit, plan quota, validation, logging).
+- **Quick Add drafts:** "Save to inbox for later" on the add form needs only the term. The typed values count as the learner's own (`userEdited`); above `assisted`, an `inbox.enrich` job fills the empty fields. A quota or rate-limit failure leaves the draft as typed.

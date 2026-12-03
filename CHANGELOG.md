@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-03 (Inbox automation)
+- Settings → AI automation: AI assisted (default), Smart, or Highly automated, with a required confidence (D-052).
+- Smart groups confident items for one-tap approval; Highly automated saves them for you, and anything uncertain waits in the inbox.
+- Regenerate AI details for an inbox item (your own edits are kept).
+- Quick Add: "Save to inbox for later" with just the term.
+- Inbox tabs: Waiting, Saved, Rejected.
+
 ### Added — 2026-12-03 (Learning Inbox)
 - Fixed a race in the collections E2E test (empty-state button).
 - Learning Inbox: paste subtitles, an article or notes; AI finds expressions, phrasal verbs and mistakes with the sentence they came from (D-051).

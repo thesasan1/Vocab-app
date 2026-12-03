@@ -27,6 +27,8 @@ export function formatters(locale: Locale) {
   const intl = LOCALE_META[locale].intl;
   return {
     num: (n: number) => n.toLocaleString(intl),
+    /** A 0..1 share as a percent (90% / ۹۰٪). */
+    percent: (x: number) => x.toLocaleString(intl, { style: 'percent', maximumFractionDigits: 0 }),
     /** A wall-clock time like "20:00" in the locale's style (8:00 PM / ۲۰:۰۰). */
     clock: (hhmm: string) => new Date(`1970-01-01T${hhmm}:00Z`).toLocaleTimeString(intl, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }),
     day: (ymd: string, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(intl, { ...opts, timeZone: 'UTC' }),

@@ -31,6 +31,8 @@ export interface UserSettings {
   quietHoursEnd: string | null;
   notificationsEnabled: boolean;
   reminderDays: number[];
+  automationLevel: 'assisted' | 'smart' | 'auto';
+  autoSaveConfidence: number;
 }
 
 interface SessionRow {
@@ -195,6 +197,97 @@ export function PreferencesSection() {
           <div className="flex items-center gap-3">
             <Button type="submit" loading={status === 'saving'}>
               {t.settings.savePreferences}
+            </Button>
+            {status === 'saved' && (
+              <span role="status" className="text-sm text-success">
+                {t.settings.saved}
+              </span>
+            )}
+          </div>
+        </form>
+      )}
+    </Section>
+  );
+}
+
+/* ───────────── AI automation (D-052) ───────────── */
+
+const THRESHOLDS = [0.7, 0.8, 0.9, 0.95] as const;
+
+export function AutomationSection() {
+  const { api } = useAuth();
+  const { t, fmt } = useI18n();
+  const a = t.automation;
+  const [settings, setSettings] = useState<UserSettings | null>(null);
+  const [level, setLevel] = useState<UserSettings['automationLevel']>('assisted');
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | { error: string }>('idle');
+
+  useEffect(() => {
+    api.request<UserSettings>('/me/settings').then((s) => {
+      setSettings(s);
+      setLevel(s.automationLevel);
+    }, (e: unknown) => setStatus({ error: errorMessage(e, t) }));
+  }, [api, t]);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const body = { automationLevel: level, autoSaveConfidence: Number(f.get('autoSaveConfidence') ?? settings?.autoSaveConfidence ?? 0.9) };
+    setStatus('saving');
+    try {
+      setSettings(await api.request<UserSettings>('/me/settings', { method: 'PATCH', body }));
+      setStatus('saved');
+    } catch (err) {
+      setStatus({ error: errorMessage(err, t) });
+    }
+  }
+
+  const levels = [
+    ['assisted', a.assisted, a.assistedHint],
+    ['smart', a.smart, a.smartHint],
+    ['auto', a.auto, a.autoHint],
+  ] as const;
+
+  return (
+    <Section title={a.title} hint={a.hint} testId="automation">
+      {!settings ? (
+        typeof status === 'object' ? <Alert tone="error">{status.error}</Alert> : <Skeleton className="h-40" />
+      ) : (
+        <form onSubmit={onSubmit} noValidate onChange={() => status !== 'idle' && setStatus('idle')} className="space-y-5">
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">{a.level}</legend>
+            <div className="space-y-2">
+              {levels.map(([value, label, hint]) => (
+                <label
+                  key={value}
+                  className={cn(
+                    'flex cursor-pointer items-start gap-3 rounded-xl border bg-surface px-4 py-3 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-accent/15',
+                    level === value && 'border-accent bg-accent-soft',
+                  )}
+                >
+                  <input type="radio" name="automationLevel" value={value} checked={level === value} onChange={() => setLevel(value)} className="mt-1 accent-[var(--color-accent)]" />
+                  <span>
+                    <span className="block text-sm font-medium">{label}</span>
+                    <span className="block text-sm text-muted-foreground">{hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {level !== 'assisted' && (
+            <SelectField
+              label={a.threshold}
+              name="autoSaveConfidence"
+              hint={a.thresholdHint}
+              defaultValue={String(THRESHOLDS.includes(settings.autoSaveConfidence as never) ? settings.autoSaveConfidence : 0.9)}
+              options={THRESHOLDS.map((v) => ({ value: String(v), label: fmt.percent(v) }))}
+              placeholder={t.common.notSet}
+            />
+          )}
+          {typeof status === 'object' && <Alert tone="error">{status.error}</Alert>}
+          <div className="flex items-center gap-3">
+            <Button type="submit" loading={status === 'saving'}>
+              {a.save}
             </Button>
             {status === 'saved' && (
               <span role="status" className="text-sm text-success">

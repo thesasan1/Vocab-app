@@ -6,6 +6,7 @@ export interface CaptureDto {
   sourceTitle: string | null;
   collectionId: string | null;
   itemCount: number;
+  autoSaved: number;
   manual: boolean;
   error: string | null;
   createdAt: string;
@@ -20,6 +21,9 @@ export interface InboxItemDto {
   data: Record<string, unknown>;
   sentence: string | null;
   lowConfidence: boolean;
+  confident: boolean;
+  source: 'capture' | 'quick_add';
+  autoApproved: boolean;
   userEdited: boolean;
   collectionIds: string[];
   sourceTitle: string | null;
@@ -34,6 +38,8 @@ export function meaningField(category: CategorySlug | null): 'meaningFa' | 'corr
 }
 
 /** Items "Approve all" can take without a decision: a category is set and the term isn't in the notebook yet. */
-export function readyToApprove(items: readonly InboxItemDto[]): string[] {
-  return items.filter((i) => i.status === 'pending' && i.category && !i.duplicateOf).map((i) => i.id);
+export function readyToApprove(items: readonly InboxItemDto[], onlyConfident = false): string[] {
+  return items.filter((i) => i.status === 'pending' && i.category && !i.duplicateOf && (!onlyConfident || i.confident)).map((i) => i.id);
 }
+
+export type AutomationLevel = 'assisted' | 'smart' | 'auto';

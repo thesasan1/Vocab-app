@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { Theme, UserSettings } from '@prisma/client';
+import type { AutomationLevel, Theme, UserSettings } from '@prisma/client';
 import type { UpdateSettingsInput } from '@vocab/shared';
 import { toPublicUser } from '../auth/auth.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -23,8 +23,8 @@ export class UsersService {
   }
 
   async updateSettings(userId: string, input: UpdateSettingsInput) {
-    const { theme, ...rest } = input;
-    const data = { ...rest, ...(theme ? { theme: theme.toUpperCase() as Theme } : {}) };
+    const { theme, automationLevel, ...rest } = input;
+    const data = { ...rest, ...(theme ? { theme: theme.toUpperCase() as Theme } : {}), ...(automationLevel ? { automationLevel: automationLevel.toUpperCase() as AutomationLevel } : {}) };
     const s = await this.prisma.userSettings.upsert({ where: { userId }, update: data, create: { userId, ...data } });
     return toSettingsDto(s);
   }
@@ -63,5 +63,7 @@ function toSettingsDto(s: UserSettings) {
     quietHoursEnd: s.quietHoursEnd,
     notificationsEnabled: s.notificationsEnabled,
     reminderDays: [...s.reminderDays].sort((a, b) => a - b),
+    automationLevel: s.automationLevel.toLowerCase() as 'assisted' | 'smart' | 'auto',
+    autoSaveConfidence: s.autoSaveConfidence,
   };
 }

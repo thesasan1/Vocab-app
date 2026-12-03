@@ -24,7 +24,7 @@ test('capture text, then approve, edit and approve the rest from the Learning In
 
   await main.getByRole('button', { name: 'Edit: break the ice' }).click();
   await main.getByLabel('Meaning (Persian)').fill('یخ را شکستن');
-  await main.getByRole('button', { name: 'Save' }).click();
+  await main.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(main.getByText('یخ را شکستن')).toBeVisible();
 
   await main.getByRole('button', { name: /Approve all/ }).click();
@@ -39,4 +39,47 @@ test('capture text, then approve, edit and approve the rest from the Learning In
   await main.getByLabel('Text to capture').fill(TEXT);
   await main.getByRole('button', { name: 'Find items' }).click();
   await expect(main.getByText('You already captured this text.')).toBeVisible();
+});
+
+test('automation levels, regenerate, and Quick Add drafts (D-052)', async ({ page }) => {
+  await signUp(page);
+  const main = page.locator('main');
+
+  // Smart: confident items are grouped and approved in one tap.
+  await page.goto('/settings#automation');
+  const section = page.getByTestId('automation');
+  await section.getByLabel('Smart').check();
+  await section.getByLabel('Required confidence').selectOption({ label: '80%' });
+  await section.getByRole('button', { name: 'Save automation' }).click();
+  await expect(section.getByRole('status')).toHaveText('Saved.');
+
+  await page.goto('/inbox');
+  await main.getByLabel('Text to capture').fill(TEXT);
+  await main.getByRole('button', { name: 'Find items' }).click();
+  await expect(main.getByRole('heading', { name: 'Confident (2)' })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', { name: 'Needs a look (1)' })).toBeVisible();
+  await main.getByRole('button', { name: 'Regenerate: put off' }).click();
+  await expect(main.getByText('New AI details for “put off”.')).toBeVisible();
+  await main.getByRole('button', { name: /Approve confident/ }).click();
+  await expect(main.getByText('2 items added to your notebook.')).toBeVisible();
+  await main.getByRole('button', { name: 'Saved' }).click();
+  await expect(main.getByTestId('inbox-item')).toHaveCount(2);
+
+  // Highly automated: a confident item is saved without a tap.
+  await page.goto('/settings#automation');
+  await section.getByLabel('Highly automated').check();
+  await section.getByRole('button', { name: 'Save automation' }).click();
+  await expect(section.getByRole('status')).toHaveText('Saved.');
+  await page.goto('/inbox');
+  await main.getByLabel('Text to capture').fill('Okay, let’s call it a day.');
+  await main.getByRole('button', { name: 'Find items' }).click();
+  await expect(main.getByText('Found 1 item. 1 saved to your notebook automatically.')).toBeVisible({ timeout: 15_000 });
+
+  // Quick Add: save just the term for later.
+  await page.goto('/notebook/new');
+  await main.getByLabel('Expression', { exact: true }).fill('on the fence');
+  await main.getByRole('button', { name: 'Save to inbox for later' }).click();
+  await expect(main.getByText('“on the fence” is waiting in your Learning Inbox.')).toBeVisible();
+  await page.goto('/inbox');
+  await expect(main.getByTestId('inbox-item').filter({ hasText: 'on the fence' }).getByText('Quick Add draft')).toBeVisible();
 });

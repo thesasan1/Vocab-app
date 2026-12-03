@@ -23,6 +23,7 @@ export function toCaptureDto(c: Capture) {
     sourceTitle: c.sourceTitle,
     collectionId: c.collectionId,
     itemCount: c.itemCount,
+    autoSaved: c.autoSaved,
     manual: c.manual,
     error: c.error,
     createdAt: c.createdAt.toISOString(),
@@ -36,6 +37,8 @@ export function toCaptureDto(c: Capture) {
 @Injectable()
 export class CaptureService implements OnModuleInit {
   private readonly log = new Logger(CaptureService.name);
+  /** Runs after AI extraction saved the items (the inbox applies the automation level here). */
+  private afterExtract: ((capture: Capture) => Promise<void>) | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -53,6 +56,10 @@ export class CaptureService implements OnModuleInit {
         });
       },
     });
+  }
+
+  onExtracted(fn: (capture: Capture) => Promise<void>) {
+    this.afterExtract = fn;
   }
 
   async submit(userId: string, input: CaptureTextInput, now = new Date()) {
@@ -146,9 +153,13 @@ export class CaptureService implements OnModuleInit {
           position,
         })),
       });
-      await tx.capture.update({ where: { id: captureId }, data: { status: 'READY', itemCount: items.length, error: null } });
+      await tx.capture.update({ where: { id: captureId }, data: { itemCount: items.length, error: null } });
     });
     this.log.log(`Capture ${captureId}: ${items.length} item(s)`);
+    // Automation runs before the capture shows as ready, so the learner sees its result at once.
+    // It never blocks the capture: a failure here leaves the items pending.
+    if (this.afterExtract) await this.afterExtract(capture).catch((e: Error) => this.log.warn(`Automation for capture ${captureId} failed: ${e.message}`));
+    await this.prisma.capture.update({ where: { id: captureId }, data: { status: 'READY' } });
   }
 
   private async saveManual(capture: Capture) {
