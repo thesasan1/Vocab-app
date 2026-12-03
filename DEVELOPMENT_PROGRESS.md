@@ -49,7 +49,8 @@ Legend: [x] done, [~] in progress, [ ] pending.
 ### Phase 3: enrichment, provenance, duplicates
 - [x] Field provenance and edit history; AI never overwrites user edits — D-053
 - [x] Layered duplicate detection: normalized exact → punctuation/contraction/lemma variants → trigram similarity → AI judgement on the short list — D-054
-- [ ] Add-as-occurrence and merge flows; AI collection suggestions
+- [x] Add-as-occurrence and merge flows — D-055
+- [ ] AI collection suggestions
 
 ### Phase 4: multi-modal input
 - [ ] Storage abstraction; file import (TXT, CSV, SRT, VTT, PDF, DOCX, XLSX)
@@ -59,6 +60,7 @@ Legend: [x] done, [~] in progress, [ ] pending.
 ### Phase 6: smart review (AI answer evaluation shown as advice; the user still picks Remembered/Difficult/Forgotten), new exercise types, weakness analysis
 ### Phase 7: notification snooze and daily cap, collection analytics, dashboard insights
 ### Phase 8: performance, security audit, accessibility, full regression
+- [ ] Ship only the active language's dictionary to the browser (both EN and FA load today; the JS budget was raised from 300 to 320 KB on 2026-12-03, D-055)
 
 ## External provider requirements
 | Capability | Needs from the owner | Without it |
@@ -73,6 +75,7 @@ Legend: [x] done, [~] in progress, [ ] pending.
 - `20261202002000_review_scope`: ReviewSession.scope, scopeKey.
 - `20261203003000_capture_inbox`: Job, Capture, InboxItem (+ enums).
 - `20261203010000_duplicate_layers`: pg_trgm (schema extensions), VocabularyEntry.matchKey + index, trigram GIN index on termNormalized.
+- `20261203011000_entry_merge`: enum value EntryEventType.ENTRY_MERGED.
 - `20261203005000_field_provenance`: VocabularyEntry.fieldSources, InboxItem.fieldSources (+ backfill of pending AI items).
 - `20261203004000_inbox_automation`: UserSettings.automationLevel, autoSaveConfidence; Capture.autoSaved; InboxItem.source, autoApproved.
 

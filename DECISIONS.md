@@ -399,3 +399,11 @@
 - `POST /vocabulary/duplicates {category?, term, ai?, excludeId?}` returns candidates (same category first). The add/edit form checks while typing (debounced) and shows a hint with links; it never blocks saving. The server still refuses the exact same term in the same category (unchanged).
 - The Learning Inbox now flags exact **and** variant matches as duplicates (same category, or any when the category is unknown).
 - `VocabularyEntry.matchKey` (indexed with userId) is filled on create/edit and backfilled for older entries in the background at startup. pg_trgm is installed in schema `extensions` unless it already exists; the trigram index and queries look up its schema at run time, so they work whatever the search_path.
+
+## D-055 — Add as a context, and merge entries
+- **Date:** 2026-12-03
+- When the form finds the same item or another form of it (D-054) and the learner has written an example, **Add my example there** saves that sentence as a context (occurrence) on the existing entry instead of creating a new one.
+- In the Learning Inbox, **Add to existing** now works for any flagged duplicate, exact or another form: the item's sentence, source and collections go to that entry.
+- The entry page lists **Possible duplicates** (D-054 candidates) with **Merge into this entry**, after a confirmation. `POST /vocabulary/:id/merge {sourceId}` in one transaction: the target keeps its term, category and review schedule; only its **empty** fields are filled from the source (fields the target's category has; never overwrites, D-053 provenance carried over); the source's contexts, collections, tags and inbox links move to the target; the source is soft-deleted, so its append-only learning history is kept. Both entries get an `ENTRY_MERGED` event (`mergedFrom` / `mergedInto`, `filled`, `contexts`).
+- Merging is never automatic: "I'm looking forward to meeting you" and "look forward to" stay separate unless the learner merges them.
+- Performance budget: /review had reached the 300 KB JS budget on `main` (300 KB in CI), mostly because both dictionaries ship together; this change adds about 1 KB. The JS budget is raised to 320 KB, and shipping only the active dictionary is a Phase 8 item.

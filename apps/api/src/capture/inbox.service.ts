@@ -232,7 +232,12 @@ export class InboxService implements OnModuleInit {
       const collectionIds = [...new Set([...item.collectionIds, ...(item.capture?.collectionId ? [item.capture.collectionId] : [])])];
       const live = collectionIds.length ? (await this.prisma.collection.findMany({ where: { userId, id: { in: collectionIds } }, select: { id: true } })).map((c) => c.id) : [];
       let entryId: string;
-      try {
+      // "Add to existing" (D-055): the flagged entry, exact or another form of the term (D-054).
+      const flagged = opts.addToExisting && item.duplicateOfId ? await this.prisma.vocabularyEntry.findFirst({ where: { id: item.duplicateOfId, userId, deletedAt: null }, select: { id: true } }) : null;
+      if (flagged) {
+        entryId = flagged.id;
+        if (live.length) await this.prisma.collectionEntry.createMany({ data: live.map((collectionId) => ({ collectionId, entryId })), skipDuplicates: true });
+      } else try {
         const entry = await this.vocabulary.create(userId, { category, term: item.term, data: categoryDataSchemas[category].parse(item.data), collectionIds: live, fieldSources: parseFieldSources(item.fieldSources) } as never, now);
         entryId = entry.id;
       } catch (e) {

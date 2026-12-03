@@ -46,11 +46,11 @@ Collections (D-049): nested collections, multi-collection membership, contexts p
 | Package | Result |
 | --- | --- |
 | learning-engine (Vitest) | 32 passed |
-| shared (Vitest) | 37 passed |
+| shared (Vitest) | 38 passed |
 | api unit (Jest) | 41 passed |
-| api integration (Jest + PostgreSQL 16 + Redis 7) | 116 (113 locally: 3 need Redis; 12 capture/inbox/automation; 2 provenance; 2 duplicates; 7 collections; 4 scoped review/practice; 5 billing; 7 notification types/preferences/email; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
+| api integration (Jest + PostgreSQL 16 + Redis 7) | 118 (115 locally: 3 need Redis; 12 capture/inbox/automation; 2 provenance; 4 duplicates and merge; 7 collections; 4 scoped review/practice; 5 billing; 7 notification types/preferences/email; 12 learning, 22 auth/account, 10 vocabulary, 6 reviews/archive, 8 AI, 8 notifications/push, 3 analytics, 3 practice, 1 request ids, 4 rate-limit storage) |
 | web unit (Vitest) | 39 passed |
-| web E2E (Playwright, desktop + mobile) | 109 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
+| web E2E (Playwright, desktop + mobile) | 111 passed, 3 skipped (phone-only tests on desktop, desktop-only budget on mobile) |
 | api typecheck, package typechecks | clean |
 | prisma validate + migrate deploy on PostgreSQL 16 | passed |
 

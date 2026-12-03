@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { createEntrySchema, duplicateCheckSchema, type DuplicateCheckInput, listEntriesQuerySchema, updateEntrySchema, type CreateEntryInput, type ListEntriesQuery, type UpdateEntryInput } from '@vocab/shared';
+import { createEntrySchema, duplicateCheckSchema, mergeEntriesSchema, type DuplicateCheckInput, type MergeEntriesInput, listEntriesQuerySchema, updateEntrySchema, type CreateEntryInput, type ListEntriesQuery, type UpdateEntryInput } from '@vocab/shared';
 import { CurrentUser, type AuthContext } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -49,6 +49,13 @@ export class VocabularyController {
   @Get('vocabulary/:id')
   get(@CurrentUser() u: AuthContext, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.vocabulary.get(u.userId, id);
+  }
+
+  /** Merge another entry into this one (D-055). */
+  @Post('vocabulary/:id/merge')
+  @HttpCode(200)
+  merge(@CurrentUser() u: AuthContext, @Param('id', new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(mergeEntriesSchema)) body: MergeEntriesInput) {
+    return this.vocabulary.merge(u.userId, id, body.sourceId);
   }
 
   @Get('vocabulary/:id/history')

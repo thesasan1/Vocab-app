@@ -177,6 +177,11 @@ export function eventLabel(type: string, data: unknown, t: Dict): string {
     const o = String((data as { outcome: unknown }).outcome).toLowerCase() as keyof Dict['outcomes'];
     return t.reviewedWith(t.outcomes[o] ?? o);
   }
+  if (type === 'entry_merged' && data && typeof data === 'object') {
+    const d = data as { mergedFrom?: { term?: string }; mergedInto?: { term?: string } };
+    if (d.mergedFrom?.term) return t.dupes.mergedFrom(d.mergedFrom.term);
+    if (d.mergedInto?.term) return t.dupes.mergedInto(d.mergedInto.term);
+  }
   if (type === 'entry_edited') {
     const names = editedFields(data).map((c) => fieldLabel(c.field, t));
     if (names.length) return t.editedFields(names.join(t.listSeparator));

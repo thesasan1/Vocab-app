@@ -347,6 +347,8 @@ enum EntryEventType {
   RECOVERY_CYCLE_STARTED
   STATUS_CHANGED
   MANUAL_STATUS_CHANGE
+  /// D-055: another entry was merged into this one, or this one into another.
+  ENTRY_MERGED
   CORRECTION
 }
 

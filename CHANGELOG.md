@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-03 (Merge and add as context)
+- When a term is already saved in another form, "Add my example there" saves your example on the existing entry instead (D-055).
+- The entry page lists possible duplicates and can merge one into it: contexts, collections and tags move over, only empty fields are filled, review history is kept.
+- Learning Inbox "Add to existing" also works for other forms of a saved term.
+
 ### Added — 2026-12-03 (Duplicate detection)
 - While you type a term, the form shows saved entries that are the same, another form of it ("broke the ice"), or similar, and can ask the AI whether a similar one is the same item (D-054). Saving is never blocked by the hint.
 - The Learning Inbox also flags other forms of terms you already saved.

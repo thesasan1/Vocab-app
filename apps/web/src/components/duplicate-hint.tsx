@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { CategorySlug } from '@vocab/shared';
 import { Button } from '@/components/ui/button';
+import { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n';
 import { useAiEnabled } from '@/lib/use-ai-status';
@@ -34,6 +36,9 @@ export function DuplicateHint({ formRef, category, excludeId, initialTerm }: { f
   const [asking, setAsking] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const seq = useRef(0);
+  const router = useRouter();
+  const [example, setExample] = useState('');
+  const [adding, setAdding] = useState<string | null>(null);
 
   useEffect(() => {
     const el = formRef.current?.querySelector<HTMLInputElement>('[name="term"]');
@@ -44,9 +49,14 @@ export function DuplicateHint({ formRef, category, excludeId, initialTerm }: { f
       timer = setTimeout(() => setTerm(el.value.trim()), DEBOUNCE_MS);
     };
     el.addEventListener('input', onInput);
+    // The learner's example sentence, which "Add my example there" saves as a context (D-055).
+    const ex = formRef.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>('[name="data.example"], [name="data.correctSentence"]');
+    const onExample = () => setExample(ex?.value.trim() ?? '');
+    ex?.addEventListener('input', onExample);
     return () => {
       clearTimeout(timer);
       el.removeEventListener('input', onInput);
+      ex?.removeEventListener('input', onExample);
     };
   }, [formRef, category]);
 
@@ -77,6 +87,18 @@ export function DuplicateHint({ formRef, category, excludeId, initialTerm }: { f
     }
   }
 
+  async function addExample(entryId: string) {
+    setAdding(entryId);
+    setAiError(null);
+    try {
+      await api.request(`/vocabulary/${entryId}/occurrences`, { method: 'POST', body: { sentence: example, locator: {} } });
+      router.push(`/notebook/${entryId}?context=added`);
+    } catch (e) {
+      setAiError(errorMessage(e, t));
+      setAdding(null);
+    }
+  }
+
   if (items.length === 0) return null;
   const strong = items.some((c) => c.layer !== 'similar');
   const unjudged = items.some((c) => c.layer === 'similar' && c.aiSame === undefined);
@@ -93,6 +115,11 @@ export function DuplicateHint({ formRef, category, excludeId, initialTerm }: { f
             <span className="text-xs text-muted-foreground">
               {t.categories[c.category]?.name ?? c.category} · {t.dupes.layers[c.layer]}
             </span>
+            {example && c.layer !== 'similar' && (
+              <Button type="button" size="sm" variant="secondary" onClick={() => addExample(c.id)} disabled={adding !== null}>
+                {t.dupes.addExample}
+              </Button>
+            )}
             {c.aiSame !== undefined && (
               <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-xs text-foreground" title={c.aiReason}>
                 <Sparkles className="size-3" aria-hidden />
