@@ -217,6 +217,17 @@ export const fa: Dict = {
     correction: 'اصلاحیه ثبت شد',
   },
   reviewedWith: (o) => `مرور شد: ${o}`,
+  editedFields: (fields) => `ویرایش: ${fields}`,
+  listSeparator: '، ',
+  provenance: {
+    term: 'عبارت',
+    ai: 'هوش مصنوعی',
+    aiEdited: 'هوش مصنوعی، ویرایش‌شده',
+    aiLabel: 'نوشتهٔ هوش مصنوعی',
+    aiEditedLabel: 'نوشتهٔ هوش مصنوعی، ویرایش‌شده توسط شما',
+    showChanges: 'نمایش تغییرات',
+    empty: '(خالی)',
+  },
   outcomes: {
     remembered: 'به یاد آوردم',
     difficult: 'سخت بود',

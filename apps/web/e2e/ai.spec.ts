@@ -47,6 +47,12 @@ test('AI suggestions fill only empty fields, after review, and nothing is saved 
   await expect(page).toHaveURL(/created=1/);
   await expect(main.getByText('very easy')).toBeVisible();
   await expect(main.getByText('خیلی آسان')).toBeVisible();
+
+  // Provenance (D-053): accepted AI fields are marked, edited ones say so, the learner's own are not
+  const field = (name: string) => main.locator('dt', { hasText: name });
+  await expect(field('Meaning (English)').getByText('AI, edited')).toBeVisible();
+  await expect(field('Register').getByText('AI', { exact: true })).toBeVisible();
+  await expect(field('Meaning (Persian)').getByText(/AI/)).toHaveCount(0);
 });
 
 test('the assistant works in Persian too', async ({ page, context }) => {

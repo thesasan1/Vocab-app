@@ -78,6 +78,8 @@ export function AiAssist({ formRef, category, onExpand }: { formRef: RefObject<H
       if (!el || v === undefined) continue;
       el.value = Array.isArray(v) ? v.join('\n') : String(v);
       el.dataset.ai = 'true';
+      // Kept after edits: the server compares it with the saved value to record provenance (D-053).
+      el.dataset.aiValue = el.value;
       el.addEventListener('input', () => delete el.dataset.ai, { once: true });
       el.addEventListener('change', () => delete el.dataset.ai, { once: true });
       if (!CATEGORY_FIELDS[category].find((f) => f.name === name)?.primary) secondary = true;

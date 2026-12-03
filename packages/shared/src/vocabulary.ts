@@ -39,10 +39,12 @@ export const updateEntrySchema = z
     term: z.string().trim().min(1).max(1000),
     data: z.record(z.string(), z.unknown()),
     tags: z.array(tagSchema).max(20),
+    /** Values the AI proposed for fields filled in this edit (D-053). */
+    aiValues: z.record(z.string().max(64), z.unknown()),
   })
   .partial()
   .strict()
-  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+  .refine((v) => Object.keys(v).some((k) => k !== 'aiValues'), 'Nothing to update');
 export type UpdateEntryInput = z.infer<typeof updateEntrySchema>;
 
 /** Validates a full replacement of an entry's data for its category. */

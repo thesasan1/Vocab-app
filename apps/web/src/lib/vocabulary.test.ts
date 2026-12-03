@@ -47,6 +47,8 @@ describe('helpers', () => {
 
   it('labels timeline events in both languages', () => {
     expect(eventLabel('review_recorded', { outcome: 'forgotten' }, en)).toBe('Reviewed: Forgotten');
+    expect(eventLabel('entry_edited', { fields: ['term', 'data'], changes: [{ field: 'term', from: 'a', to: 'b' }, { field: 'meaningEn', from: null, to: 'x' }] }, en)).toBe('Edited: Term, Meaning (English)');
+    expect(eventLabel('entry_edited', { fields: ['data'] }, en)).toBe('Edited');
     expect(eventLabel('mastery_confirmed', {}, fa)).toBe('تسلط تأیید شد');
     expect(eventLabel('something_new', {}, en)).toBe('something new');
   });

@@ -26,3 +26,4 @@ Rules:
 - `Capture`: pasted text with source title, collection, status PROCESSING/READY/FAILED, `manual` when AI was off; unique (userId, contentHash).
 - `InboxItem`: a candidate entry (category may be null), data, sentence, per-field confidence, `userEdited`, `collectionIds`, `duplicateOfId`, `entryId`, status PENDING/APPROVED/REJECTED.
 - D-052: `UserSettings.automationLevel` (ASSISTED/SMART/AUTO) and `autoSaveConfidence`; `Capture.autoSaved`; `InboxItem.source` (capture/quick_add) and `autoApproved`.
+- D-053: `VocabularyEntry.fieldSources`, `InboxItem.fieldSources` (field → ai | ai_edited | user); `ENTRY_EDITED.data.changes` holds `{ field, from, to }`.

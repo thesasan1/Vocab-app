@@ -8,6 +8,9 @@ import {
   minConfidence,
   LOW_CONFIDENCE,
   normalizeTerm,
+  parseFieldSources,
+  sourcesOnCreate,
+  sourcesOnUpdate,
   type CategorySlug,
   type CreateInboxDraftInput,
   type ListInboxQuery,
@@ -110,6 +113,7 @@ export class InboxService implements OnModuleInit {
           category: input.category ?? null,
           term: input.term,
           data: data as Prisma.InputJsonObject,
+          fieldSources: sourcesOnCreate(data),
           sentence: input.sentence ?? null,
           collectionIds: ids,
           // What the learner typed is theirs: enrichment only fills empty fields.
@@ -148,8 +152,13 @@ export class InboxService implements OnModuleInit {
     const data = how === 'fill' ? mergeSuggestions(existing, r.suggestions).merged : { ...r.suggestions };
     const parsed = categoryDataSchemas[category].safeParse(data);
     if (!parsed.success) return;
+    const fieldSources =
+      how === 'fill' ? sourcesOnUpdate(existing, parsed.data, parseFieldSources(item.fieldSources), r.suggestions).sources : sourcesOnCreate(parsed.data, parsed.data);
     // Only if still pending and nobody changed it meanwhile.
-    await this.prisma.inboxItem.updateMany({ where: { id: item.id, status: 'PENDING', updatedAt: item.updatedAt }, data: { data: parsed.data as Prisma.InputJsonObject } });
+    await this.prisma.inboxItem.updateMany({
+      where: { id: item.id, status: 'PENDING', updatedAt: item.updatedAt },
+      data: { data: parsed.data as Prisma.InputJsonObject, fieldSources: fieldSources as Prisma.InputJsonObject },
+    });
   }
 
   async list(userId: string, q: ListInboxQuery) {
@@ -182,6 +191,9 @@ export class InboxService implements OnModuleInit {
       const parsed = categoryDataSchemas[category].safeParse(input.data ?? (input.category !== item.category ? {} : item.data));
       if (!parsed.success) throw new BadRequestException({ code: 'VALIDATION_FAILED', message: parsed.error.issues[0]?.message ?? 'Invalid fields', details: parsed.error.issues });
       data.data = parsed.data as Prisma.InputJsonObject;
+      const prev = category === item.category ? (item.data as Record<string, unknown>) : {};
+      const prevSources = category === item.category ? parseFieldSources(item.fieldSources) : {};
+      data.fieldSources = sourcesOnUpdate(prev, parsed.data, prevSources).sources as Prisma.InputJsonObject;
     }
     if (input.collectionIds !== undefined) {
       const ids = [...new Set(input.collectionIds)];
@@ -221,7 +233,7 @@ export class InboxService implements OnModuleInit {
       const live = collectionIds.length ? (await this.prisma.collection.findMany({ where: { userId, id: { in: collectionIds } }, select: { id: true } })).map((c) => c.id) : [];
       let entryId: string;
       try {
-        const entry = await this.vocabulary.create(userId, { category, term: item.term, data: categoryDataSchemas[category].parse(item.data), collectionIds: live } as never, now);
+        const entry = await this.vocabulary.create(userId, { category, term: item.term, data: categoryDataSchemas[category].parse(item.data), collectionIds: live, fieldSources: parseFieldSources(item.fieldSources) } as never, now);
         entryId = entry.id;
       } catch (e) {
         const existingId = duplicateId(e);
@@ -307,6 +319,7 @@ function toDto(r: ItemWithCapture, dups: Map<string, { id: string; term: string 
     source: r.source as 'capture' | 'quick_add',
     autoApproved: r.autoApproved,
     userEdited: r.userEdited,
+    fieldSources: parseFieldSources(r.fieldSources),
     collectionIds: r.collectionIds,
     sourceTitle: r.capture?.sourceTitle ?? null,
     duplicateOf: r.duplicateOfId ? (dups.get(r.duplicateOfId) ?? null) : null,

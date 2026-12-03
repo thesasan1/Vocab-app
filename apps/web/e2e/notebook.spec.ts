@@ -70,8 +70,11 @@ test('add, find, edit and delete an entry', async ({ page }) => {
   await expect(page.getByLabel('Register')).toHaveValue('informal');
   await page.getByLabel('Meaning (English)').fill('very easy');
   await page.getByRole('button', { name: 'Save changes' }).click();
-  await expect(main.getByText('very easy')).toBeVisible();
-  await expect(main.getByText('Edited')).toBeVisible();
+  await expect(main.getByText('very easy').first()).toBeVisible();
+  // The edit history shows what changed (D-053)
+  await expect(main.getByText('Edited: Meaning (English)')).toBeVisible();
+  await main.getByText('Show changes').click();
+  await expect(main.locator('ins', { hasText: 'very easy' })).toBeVisible();
 
   // Delete
   await main.getByRole('button', { name: 'Delete entry' }).click();

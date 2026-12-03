@@ -99,10 +99,13 @@ export const tagSchema = z
   .regex(/^[\p{L}\p{N}][\p{L}\p{N} _-]*$/u, 'Tags may contain letters, numbers, spaces, - and _');
 
 /** Request body for creating an entry, discriminated by category. */
+/** The values the AI proposed for fields the learner accepted (D-053); the server compares them to what was saved. */
+export const aiValuesSchema = z.record(z.string().max(64), z.unknown()).optional();
+
 export const createEntrySchema = z.discriminatedUnion('category', [
-  z.object({ category: z.literal('expressions'), term: text(300), data: expressionDataSchema, tags: z.array(tagSchema).max(20).default([]), collectionIds: z.array(z.uuid()).max(100).default([]) }),
-  z.object({ category: z.literal('phrasal_verbs'), term: text(300), data: phrasalVerbDataSchema, tags: z.array(tagSchema).max(20).default([]), collectionIds: z.array(z.uuid()).max(100).default([]) }),
-  z.object({ category: z.literal('common_mistakes'), term: text(1000), data: commonMistakeDataSchema, tags: z.array(tagSchema).max(20).default([]), collectionIds: z.array(z.uuid()).max(100).default([]) }),
+  z.object({ category: z.literal('expressions'), term: text(300), data: expressionDataSchema, tags: z.array(tagSchema).max(20).default([]), collectionIds: z.array(z.uuid()).max(100).default([]), aiValues: aiValuesSchema }),
+  z.object({ category: z.literal('phrasal_verbs'), term: text(300), data: phrasalVerbDataSchema, tags: z.array(tagSchema).max(20).default([]), collectionIds: z.array(z.uuid()).max(100).default([]), aiValues: aiValuesSchema }),
+  z.object({ category: z.literal('common_mistakes'), term: text(1000), data: commonMistakeDataSchema, tags: z.array(tagSchema).max(20).default([]), collectionIds: z.array(z.uuid()).max(100).default([]), aiValues: aiValuesSchema }),
 ]);
 export type CreateEntryInput = z.infer<typeof createEntrySchema>;
 /** What callers may pass before defaults apply (tags and collections optional). */
