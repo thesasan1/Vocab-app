@@ -4,6 +4,7 @@ import { Bell, BookOpen, Home, MoreHorizontal, Plus, Repeat2, X, type LucideIcon
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AssistantLauncher } from '@/components/assistant/assistant-launcher';
 import { Logo } from '@/components/logo';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -101,6 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </main>
 
+      <AssistantLauncher />
       <MobileNav pathname={pathname} moreOpen={moreOpen} setMoreOpen={setMoreOpen} unread={unread} due={due} />
     </div>
   );

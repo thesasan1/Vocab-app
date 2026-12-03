@@ -12,6 +12,7 @@ export class MockAiProvider implements AiProvider {
 
   async complete(req: AiCompletionRequest): Promise<AiCompletion> {
     const payload = JSON.parse(/```json\n([\s\S]*?)\n```/.exec(req.user)?.[1] ?? '{}') as { task?: string; term?: string; fields?: string[]; sentence?: string; explanationLanguage?: string; text?: string };
+    if (payload.task === 'assistant') return { text: JSON.stringify(mockAssistant(payload as unknown as MockAssistantInput)), model: 'mock-1' };
     if (payload.task === 'duplicates') {
       // Deterministic: "same" when the two terms share their first word.
       const p = payload as unknown as { term: string; existing: { id: string; term: string }[] };
@@ -82,4 +83,67 @@ function mockExtract(text: string) {
     }
   }
   return items;
+}
+
+interface MockAssistantInput {
+  language: string;
+  message: string;
+  page: { entryId?: string; entryTerm?: string; collectionId?: string; collectionName?: string } | null;
+  collections: { id: string; name: string; path: string }[];
+  results?: { tool: string; result: unknown }[];
+}
+
+/**
+ * The assistant without a model (D-059): a few keyword rules that exercise every tool, so
+ * development and tests run the real tool layer. Replies are labelled "[Mock]".
+ */
+function mockAssistant(p: MockAssistantInput): { reply: string; calls: { tool: string; args: Record<string, unknown> }[]; followUp: boolean } {
+  const fa = p.language === 'fa';
+  const say = (en: string, faText: string) => `[Mock] ${fa ? faText : en}`;
+  if (p.results) {
+    const counts = p.results.map((r) => {
+      const v = r.result as { total?: number; items?: unknown[]; streak?: number };
+      return v?.items ? v.items.length : v?.streak ?? 0;
+    });
+    return { reply: say(`I looked at your data (${counts.join(', ')}). Review the hardest items first.`, `داده‌هایتان را دیدم (${counts.join('، ')}). اول سخت‌ترین‌ها را مرور کنید.`), calls: [], followUp: false };
+  }
+  const m = p.message.trim().replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  const lower = m.toLowerCase();
+  const q = /"([^"]+)"|“([^”]+)”|«([^»]+)»|‘([^’]+)’|'([^']+)'/.exec(m);
+  const quoted = q?.slice(1).find(Boolean)?.trim();
+  const collectionNamed = (text: string) => p.collections.find((c) => text.includes(c.name.toLowerCase()));
+  const scope = p.page?.collectionId ? { collectionId: p.page.collectionId } : {};
+
+  if (/^(add|save)\b/.test(lower) && quoted && !/\b(collection|folder)\b/.test(lower)) {
+    const into = collectionNamed(lower.slice(lower.indexOf(quoted.toLowerCase()) + quoted.length));
+    const category = /^\w+ (up|off|on|out|in|down|over|away|back|through)\b/i.test(quoted) ? 'phrasal_verbs' : 'expressions';
+    return {
+      reply: say(`I can add "${quoted}" to your notebook.`, `می‌توانم «${quoted}» را به دفترتان اضافه کنم.`),
+      calls: [{ tool: 'create_entry', args: { term: quoted, category, meaningEn: `[Mock] meaning of "${quoted}"`, ...(into ? { collectionId: into.id } : {}) } }],
+      followUp: false,
+    };
+  }
+  if (/\b(new|create)\b.*\b(collection|folder)\b/.test(lower) && quoted) {
+    return { reply: say(`Shall I create "${quoted}"?`, `«${quoted}» را بسازم؟`), calls: [{ tool: 'create_collection', args: { name: quoted, ...(p.page?.collectionId ? { parentId: p.page.collectionId } : {}) } }], followUp: false };
+  }
+  if (/\b(move|put|file|add)\b.*\b(this|it)\b.*\bto\b/.test(lower) && p.page?.entryId) {
+    const target = collectionNamed(lower.slice(lower.lastIndexOf(' to ')));
+    if (target) return { reply: say(`I can file it in ${target.path}.`, `می‌توانم آن را در ${target.path} بگذارم.`), calls: [{ tool: 'add_to_collection', args: { entryIds: [p.page.entryId], collectionId: target.id } }], followUp: false };
+  }
+  if (/difficult|hardest|mistakes|weak|سخت/.test(lower)) {
+    return { reply: say('These are the items you find hardest.', 'این‌ها سخت‌ترین موارد شما هستند.'), calls: [{ tool: 'difficult_items', args: { limit: 5 } }], followUp: /analy[sz]e|why|تحلیل/.test(lower) };
+  }
+  const dm = /not reviewed[^0-9]*(\d{1,3})|(\d{1,3})\s*روز\s*مرور\s*نکرده/.exec(lower);
+  const days = dm?.[1] ?? dm?.[2];
+  if (days) return { reply: say(`Items you haven't reviewed for ${days} days.`, `مواردی که ${days} روز مرور نکرده‌اید.`), calls: [{ tool: 'search_vocabulary', args: { notReviewedDays: Number(days), limit: 20, ...scope } }], followUp: false };
+  if (/progress|stats|streak|how am i|پیشرفت|آمار/.test(lower)) return { reply: say('Here is where you stand.', 'وضعیت شما این است.'), calls: [{ tool: 'learning_summary', args: {} }], followUp: false };
+  if (/collections|folders|مجموعه/.test(lower)) return { reply: say('Your collections:', 'مجموعه‌های شما:'), calls: [{ tool: 'search_collections', args: quoted ? { query: quoted } : {} }], followUp: false };
+  if (/\b(quiz|test|practi[cs]e)\b|تمرین|آزمون/.test(lower)) return { reply: say('Ready when you are.', 'هر وقت آماده بودید.'), calls: [{ tool: 'open_practice', args: { ...scope } }], followUp: false };
+  if (/\breview\b|مرور/.test(lower)) return { reply: say('Ready when you are.', 'هر وقت آماده بودید.'), calls: [{ tool: 'open_review', args: { ...scope, focus: /overdue/.test(lower) ? 'overdue' : 'all' } }], followUp: false };
+  if (/^(find|show|search|list)\b|پیدا|نشان/.test(lower)) {
+    const query = quoted ?? m.replace(/^(find|show|search|list)( me)?( all)?( my)?/i, '').replace(/\b(entries|items|words|expressions)\b/gi, '').trim();
+    return { reply: say('Here is what I found.', 'این‌ها را پیدا کردم.'), calls: [{ tool: 'search_vocabulary', args: { ...(query ? { query: query.slice(0, 200) } : {}), limit: 10, ...scope } }], followUp: false };
+  }
+  if (p.page?.entryTerm && /\b(this|it)\b|این/.test(lower)) return { reply: say(`"${p.page.entryTerm}" is used in everyday speech.`, `«${p.page.entryTerm}» در گفتار روزمره به کار می‌رود.`), calls: [], followUp: false };
+  return { reply: say('I can find your words, show your progress, add entries, organise collections and start a review.', 'می‌توانم واژه‌هایتان را پیدا کنم، پیشرفتتان را نشان دهم، مورد اضافه کنم، مجموعه‌ها را مرتب کنم و مرور را شروع کنم.'), calls: [], followUp: false };
 }

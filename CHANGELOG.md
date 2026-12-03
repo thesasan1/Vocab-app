@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-03 (Learning assistant)
+- An AI learning assistant on every page and at `/assistant`: it explains words and grammar and works with your own notebook — finds entries (also ones you haven't reviewed for a while), shows your progress and hardest items, lists collections, and starts a review or practice. It can add an entry, file entries in a collection or create a collection, but only after you confirm. It knows which entry or collection you're looking at. Every action is recorded (D-059).
+
 ### Added — 2026-12-03 (Document import)
 - Import PDF, Word (DOCX) and Excel (XLSX) files up to 10 MB into the Learning Inbox. Documents are read in an isolated worker with memory and time limits; password-protected files and scans without text get a clear message (D-058).
 - Files can now hold up to 200,000 characters of text, read in up to ten parts.
