@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { duplicateJudgementSchema, matchKey } from './duplicates.js';
+import { duplicateJudgementSchema, matchKey, mergeEntryData } from './duplicates.js';
 
 describe('matchKey (D-054)', () => {
   it('unifies tense, case and punctuation', () => {
@@ -24,5 +24,11 @@ describe('matchKey (D-054)', () => {
   it('validates AI judgements', () => {
     expect(duplicateJudgementSchema.safeParse({ judgements: [{ id: 'a', same: true }] }).success).toBe(true);
     expect(duplicateJudgementSchema.safeParse({ judgements: [{ id: 'a', same: 'yes' }] }).success).toBe(false);
+  });
+
+  it('merges only into empty fields the target has (D-055)', () => {
+    const r = mergeEntryData({ meaningFa: 'mine', example: '' }, { meaningFa: 'theirs', example: 'An example.', notes: 'x', extra: 'y' }, ['meaningFa', 'example', 'notes']);
+    expect(r.data).toEqual({ meaningFa: 'mine', example: 'An example.', notes: 'x' });
+    expect(r.filled).toEqual(['example', 'notes']);
   });
 });

@@ -13,6 +13,7 @@ import {
   type ListEntriesQuery,
   type UpdateEntryInput,
   matchKey,
+  mergeEntryData,
   parseFieldSources,
   sourcesOnCreate,
   sourcesOnUpdate,
@@ -209,6 +210,63 @@ export class VocabularyService implements OnModuleInit {
   async remove(userId: string, id: string) {
     const r = await this.prisma.vocabularyEntry.updateMany({ where: { id, userId, deletedAt: null }, data: { deletedAt: new Date() } });
     if (r.count === 0) throw notFound();
+  }
+
+  /**
+   * Merges `sourceId` into `id` (D-055). The target keeps its term, category and review
+   * schedule; its empty fields are filled from the source (never overwritten); the source's
+   * contexts, collections, tags and inbox links move over; the source leaves the notebook
+   * (soft delete) with its own append-only history kept. Both entries get an ENTRY_MERGED event.
+   */
+  async merge(userId: string, id: string, sourceId: string, now = new Date()) {
+    if (id === sourceId) throw new BadRequestException({ code: 'MERGE_SAME_ENTRY', message: 'Choose a different entry to merge' });
+    await this.prisma.$transaction(async (tx) => {
+      const [target, source] = await Promise.all(
+        [id, sourceId].map((eid) => tx.vocabularyEntry.findFirst({ where: { id: eid, userId, deletedAt: null }, include: { category: true, tags: { include: { tag: { select: { name: true } } } } } })),
+      );
+      if (!target || !source) throw notFound();
+      // Claim the source first so two merges of the same entry cannot both succeed.
+      const claim = await tx.vocabularyEntry.updateMany({ where: { id: sourceId, userId, deletedAt: null }, data: { deletedAt: now } });
+      if (claim.count === 0) throw notFound();
+
+      const slug = target.category.slug as CategorySlug;
+      const merged = mergeEntryData(target.data as Record<string, unknown>, source.data as Record<string, unknown>, categoryFields(slug));
+      let data = target.data as Record<string, unknown>;
+      let filled: string[] = [];
+      try {
+        data = validateEntryData(slug, merged.data) as Record<string, unknown>;
+        filled = merged.filled;
+      } catch {
+        // A value that does not fit the target's category is left on the source.
+      }
+      const sources = parseFieldSources(target.fieldSources);
+      const fromSource = parseFieldSources(source.fieldSources);
+      for (const f of filled) {
+        if (fromSource[f]) sources[f] = fromSource[f];
+        else delete sources[f];
+      }
+
+      const tags = [...new Set([...target.tags, ...source.tags].map((t) => t.tag.name))];
+      const moved = await tx.vocabularyOccurrence.updateMany({ where: { entryId: sourceId, userId }, data: { entryId: id } });
+      const memberships = await tx.collectionEntry.findMany({ where: { entryId: sourceId }, select: { collectionId: true } });
+      if (memberships.length) {
+        await tx.collectionEntry.createMany({ data: memberships.map((m) => ({ collectionId: m.collectionId, entryId: id })), skipDuplicates: true });
+        await tx.collectionEntry.deleteMany({ where: { entryId: sourceId } });
+      }
+      const sourceTagIds = (await tx.entryTag.findMany({ where: { entryId: sourceId }, select: { tagId: true } })).map((t) => t.tagId);
+      if (sourceTagIds.length) await tx.entryTag.createMany({ data: sourceTagIds.map((tagId) => ({ entryId: id, tagId })), skipDuplicates: true });
+      await tx.inboxItem.updateMany({ where: { userId, entryId: sourceId }, data: { entryId: id } });
+      await tx.inboxItem.updateMany({ where: { userId, duplicateOfId: sourceId }, data: { duplicateOfId: id } });
+
+      await tx.vocabularyEntry.update({
+        where: { id },
+        data: { data: data as Prisma.InputJsonObject, fieldSources: sources as Prisma.InputJsonObject, searchText: buildSearchText(target.term, data, tags) },
+      });
+      const fromRef = { id: sourceId, term: source.term, category: source.category.slug };
+      await tx.entryEvent.create({ data: { userId, entryId: id, type: 'ENTRY_MERGED', data: { mergedFrom: fromRef, filled, contexts: moved.count } as Prisma.InputJsonObject, occurredAt: now } });
+      await tx.entryEvent.create({ data: { userId, entryId: sourceId, type: 'ENTRY_MERGED', data: { mergedInto: { id, term: target.term, category: slug } } as Prisma.InputJsonObject, occurredAt: now } });
+    });
+    return this.get(userId, id, now);
   }
 
   async history(userId: string, id: string) {

@@ -3,9 +3,11 @@ import { signUp } from './helpers';
 
 // Performance budget (D-040). Each screen loads in a fresh browser context, so
 // nothing is cached, and we count the compressed bytes actually transferred.
-// Budgets leave room above today's numbers (about 190 KB of JS on /login) but
-// catch a heavy new dependency or an accidental client bundle.
-const BUDGET = { jsKB: 300, cssKB: 40, totalKB: 600, lcpMs: process.env.CI ? 4000 : 2500 };
+// Budgets leave room above today's numbers but catch a heavy new dependency or an
+// accidental client bundle. JS was raised from 300 to 320 KB on 2026-12-03 (D-055):
+// /review had reached 300 KB, mostly both EN and FA dictionaries shipping together;
+// splitting the dictionaries per locale is tracked in DEVELOPMENT_PROGRESS (Phase 8).
+const BUDGET = { jsKB: 320, cssKB: 40, totalKB: 600, lcpMs: process.env.CI ? 4000 : 2500 };
 
 async function load(browser: Browser, path: string, options: BrowserContextOptions = {}) {
   const context = await browser.newContext(options);

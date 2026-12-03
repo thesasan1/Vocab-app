@@ -180,3 +180,27 @@ export const duplicateJudgementSchema = z.object({
     .array(z.object({ id: z.string().min(1).max(64), same: z.boolean(), reason: z.string().trim().max(300).optional() }))
     .max(MAX_DUPLICATE_CANDIDATES),
 });
+
+/** Merge another entry into this one (D-055). */
+export const mergeEntriesSchema = z.object({ sourceId: z.uuid() }).strict();
+export type MergeEntriesInput = z.infer<typeof mergeEntriesSchema>;
+
+function blank(v: unknown): boolean {
+  return v === undefined || v === null || (typeof v === 'string' && v.trim() === '') || (Array.isArray(v) && v.length === 0);
+}
+
+/**
+ * Fills the target's empty fields from the source; a value the target already has is never
+ * replaced. Only fields the target's category has are copied.
+ */
+export function mergeEntryData(target: Record<string, unknown>, source: Record<string, unknown>, targetFields: string[]): { data: Record<string, unknown>; filled: string[] } {
+  const data = { ...target };
+  const filled: string[] = [];
+  for (const f of targetFields) {
+    if (blank(data[f]) && !blank(source[f])) {
+      data[f] = source[f];
+      filled.push(f);
+    }
+  }
+  return { data, filled };
+}

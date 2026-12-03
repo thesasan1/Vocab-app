@@ -28,3 +28,6 @@ Rules:
 - D-052: `UserSettings.automationLevel` (ASSISTED/SMART/AUTO) and `autoSaveConfidence`; `Capture.autoSaved`; `InboxItem.source` (capture/quick_add) and `autoApproved`.
 - D-053: `VocabularyEntry.fieldSources`, `InboxItem.fieldSources` (field → ai | ai_edited | user); `ENTRY_EDITED.data.changes` holds `{ field, from, to }`.
 - D-054: `VocabularyEntry.matchKey` (+ index `userId, matchKey`); raw GIN index `VocabularyEntry_termNormalized_trgm_idx` (pg_trgm, schema looked up at run time). `prisma migrate diff` will try to drop it: strip that line.
+
+### Merging entries (D-055)
+A merge moves `VocabularyOccurrence`, `CollectionEntry`, `EntryTag` and `InboxItem` links from the source entry to the target, fills only the target's empty fields, soft-deletes the source (its `EntryEvent`/`ReviewAttempt` history stays), and writes `ENTRY_MERGED` events on both. Migration `20261203011000_entry_merge` adds the enum value only.

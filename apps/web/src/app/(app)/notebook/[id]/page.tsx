@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { CategoryBadge, StatusBadge } from '@/components/entry-badges';
 import { EntryCollectionsCard, OccurrencesSection } from '@/components/collections/entry-collections';
+import { PossibleDuplicates } from '@/components/possible-duplicates';
 import { MasteryPanel } from '@/components/mastery-panel';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -21,7 +22,9 @@ import { CATEGORY_FIELDS, dueLabel, editedFields, eventLabel, fieldLabel, localT
 
 function EntryDetail() {
   const { id } = useParams<{ id: string }>();
-  const created = useSearchParams().get('created') === '1';
+  const params = useSearchParams();
+  const created = params.get('created') === '1';
+  const contextAdded = params.get('context') === 'added';
   const { api } = useAuth();
   const { t, fmt, dir } = useI18n();
   const router = useRouter();
@@ -32,6 +35,8 @@ function EntryDetail() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [archived, setArchived] = useState(false);
+  const [mergedNote, setMergedNote] = useState<string | null>(null);
+  const [mergeCount, setMergeCount] = useState(0);
   const today = useMemo(localToday, []);
 
   const load = useCallback(() => {
@@ -102,6 +107,7 @@ function EntryDetail() {
     <div className="space-y-6">
       <BackLink />
       {created && <Alert tone="success">{t.entry.savedCreated}</Alert>}
+      {contextAdded && <Alert tone="success">{t.dupes.exampleAdded}</Alert>}
       {deleteError && <Alert tone="error">{deleteError}</Alert>}
       {archived && entry.nextReview && (
         <Alert tone="success">
@@ -229,7 +235,17 @@ function EntryDetail() {
         </div>
       </div>
 
-      <OccurrencesSection entryId={entry.id} />
+      {mergedNote && <Alert tone="success">{mergedNote}</Alert>}
+      <PossibleDuplicates
+        entry={entry}
+        onMerged={(term) => {
+          setMergedNote(t.dupes.mergedFrom(term));
+          setMergeCount((n) => n + 1);
+          load();
+        }}
+      />
+
+      <OccurrencesSection key={`occ-${mergeCount}`} entryId={entry.id} />
 
       <section aria-labelledby="timeline-title">
         <h2 id="timeline-title" className="mb-3 text-lg font-semibold">
