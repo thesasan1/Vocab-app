@@ -1,12 +1,12 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { duplicateJudgementSchema, fieldsToGenerate, validateAiSuggestions, validateExtraction, type AiGenerateRequest, type ExtractedItem } from '@vocab/shared';
+import { validateAssistantPlan, type AssistantPlan, duplicateJudgementSchema, fieldsToGenerate, validateAiSuggestions, validateExtraction, type AiGenerateRequest, type ExtractedItem } from '@vocab/shared';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { costMicroUsd } from './openai.provider';
 import { z } from 'zod';
-import { duplicatePrompt, duplicateUserMessage, extractionPrompt, extractionUserMessage, sentencePrompt, sentenceUserMessage, vocabularyPrompt, vocabularyUserMessage } from './prompts';
+import { assistantPrompt, assistantUserMessage, duplicatePrompt, duplicateUserMessage, extractionPrompt, extractionUserMessage, sentencePrompt, sentenceUserMessage, vocabularyPrompt, vocabularyUserMessage } from './prompts';
 import { AI_PROVIDER, AiPermanentError, AiTransientError, type AiCompletion, type AiProvider } from './provider';
 import { BillingService } from '../billing/billing.service';
 
@@ -250,6 +250,60 @@ export class AiService {
     if (!parsed.success) throw new HttpException({ code: 'AI_INVALID_RESPONSE', message: 'The AI returned something unusable. Try again.' }, HttpStatus.BAD_GATEWAY);
     const asked = new Set(candidates.map((c) => c.id));
     return new Map(parsed.data.judgements.filter((j) => asked.has(j.id)).map((j) => [j.id, j]));
+  }
+
+  /**
+   * One step of the learning assistant (D-059): the model's reply and the tool calls it asks for,
+   * validated against the tool layer. Counts as one AI request; quota and hourly limit apply.
+   */
+  async assistantStep(userId: string, input: Parameters<typeof assistantUserMessage>[0], now = new Date()): Promise<AssistantPlan & { requestId: string; mock: boolean }> {
+    await this.enforceRateLimit(userId, now);
+    const prompt = assistantPrompt();
+    const promptVersionId = await this.promptVersionId(prompt.key, prompt.version, prompt.system);
+    const started = Date.now();
+    const base = {
+      userId,
+      promptVersionId,
+      provider: this.provider.name,
+      purpose: input.results === undefined ? 'assistant.plan' : 'assistant.answer',
+      input: { length: input.message.length, history: input.history.length, results: input.results !== undefined } as Prisma.InputJsonValue,
+    };
+    let completion: AiCompletion | null = null;
+    let error: string | null = null;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS && !completion; attempt++) {
+      try {
+        completion = await this.provider.complete({ system: prompt.system, user: assistantUserMessage(input), timeoutMs: this.env.AI_TIMEOUT_MS });
+      } catch (e) {
+        error = (e as Error).message;
+        if (!(e instanceof AiTransientError) || attempt === MAX_ATTEMPTS) break;
+      }
+    }
+    if (!completion) {
+      await this.prisma.aIRequest.create({ data: { ...base, latencyMs: Date.now() - started, model: this.provider.model ?? 'mock-1', status: 'FAILED', error: error?.slice(0, 2000) ?? null } });
+      throw new ServiceUnavailableException({ code: 'AI_UNAVAILABLE', message: 'The AI assistant is unavailable right now.' });
+    }
+    let raw: unknown = null;
+    try {
+      raw = JSON.parse(completion.text);
+    } catch {
+      raw = null;
+    }
+    const plan = validateAssistantPlan(raw);
+    const row = await this.prisma.aIRequest.create({
+      data: {
+        ...base,
+        latencyMs: Date.now() - started,
+        model: completion.model,
+        status: !plan ? 'FAILED' : plan.rejected.length ? 'PARTIAL' : 'SUCCEEDED',
+        output: (raw ?? Prisma.JsonNull) as Prisma.InputJsonValue,
+        error: !plan ? 'Response did not match the assistant schema' : plan.rejected.length ? JSON.stringify(plan.rejected).slice(0, 2000) : null,
+        inputTokens: completion.inputTokens ?? null,
+        outputTokens: completion.outputTokens ?? null,
+        costMicroUsd: costMicroUsd(completion.model, completion.inputTokens, completion.outputTokens),
+      },
+    });
+    if (!plan) throw new HttpException({ code: 'AI_INVALID_RESPONSE', message: 'The AI returned something unusable. Try again.' }, HttpStatus.BAD_GATEWAY);
+    return { ...plan, requestId: row.id, mock: this.provider.isMock };
   }
 
   /** Plan quota and hourly limit, for work that will call the AI later (a capture). */

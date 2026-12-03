@@ -18,7 +18,7 @@ Tracks the work in docs/EXPANSION_SPEC.md (the owner's brief of 2026-12-02). PRO
 | §16 analytics | `/analytics/summary`, `/analytics/activity`, streaks, dashboard | Add collection statistics |
 | Tags | Flat per-user tags on entries | Kept; collections are the hierarchy, tags stay lightweight labels |
 | Plans | Free/Pro limits and trial (D-048) | AI-heavy capture counts toward the AI limit |
-| Assistant | `/assistant` is an "upcoming" placeholder page | Replaced in Phase 5 |
+| Assistant | Conversational assistant with a validated tool layer (D-059) | Phase 5 started |
 
 ### Gaps and risks
 - **No job queue in use.** Redis backs rate limiting only. Long work (files, OCR, audio, URLs) will use a Postgres job table claimed with `FOR UPDATE SKIP LOCKED` by an in-process worker, like the notification sweep: no new infrastructure, survives restarts, idempotent by content hash.
@@ -58,6 +58,9 @@ Legend: [x] done, [~] in progress, [ ] pending.
 - [ ] Image OCR (vision provider), voice (STT provider), Web Share Target, URL capture with SSRF protection
 
 ### Phase 5: AI assistant with a validated tool layer and audit log
+- [x] Conversational assistant on every page (floating button with page context) and full-screen `/assistant` with recent chats — D-059
+- [x] Tool layer: search, collections, learning summary, difficult items, add entry, file in collection, create collection, review/practice links; confirmations for changes; AssistantAction audit trail — D-059
+- [ ] More tools: generate a quiz from a collection, weakness analysis over review history, move/merge/archive (with confirmation)
 ### Phase 6: smart review (AI answer evaluation shown as advice; the user still picks Remembered/Difficult/Forgotten), new exercise types, weakness analysis
 ### Phase 7: notification snooze and daily cap, collection analytics, dashboard insights
 ### Phase 8: performance, security audit, accessibility, full regression

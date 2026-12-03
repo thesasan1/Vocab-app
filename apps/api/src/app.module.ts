@@ -13,6 +13,7 @@ import { LearningModule } from './learning/learning.module';
 import { AiModule } from './ai/ai.module';
 import { BillingModule } from './billing/billing.module';
 import { CaptureModule } from './capture/capture.module';
+import { AssistantModule } from './assistant/assistant.module';
 import { CollectionsModule } from './collections/collections.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { PracticeModule } from './practice/practice.module';
@@ -55,6 +56,7 @@ import { AlertsModule } from './common/alerts';
     BillingModule,
     CollectionsModule,
     CaptureModule,
+    AssistantModule,
     AnalyticsModule,
     PracticeModule,
     NotificationsModule,

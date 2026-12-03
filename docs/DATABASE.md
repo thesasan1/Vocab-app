@@ -32,3 +32,8 @@ Rules:
 
 ### Merging entries (D-055)
 A merge moves `VocabularyOccurrence`, `CollectionEntry`, `EntryTag` and `InboxItem` links from the source entry to the target, fills only the target's empty fields, soft-deletes the source (its `EntryEvent`/`ReviewAttempt` history stays), and writes `ENTRY_MERGED` events on both. Migration `20261203011000_entry_merge` adds the enum value only.
+
+## Learning assistant (D-059)
+- `AssistantConversation` (userId, title) → `AssistantMessage` (role USER/ASSISTANT, content, `cards` JSON built by the server, `context` JSON of the page).
+- `AssistantAction`: audit trail of every tool call (tool, args, status PROPOSED/EXECUTED/CANCELLED/FAILED, server-written summary, result, error). `conversationId`/`messageId` become NULL when a conversation is deleted; rows go with the account.
+- Migration `20261203014000_assistant` (additive).
