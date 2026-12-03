@@ -15,6 +15,9 @@ import {
 import { AiService } from '../ai/ai.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { CollectionsService } from '../collections/collections.service';
+import { retention } from '../analytics/stats';
+import { PracticeService } from '../practice/practice.service';
+import type { Mode } from '../practice/quiz';
 import { PrismaService } from '../prisma/prisma.service';
 import { VocabularyService } from '../vocabulary/vocabulary.service';
 
@@ -38,6 +41,7 @@ export class AssistantService {
     private readonly vocabulary: VocabularyService,
     private readonly collections: CollectionsService,
     private readonly analytics: AnalyticsService,
+    private readonly practice: PracticeService,
   ) {}
 
   async send(userId: string, input: AssistantMessageInput, now = new Date()) {
@@ -218,6 +222,44 @@ export class AssistantService {
         const items = s.hardest.slice(0, call.args.limit).map((h) => ({ id: h.entryId, term: h.term, category: h.category, forgotten: h.forgotten, difficult: h.difficult }));
         return { card: { type: 'difficult', items }, result: { items } };
       }
+      case 'review_insights': {
+        const days = call.args.days;
+        const rows = await this.prisma.reviewAttempt.findMany({
+          where: { userId, reviewedAt: { gte: new Date(now.getTime() - days * 86_400_000) }, entry: { deletedAt: null } },
+          select: { outcome: true, reviewedAt: true, reviewedOn: true, entry: { select: { id: true, term: true, category: { select: { slug: true } } } } },
+          orderBy: { reviewedAt: 'desc' },
+          take: 2000,
+        });
+        const tally = (list: typeof rows) => {
+          const n = (o: string) => list.filter((r) => r.outcome === o).length;
+          return { attempts: list.length, retention: retention(n('REMEMBERED'), n('DIFFICULT'), n('FORGOTTEN')) };
+        };
+        const slugs = [...new Set(rows.map((r) => r.entry.category.slug))];
+        const byCategory = slugs.map((category) => ({ category, ...tally(rows.filter((r) => r.entry.category.slug === category)) }));
+        const misses = new Map<string, { id: string; term: string; misses: number }>();
+        for (const r of rows) {
+          if (r.outcome === 'REMEMBERED') continue;
+          const m = misses.get(r.entry.id) ?? { id: r.entry.id, term: r.entry.term, misses: 0 };
+          m.misses += r.outcome === 'FORGOTTEN' ? 2 : 1;
+          misses.set(r.entry.id, m);
+        }
+        const repeated = [...misses.values()].filter((m) => m.misses >= 2).sort((a, b) => b.misses - a.misses || a.term.localeCompare(b.term)).slice(0, 5);
+        const recent = rows.filter((r) => r.outcome !== 'REMEMBERED').slice(0, 8).map((r) => ({ id: r.entry.id, term: r.entry.term, outcome: r.outcome.toLowerCase(), on: r.reviewedOn.toISOString().slice(0, 10) }));
+        const all = tally(rows);
+        const card: AssistantCard = { type: 'insights', days, reviews: all.attempts, retention: all.retention, byCategory, repeated, recent };
+        return { card, result: card };
+      }
+      case 'make_quiz': {
+        const a = call.args;
+        if (a.collectionId) this.collectionOf(tree, a.collectionId);
+        const scope = { nested: true, focus: a.focus, ...(a.collectionId ? { collectionIds: [a.collectionId] } : {}), ...(a.category ? { category: [a.category] } : {}) };
+        const modes: Mode[] = a.mode ? [a.mode] : ['meaning_choice', 'complete_sentence', 'correct_version'];
+        for (const mode of modes) {
+          const q = await this.practice.quiz(userId, mode, a.count, scope);
+          if (q.questions.length) return { card: { type: 'quiz', mode, questions: q.questions }, result: { mode, questions: q.questions.length } };
+        }
+        return { card: { type: 'quiz', mode: modes[0]!, questions: [] }, result: { questions: 0, reason: 'not enough entries with meanings or examples' } };
+      }
       default:
         throw new BadRequestException({ code: 'ASSISTANT_TOOL', message: 'Not a read tool' });
     }
@@ -232,9 +274,25 @@ export class AssistantService {
       }
       case 'add_to_collection': {
         const target = this.collectionOf(tree, call.args.collectionId);
-        const entries = await this.prisma.vocabularyEntry.findMany({ where: { id: { in: call.args.entryIds }, userId, deletedAt: null }, select: { term: true } });
-        if (entries.length !== new Set(call.args.entryIds).size) throw new NotFoundException({ code: 'ENTRY_NOT_FOUND', message: 'Entry not found' });
-        return `${entries.map((e) => e.term).join(', ')} → ${target.path}`;
+        return `${(await this.termsOf(userId, call.args.entryIds)).join(', ')} → ${target.path}`;
+      }
+      case 'move_to_collection': {
+        const from = this.collectionOf(tree, call.args.fromCollectionId);
+        const to = this.collectionOf(tree, call.args.toCollectionId);
+        return `${(await this.termsOf(userId, call.args.entryIds)).join(', ')}: ${from.path} → ${to.path}`;
+      }
+      case 'remove_from_collection': {
+        const c = this.collectionOf(tree, call.args.collectionId);
+        return `${(await this.termsOf(userId, call.args.entryIds)).join(', ')} ✕ ${c.path}`;
+      }
+      case 'update_entry': {
+        const e = await this.prisma.vocabularyEntry.findFirst({ where: { id: call.args.entryId, userId, deletedAt: null }, include: { category: true } });
+        if (!e) throw new NotFoundException({ code: 'ENTRY_NOT_FOUND', message: 'Entry not found' });
+        const mapped = updateData(e.category.slug as CategorySlug, call.args.fields);
+        if (!Object.keys(mapped).length) throw new BadRequestException({ code: 'FIELD_NOT_APPLICABLE', message: 'These fields do not exist for this entry' });
+        const old = (e.data ?? {}) as Record<string, unknown>;
+        const parts = Object.entries(mapped).map(([k, v]) => `${k}: ${typeof old[k] === 'string' && old[k] ? `“${String(old[k]).slice(0, 80)}”` : '—'} → “${v.slice(0, 120)}”`);
+        return `${e.term} · ${parts.join(' · ')}`;
       }
       case 'create_collection': {
         const parent = call.args.parentId ? `${this.collectionOf(tree, call.args.parentId).path} / ` : '';
@@ -261,6 +319,21 @@ export class AssistantService {
       case 'add_to_collection':
         await this.collections.addEntries(userId, call.args.collectionId, call.args.entryIds);
         return { collectionId: call.args.collectionId, added: call.args.entryIds.length };
+      case 'move_to_collection':
+        await this.collections.addEntries(userId, call.args.toCollectionId, call.args.entryIds);
+        await this.collections.removeEntries(userId, call.args.fromCollectionId, call.args.entryIds);
+        return { collectionId: call.args.toCollectionId, moved: call.args.entryIds.length };
+      case 'remove_from_collection':
+        await this.collections.removeEntries(userId, call.args.collectionId, call.args.entryIds);
+        return { collectionId: call.args.collectionId, removed: call.args.entryIds.length };
+      case 'update_entry': {
+        const e = await this.prisma.vocabularyEntry.findFirst({ where: { id: call.args.entryId, userId, deletedAt: null }, include: { category: true } });
+        if (!e) throw new NotFoundException({ code: 'ENTRY_NOT_FOUND', message: 'Entry not found' });
+        const mapped = updateData(e.category.slug as CategorySlug, call.args.fields);
+        // The learner confirmed old → new; the new values keep AI provenance (D-053) and the edit history records the change.
+        await this.vocabulary.update(userId, e.id, { data: { ...((e.data ?? {}) as Record<string, unknown>), ...mapped }, aiValues: mapped }, now);
+        return { entryId: e.id, fields: Object.keys(mapped) };
+      }
       case 'create_collection': {
         const c = await this.collections.create(userId, { name: call.args.name, parentId: call.args.parentId ?? null });
         return { collectionId: c.id, name: c.name };
@@ -284,6 +357,14 @@ export class AssistantService {
   }
 
   // ---- helpers -------------------------------------------------------------------------------
+
+  /** Terms of the learner's own entries, in the order asked; any missing id fails the whole proposal. */
+  private async termsOf(userId: string, ids: string[]): Promise<string[]> {
+    const rows = await this.prisma.vocabularyEntry.findMany({ where: { id: { in: ids }, userId, deletedAt: null }, select: { id: true, term: true } });
+    if (rows.length !== new Set(ids).size) throw new NotFoundException({ code: 'ENTRY_NOT_FOUND', message: 'Entry not found' });
+    const byId = new Map(rows.map((r) => [r.id, r.term]));
+    return [...new Set(ids)].map((id) => byId.get(id)!);
+  }
 
   private collectionOf(tree: CollectionRef[], id: string): CollectionRef {
     const c = tree.find((x) => x.id === id);
@@ -371,5 +452,21 @@ function entryData(category: CategorySlug, a: AssistantToolArgs<'create_entry'>)
   if (a.meaningFa) out.meaningFa = a.meaningFa;
   if (a.meaningEn) out[category === 'phrasal_verbs' ? 'explanationEn' : 'meaningEn'] = a.meaningEn;
   if (a.example) out.example = a.example;
+  return out;
+}
+
+/** The assistant's update fields mapped onto the category's own data fields; fields a category lacks are dropped. */
+function updateData(category: CategorySlug, f: AssistantToolArgs<'update_entry'>['fields']): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (category === 'common_mistakes') {
+    if (f.meaningEn) out.explanationEn = f.meaningEn;
+    if (f.meaningFa) out.explanationFa = f.meaningFa;
+    if (f.example) out.correctSentence = f.example;
+    return out;
+  }
+  if (f.meaningFa) out.meaningFa = f.meaningFa;
+  if (f.meaningEn) out[category === 'phrasal_verbs' ? 'explanationEn' : 'meaningEn'] = f.meaningEn;
+  if (f.example) out.example = f.example;
+  if (f.context && category === 'expressions') out.context = f.context;
   return out;
 }

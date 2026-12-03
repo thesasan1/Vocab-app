@@ -2,7 +2,9 @@ import type { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { createTestApp } from '../../test/app';
+import { LearningService } from '../learning/learning.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { VocabularyService } from '../vocabulary/vocabulary.service';
 
 async function signUp(app: INestApplication) {
   const res = await request(app.getHttpServer())
@@ -115,5 +117,63 @@ describe('Learning assistant (D-059)', () => {
     // "analyse" asks to read the results first: a second request answers with them.
     await ask(call, 'analyze my difficult items');
     expect(await prisma.aIRequest.count({ where: { userId, purpose: { startsWith: 'assistant.' } } })).toBe(3);
+  });
+
+  it('analyses recent reviews and builds a quiz answered with the practice endpoint (D-060)', async () => {
+    const { call, userId } = await signUp(app);
+    const vocabulary = app.get(VocabularyService);
+    const learning = app.get(LearningService);
+    const now = Date.now();
+    const terms = ['put off', 'take up', 'give in', 'look after'];
+    const ids: string[] = [];
+    for (const t of terms) ids.push((await vocabulary.create(userId, { category: 'phrasal_verbs', term: t, data: { explanationEn: `meaning of ${t}`, example: `They ${t} things.` }, tags: [] }, new Date(now - 4 * 86_400_000))).id);
+    await learning.submitReview({ userId, entryId: ids[0]!, outcome: 'forgotten', idempotencyKey: randomUUID(), now: new Date(now - 3 * 86_400_000) });
+    await learning.submitReview({ userId, entryId: ids[0]!, outcome: 'difficult', idempotencyKey: randomUUID(), now: new Date(now - 2 * 86_400_000) });
+    await learning.submitReview({ userId, entryId: ids[1]!, outcome: 'remembered', idempotencyKey: randomUUID(), now: new Date(now - 3 * 86_400_000) });
+
+    const r = await ask(call, 'analyze my recent mistakes');
+    const insights = card(r, 'insights');
+    expect(insights).toMatchObject({ days: 30, reviews: 3, repeated: [{ term: 'put off', misses: 3 }] });
+    expect(insights.recent.map((x: { outcome: string }) => x.outcome)).toEqual(['difficult', 'forgotten']);
+    expect(await prisma.aIRequest.count({ where: { userId, purpose: 'assistant.answer' } })).toBe(1);
+
+    const quiz = card(await ask(call, 'give me a quiz'), 'quiz');
+    expect(quiz.mode).toBe('meaning_choice');
+    expect(quiz.questions.length).toBe(4);
+    const q = quiz.questions[0];
+    const res = (await call('post', '/practice/answer').send({ entryId: q.entryId, mode: q.mode, choice: q.options[0] }).expect(200)).body;
+    expect(typeof res.correct).toBe('boolean');
+    // The quiz never touches the review schedule (D-028).
+    expect(await prisma.reviewAttempt.count({ where: { userId } })).toBe(3);
+  });
+
+  it('moves, removes and updates only after confirmation, showing old and new values (D-060)', async () => {
+    const { call, userId } = await signUp(app);
+    const a = (await call('post', '/collections').send({ name: 'Friends' }).expect(201)).body.id as string;
+    const b = (await call('post', '/collections').send({ name: 'Business' }).expect(201)).body.id as string;
+    const entry = (await call('post', '/vocabulary').send({ category: 'expressions', term: 'touch base', data: { meaningEn: 'talk briefly' }, collectionIds: [a] }).expect(201)).body.id as string;
+    const ctx = { context: { path: `/notebook/${entry}`, entryId: entry } };
+
+    const move = card(await ask(call, 'move this from friends to business', ctx), 'action');
+    expect(move.summary).toBe('touch base: Friends → Business');
+    expect((await call('get', `/vocabulary/${entry}`).expect(200)).body.collections.map((c: { id: string }) => c.id)).toEqual([a]);
+    await call('post', `/assistant/actions/${move.actionId}/confirm`).expect(200);
+    expect((await call('get', `/vocabulary/${entry}`).expect(200)).body.collections.map((c: { id: string }) => c.id)).toEqual([b]);
+
+    const upd = card(await ask(call, 'set the meaning of this to "contact someone briefly"', ctx), 'action');
+    expect(upd.summary).toBe('touch base · meaningEn: “talk briefly” → “contact someone briefly”');
+    expect((await call('get', `/vocabulary/${entry}`).expect(200)).body.data.meaningEn).toBe('talk briefly');
+    expect((await call('post', `/assistant/actions/${upd.actionId}/confirm`).expect(200)).body.status).toBe('executed');
+    const after = (await call('get', `/vocabulary/${entry}`).expect(200)).body;
+    expect(after.data.meaningEn).toBe('contact someone briefly');
+    expect(after.fieldSources.meaningEn).toBe('ai');
+    const history = (await call('get', `/vocabulary/${entry}/history`).expect(200)).body;
+    expect(JSON.stringify(history)).toContain('talk briefly');
+
+    const rm = card(await ask(call, 'remove this from business', ctx), 'action');
+    expect(rm.summary).toBe('touch base ✕ Business');
+    await call('post', `/assistant/actions/${rm.actionId}/confirm`).expect(200);
+    expect((await call('get', `/vocabulary/${entry}`).expect(200)).body.collections).toEqual([]);
+    expect(await prisma.assistantAction.count({ where: { userId, status: 'EXECUTED', tool: { in: ['move_to_collection', 'update_entry', 'remove_from_collection'] } } })).toBe(3);
   });
 });

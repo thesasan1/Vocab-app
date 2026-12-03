@@ -57,3 +57,35 @@ test('the assistant answers in Persian with Persian numbers (D-059)', async ({ p
   await expect(main.getByRole('log').getByText('در دفترچه')).toBeVisible();
   await expect(main.getByRole('log').getByText('۰').first()).toBeVisible();
 });
+
+test('a quiz in the chat, insights, and an entry change confirmed with old and new values (D-060)', async ({ page }) => {
+  test.setTimeout(60_000);
+  await signUp(page);
+  for (const [term, meaningEn] of <[string, string][]>[['break the ice', 'start a conversation'], ['call it a day', 'stop working'], ['hit the sack', 'go to bed'], ['under the weather', 'a little ill']]) {
+    await addEntry(page, term, { meaningEn });
+  }
+  // On the last entry's page: change its meaning through the assistant.
+  await page.getByTestId('assistant-launcher').click();
+  const dialog = page.getByRole('dialog', { name: 'Learning assistant' });
+  await dialog.getByLabel('Message the assistant').fill('set the meaning of this to "feeling slightly sick"');
+  await dialog.getByRole('button', { name: 'Send' }).click();
+  const action = dialog.getByTestId('assistant-action');
+  await expect(action.getByText('under the weather · meaningEn: “a little ill” → “feeling slightly sick”')).toBeVisible({ timeout: 15_000 });
+  await action.getByRole('button', { name: 'Confirm' }).click();
+  await expect(action.getByText('Done')).toBeVisible();
+
+  await page.goto('/assistant');
+  const main = page.locator('main');
+  await main.getByLabel('Message the assistant').fill('analyze my recent mistakes');
+  await main.getByLabel('Message the assistant').press('Enter');
+  await expect(main.getByText('No reviews in this period yet.')).toBeVisible({ timeout: 15_000 });
+
+  await main.getByLabel('Message the assistant').fill('give me a quiz');
+  await main.getByLabel('Message the assistant').press('Enter');
+  const quiz = main.getByTestId('assistant-quiz');
+  await expect(quiz.getByText('Question 1 of 4')).toBeVisible({ timeout: 15_000 });
+  for (let i = 1; i <= 4; i++) {
+    await quiz.getByRole('group', { name: `Question ${i} of 4` }).getByRole('button').first().click();
+  }
+  await expect(quiz.getByText(/of 4 correct\. Quizzes don’t change your review schedule\./)).toBeVisible();
+});
