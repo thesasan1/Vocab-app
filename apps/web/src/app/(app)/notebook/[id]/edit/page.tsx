@@ -44,6 +44,7 @@ export default function EditEntryPage() {
         <Card className="p-5 sm:p-7">
           <EntryForm
             mode="edit"
+            entryId={id}
             initial={{ category: entry.category, term: entry.term, values: fromEntryData(entry.category, entry.data), tags: entry.tags }}
             cancelHref={`/notebook/${id}`}
             onSubmit={async ({ term, data, tags, aiValues }) => {

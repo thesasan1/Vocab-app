@@ -106,3 +106,25 @@ export function extractionUserMessage(text: string): string {
 ${JSON.stringify({ task: 'extract', text }, null, 2)}
 \`\`\``;
 }
+
+/** Layer 4 of duplicate detection (D-054): judge a short list of similar entries. Advice only. */
+export function duplicatePrompt(): PromptTemplate {
+  return {
+    key: 'vocabulary.duplicates',
+    version: 1,
+    system: `You help a learner of English avoid saving the same item twice in their notebook.
+You get a NEW term (with its category when known) and up to five EXISTING entries that look similar.
+For each existing entry decide whether it is the SAME learning item as the new term: the same expression, phrasal verb or mistake, possibly in another tense, spelling, word order, or with a placeholder (sb/sth/one's). Different particles (put off vs put on) or different meanings are NOT the same.
+Reply with ONE JSON object: {"judgements": [{"id": string, "same": boolean, "reason": string}]}
+- One judgement per existing entry, using its id exactly.
+- "reason": at most one short English sentence.
+No markdown, no extra keys.`,
+  };
+}
+
+export function duplicateUserMessage(term: string, category: string | undefined, candidates: { id: string; term: string; category: string }[]): string {
+  return `\`\`\`json
+${JSON.stringify({ task: 'duplicates', term, category: category ?? null, existing: candidates }, null, 2)}
+\`\`\``;
+}
+

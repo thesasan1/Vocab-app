@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-03 (Duplicate detection)
+- While you type a term, the form shows saved entries that are the same, another form of it ("broke the ice"), or similar, and can ask the AI whether a similar one is the same item (D-054). Saving is never blocked by the hint.
+- The Learning Inbox also flags other forms of terms you already saved.
+
 ### Added — 2026-12-03 (Field provenance)
 - Each field remembers whether it came from AI, AI then edited by you, or you (D-053); the entry page marks AI fields.
 - Edit history: the timeline says which fields changed and can show the old and new values.

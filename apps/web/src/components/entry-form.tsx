@@ -5,6 +5,7 @@ import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
 import { AiAssist } from '@/components/ai-assist';
+import { DuplicateHint } from '@/components/duplicate-hint';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -33,13 +34,15 @@ interface Props {
   /** Throws ApiError on failure; the form shows it. */
   onSubmit(input: EntryFormSubmit, opts: { addAnother: boolean }): Promise<void>;
   cancelHref: string;
+  /** The entry being edited, left out of the duplicate check. */
+  entryId?: string;
 }
 
 /**
  * Quick Add / edit form. Category decides the fields (from the shared schema);
  * the essentials show first and the rest sit under "More details".
  */
-export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSubmit, cancelHref }: Props) {
+export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSubmit, cancelHref, entryId }: Props) {
   const t = useT();
   const { api } = useAuth();
   const [drafted, setDrafted] = useState<string | null>(null);
@@ -189,6 +192,8 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
         error={errors.term}
         placeholder={t.form.placeholders[category]}
       />
+
+      <DuplicateHint key={`dup-${category}`} formRef={formRef} category={category} excludeId={entryId} initialTerm={initial?.term} />
 
       <AiAssist key={`ai-${category}`} formRef={formRef} category={category} onExpand={() => setExpanded(true)} />
 

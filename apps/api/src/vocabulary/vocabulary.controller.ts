@@ -1,9 +1,10 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { createEntrySchema, listEntriesQuerySchema, updateEntrySchema, type CreateEntryInput, type ListEntriesQuery, type UpdateEntryInput } from '@vocab/shared';
+import { createEntrySchema, duplicateCheckSchema, type DuplicateCheckInput, listEntriesQuerySchema, updateEntrySchema, type CreateEntryInput, type ListEntriesQuery, type UpdateEntryInput } from '@vocab/shared';
 import { CurrentUser, type AuthContext } from '../auth/decorators';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { NotificationsService } from '../notifications/notifications.service';
+import { DuplicatesService } from './duplicates.service';
 import { VocabularyService } from './vocabulary.service';
 
 @ApiTags('vocabulary')
@@ -13,7 +14,15 @@ export class VocabularyController {
   constructor(
     private readonly vocabulary: VocabularyService,
     private readonly notifications: NotificationsService,
+    private readonly duplicates: DuplicatesService,
   ) {}
+
+  /** Layered duplicate check before saving (D-054). Advice only; `ai: true` uses one AI request. */
+  @Post('vocabulary/duplicates')
+  @HttpCode(200)
+  async checkDuplicates(@CurrentUser() u: AuthContext, @Body(new ZodValidationPipe(duplicateCheckSchema)) body: DuplicateCheckInput) {
+    return { candidates: await this.duplicates.find(u.userId, body) };
+  }
 
   @Get('categories')
   categories() {

@@ -48,7 +48,7 @@ Legend: [x] done, [~] in progress, [ ] pending.
 
 ### Phase 3: enrichment, provenance, duplicates
 - [x] Field provenance and edit history; AI never overwrites user edits — D-053
-- [ ] Layered duplicate detection: normalized exact → punctuation/contraction/lemma variants → trigram similarity → AI judgement on the short list
+- [x] Layered duplicate detection: normalized exact → punctuation/contraction/lemma variants → trigram similarity → AI judgement on the short list — D-054
 - [ ] Add-as-occurrence and merge flows; AI collection suggestions
 
 ### Phase 4: multi-modal input
@@ -72,6 +72,7 @@ Legend: [x] done, [~] in progress, [ ] pending.
 - `20261202001000_collections`: Collection, CollectionEntry, VocabularySource, VocabularyOccurrence.
 - `20261202002000_review_scope`: ReviewSession.scope, scopeKey.
 - `20261203003000_capture_inbox`: Job, Capture, InboxItem (+ enums).
+- `20261203010000_duplicate_layers`: pg_trgm (schema extensions), VocabularyEntry.matchKey + index, trigram GIN index on termNormalized.
 - `20261203005000_field_provenance`: VocabularyEntry.fieldSources, InboxItem.fieldSources (+ backfill of pending AI items).
 - `20261203004000_inbox_automation`: UserSettings.automationLevel, autoSaveConfidence; Capture.autoSaved; InboxItem.source, autoApproved.
 
