@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { AiService } from '../ai/ai.service';
 import { AiPermanentError } from '../ai/provider';
 import { JobsService, PermanentJobError } from '../jobs/jobs.service';
+import { DuplicatesService } from '../vocabulary/duplicates.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 export const CAPTURE_JOB = 'capture.text';
@@ -44,6 +45,7 @@ export class CaptureService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
     private readonly jobs: JobsService,
+    private readonly dupes: DuplicatesService,
   ) {}
 
   onModuleInit() {
@@ -184,16 +186,10 @@ export class CaptureService implements OnModuleInit {
   }
 
   /** Existing entries with the same normalized term: keyed `category:term`, or `*:term` when the category is unknown. */
-  async duplicates(userId: string, items: { category: string | null; term: string }[]) {
-    const norms = [...new Set(items.map((i) => normalizeTerm(i.term)))];
-    const map = new Map<string, string>();
-    if (norms.length === 0) return map;
-    const rows = await this.prisma.vocabularyEntry.findMany({ where: { userId, deletedAt: null, termNormalized: { in: norms } }, select: { id: true, termNormalized: true, category: { select: { slug: true } } } });
-    for (const r of rows) {
-      map.set(`${r.category.slug}:${r.termNormalized}`, r.id);
-      if (!map.has(`*:${r.termNormalized}`)) map.set(`*:${r.termNormalized}`, r.id);
-    }
-    return map;
+  /** Exact and variant matches (D-054 layers 1 and 2), keyed `category:term` or `*:term`. */
+  duplicates(userId: string, items: { category: string | null; term: string }[]) {
+    return this.dupes.strongMatches(userId, items);
   }
+
 }
 

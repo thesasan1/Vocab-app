@@ -9,3 +9,4 @@ export * from './collections.js';
 export * from './scope.js';
 export * from './capture.js';
 export * from './provenance.js';
+export * from './duplicates.js';

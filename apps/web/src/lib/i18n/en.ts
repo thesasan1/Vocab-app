@@ -219,6 +219,17 @@ export const en = {
   reviewedWith: (outcome: string) => `Reviewed: ${outcome}`,
   editedFields: (fields: string) => `Edited: ${fields}`,
   listSeparator: ', ',
+  dupes: {
+    already: 'Already in your notebook',
+    similar: 'Similar entries in your notebook',
+    layers: { exact: 'same term', variant: 'another form', similar: 'similar' },
+    askAi: 'Ask AI if it’s the same',
+    asking: 'Asking…',
+    aiSame: 'AI: same item',
+    aiDifferent: 'AI: different',
+    aiFailed: 'The AI couldn’t check this right now.',
+    hint: 'You can still save it, or open the existing entry instead.',
+  },
   provenance: {
     term: 'Term',
     ai: 'AI',

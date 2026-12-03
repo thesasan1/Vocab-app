@@ -219,6 +219,17 @@ export const fa: Dict = {
   reviewedWith: (o) => `مرور شد: ${o}`,
   editedFields: (fields) => `ویرایش: ${fields}`,
   listSeparator: '، ',
+  dupes: {
+    already: 'این مورد در دفترچه هست',
+    similar: 'موارد مشابه در دفترچه',
+    layers: { exact: 'همان عبارت', variant: 'شکل دیگر', similar: 'مشابه' },
+    askAi: 'از هوش مصنوعی بپرس یکی است یا نه',
+    asking: 'در حال پرسیدن…',
+    aiSame: 'هوش مصنوعی: همان مورد',
+    aiDifferent: 'هوش مصنوعی: متفاوت',
+    aiFailed: 'هوش مصنوعی الان نتوانست بررسی کند.',
+    hint: 'می‌توانید باز هم ذخیره کنید، یا مورد موجود را باز کنید.',
+  },
   provenance: {
     term: 'عبارت',
     ai: 'هوش مصنوعی',

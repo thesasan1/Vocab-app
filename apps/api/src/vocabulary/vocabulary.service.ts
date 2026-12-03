@@ -12,6 +12,7 @@ import {
   type CreateEntryArgs,
   type ListEntriesQuery,
   type UpdateEntryInput,
+  matchKey,
   parseFieldSources,
   sourcesOnCreate,
   sourcesOnUpdate,
@@ -88,6 +89,7 @@ export class VocabularyService implements OnModuleInit {
           categoryId: category.id,
           term: input.term,
           termNormalized,
+          matchKey: matchKey(input.term),
           searchText: buildSearchText(input.term, input.data, tags),
           data: input.data as Prisma.InputJsonObject,
           fieldSources: fieldSources as Prisma.InputJsonObject,
@@ -165,7 +167,7 @@ export class VocabularyService implements OnModuleInit {
         }
         changes.push({ field: 'term', from: entry.term, to: input.term });
         term = input.term;
-        Object.assign(data, { term, termNormalized });
+        Object.assign(data, { term, termNormalized, matchKey: matchKey(term) });
         changed.push('term');
       }
 

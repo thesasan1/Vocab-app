@@ -1,12 +1,12 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { fieldsToGenerate, validateAiSuggestions, validateExtraction, type AiGenerateRequest, type ExtractedItem } from '@vocab/shared';
+import { duplicateJudgementSchema, fieldsToGenerate, validateAiSuggestions, validateExtraction, type AiGenerateRequest, type ExtractedItem } from '@vocab/shared';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { costMicroUsd } from './openai.provider';
 import { z } from 'zod';
-import { extractionPrompt, extractionUserMessage, sentencePrompt, sentenceUserMessage, vocabularyPrompt, vocabularyUserMessage } from './prompts';
+import { duplicatePrompt, duplicateUserMessage, extractionPrompt, extractionUserMessage, sentencePrompt, sentenceUserMessage, vocabularyPrompt, vocabularyUserMessage } from './prompts';
 import { AI_PROVIDER, AiPermanentError, AiTransientError, type AiCompletion, type AiProvider } from './provider';
 import { BillingService } from '../billing/billing.service';
 
@@ -202,6 +202,48 @@ export class AiService {
     });
     if (raw === null) throw new AiTransientError('The AI returned something unusable');
     return { items: result.items, rejected: result.rejected, mock: this.provider.isMock };
+  }
+
+  /**
+   * Layer 4 of duplicate detection (D-054): the AI says which similar entries are the same item.
+   * Counts as one AI request. Judgements for ids that were not asked about are dropped.
+   */
+  async judgeDuplicates(userId: string, term: string, category: string | undefined, candidates: { id: string; term: string; category: string }[], now = new Date()) {
+    await this.enforceRateLimit(userId, now);
+    const prompt = duplicatePrompt();
+    const promptVersionId = await this.promptVersionId(prompt.key, prompt.version, prompt.system);
+    const started = Date.now();
+    const base = { userId, promptVersionId, provider: this.provider.name, purpose: 'vocabulary.duplicates', input: { term, category: category ?? null, candidates: candidates.length } as Prisma.InputJsonValue };
+    let completion: AiCompletion;
+    try {
+      completion = await this.provider.complete({ system: prompt.system, user: duplicateUserMessage(term, category, candidates), timeoutMs: this.env.AI_TIMEOUT_MS });
+    } catch (e) {
+      await this.prisma.aIRequest.create({ data: { ...base, latencyMs: Date.now() - started, model: this.provider.model ?? 'mock-1', status: 'FAILED', error: (e as Error).message.slice(0, 2000) } });
+      throw new ServiceUnavailableException({ code: 'AI_UNAVAILABLE', message: 'The AI assistant is unavailable right now.' });
+    }
+    let raw: unknown = null;
+    try {
+      raw = JSON.parse(completion.text);
+    } catch {
+      raw = null;
+    }
+    const parsed = duplicateJudgementSchema.safeParse(raw);
+    await this.prisma.aIRequest.create({
+      data: {
+        ...base,
+        latencyMs: Date.now() - started,
+        model: completion.model,
+        status: parsed.success ? 'SUCCEEDED' : 'FAILED',
+        output: (raw ?? Prisma.JsonNull) as Prisma.InputJsonValue,
+        error: parsed.success ? null : 'Response did not match the duplicates schema',
+        inputTokens: completion.inputTokens ?? null,
+        outputTokens: completion.outputTokens ?? null,
+        costMicroUsd: costMicroUsd(completion.model, completion.inputTokens, completion.outputTokens),
+      },
+    });
+    if (!parsed.success) throw new HttpException({ code: 'AI_INVALID_RESPONSE', message: 'The AI returned something unusable. Try again.' }, HttpStatus.BAD_GATEWAY);
+    const asked = new Set(candidates.map((c) => c.id));
+    return new Map(parsed.data.judgements.filter((j) => asked.has(j.id)).map((j) => [j.id, j]));
   }
 
   /** Plan quota and hourly limit, for work that will call the AI later (a capture). */

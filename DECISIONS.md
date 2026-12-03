@@ -392,3 +392,10 @@
 - Inbox items extracted by AI start as `ai`; learner edits make fields `ai_edited`; Quick Add values are `user`; regenerate and background enrichment only mark the fields they filled. Approval carries the record into the entry.
 - **Edit history:** `ENTRY_EDITED` events (append-only) now store `changes: [{ field, from, to }]` for the term and every data field that changed. Saving identical data records nothing. The entry page shows "Edited: <fields>" with a "Show changes" list, and an AI / AI, edited badge beside AI fields.
 - Migration backfills pending, unedited captured inbox items as `ai`; nothing is deleted.
+
+## D-054 — Layered duplicate detection
+- **Date:** 2026-12-03
+- Four layers, cheapest first: (1) **exact**: the same normalized term; (2) **variant**: the same `matchKey` (shared: contractions expanded, punctuation dropped, a leading "to" removed, sb/sth/one's placeholders and possessives unified, each word reduced to a crude stem with a small irregular-verb table), so "broke the ice" matches "break the ice"; (3) **similar**: Postgres `pg_trgm` similarity ≥ 0.45 on the normalized term, at most 5 candidates; (4) **AI judgement** on the similar short list, only when the learner asks (one AI request, prompt `vocabulary.duplicates` v1, validated, logged). The AI's verdict is advice.
+- `POST /vocabulary/duplicates {category?, term, ai?, excludeId?}` returns candidates (same category first). The add/edit form checks while typing (debounced) and shows a hint with links; it never blocks saving. The server still refuses the exact same term in the same category (unchanged).
+- The Learning Inbox now flags exact **and** variant matches as duplicates (same category, or any when the category is unknown).
+- `VocabularyEntry.matchKey` (indexed with userId) is filled on create/edit and backfilled for older entries in the background at startup. pg_trgm is installed in schema `extensions` unless it already exists; the trigram index and queries look up its schema at run time, so they work whatever the search_path.

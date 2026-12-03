@@ -11,6 +11,12 @@ export class MockAiProvider implements AiProvider {
 
   async complete(req: AiCompletionRequest): Promise<AiCompletion> {
     const payload = JSON.parse(/```json\n([\s\S]*?)\n```/.exec(req.user)?.[1] ?? '{}') as { task?: string; term?: string; fields?: string[]; sentence?: string; explanationLanguage?: string; text?: string };
+    if (payload.task === 'duplicates') {
+      // Deterministic: "same" when the two terms share their first word.
+      const p = payload as unknown as { term: string; existing: { id: string; term: string }[] };
+      const first = (t: string) => t.trim().toLowerCase().split(/\s+/)[0];
+      return { text: JSON.stringify({ judgements: p.existing.map((e) => ({ id: e.id, same: first(e.term) === first(p.term), reason: '[Mock] judged by the first word' })) }), model: 'mock-1' };
+    }
     if (payload.task === 'extract') return { text: JSON.stringify({ items: mockExtract(payload.text ?? '') }), model: 'mock-1' };
     const term = payload.term ?? '';
     if (payload.task === 'sentence') {

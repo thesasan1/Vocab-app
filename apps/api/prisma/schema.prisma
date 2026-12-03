@@ -155,6 +155,8 @@ model VocabularyEntry {
   data              Json // validated against the category's Zod schema (@vocab/shared)
   dataSchemaVersion Int         @default(1)
   /// Where each data field's value came from: ai, ai_edited or user (D-053). Missing = user.
+  /// Layer-2 duplicate key (D-054): shared matchKey(term). Null until backfilled.
+  matchKey          String?
   fieldSources      Json        @default("{}")
   status            EntryStatus @default(NEW)
   masteryEligibleAt DateTime?   @db.Timestamptz(3)
@@ -174,6 +176,7 @@ model VocabularyEntry {
   collections      CollectionEntry[]
   occurrences      VocabularyOccurrence[]
 
+  @@index([userId, matchKey])
   @@index([userId, categoryId, status])
   @@index([userId, termNormalized])
   @@index([userId, createdAt])
