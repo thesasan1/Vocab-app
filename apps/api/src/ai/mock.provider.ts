@@ -1,4 +1,5 @@
 import { AiPermanentError, type AiCompletion, type AiCompletionRequest, type AiProvider } from './provider';
+import { heuristicCollectionSuggestion, type TreeNode } from '@vocab/shared';
 
 /**
  * Deterministic stand-in for development and tests. Clearly labelled: every
@@ -17,7 +18,13 @@ export class MockAiProvider implements AiProvider {
       const first = (t: string) => t.trim().toLowerCase().split(/\s+/)[0];
       return { text: JSON.stringify({ judgements: p.existing.map((e) => ({ id: e.id, same: first(e.term) === first(p.term), reason: '[Mock] judged by the first word' })) }), model: 'mock-1' };
     }
-    if (payload.task === 'extract') return { text: JSON.stringify({ items: mockExtract(payload.text ?? '') }), model: 'mock-1' };
+    if (payload.task === 'extract') {
+      // Collections (D-056): the same name rules the app uses without AI.
+      const p = payload as unknown as { sourceTitle?: string | null; collections?: TreeNode[] };
+      const s = heuristicCollectionSuggestion(p.collections ?? [], { sourceTitle: p.sourceTitle, text: payload.text });
+      const collections = { existing: s.existing.map((e) => ({ id: e.collectionId, confidence: e.confidence, reason: `[Mock] ${e.reason}` })), create: s.create };
+      return { text: JSON.stringify({ items: mockExtract(payload.text ?? ''), collections }), model: 'mock-1' };
+    }
     const term = payload.term ?? '';
     if (payload.task === 'sentence') {
       const s = payload.sentence ?? '';

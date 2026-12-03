@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-03 (Collection suggestions)
+- After a capture, the Learning Inbox suggests collections for it: the matching show, season or episode you already have, or a new one to create from the source title (for example "Friends S01E04" → Episode 4 under Season 1) (D-056).
+- Nothing is filed or created until you choose; at the smart and highly automated levels, confident existing collections are pre-selected.
+- Inbox items show the collections they will be saved to.
+
 ### Added — 2026-12-03 (Merge and add as context)
 - When a term is already saved in another form, "Add my example there" saves your example on the existing entry instead (D-055).
 - The entry page lists possible duplicates and can merge one into it: contexts, collections and tags move over, only empty fields are filled, review history is kept.

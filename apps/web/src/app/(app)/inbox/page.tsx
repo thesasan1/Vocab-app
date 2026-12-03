@@ -1,9 +1,10 @@
 'use client';
 
 import { CATEGORY_SLUGS, CAPTURE_TEXT_MAX, type CategorySlug } from '@vocab/shared';
-import { Check, CheckCheck, ExternalLink, Inbox as InboxIcon, Pencil, RotateCcw, Sparkles, Wand2, X } from 'lucide-react';
+import { Check, CheckCheck, ExternalLink, FolderTree, Inbox as InboxIcon, Pencil, RotateCcw, Sparkles, Wand2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { CollectionSuggestionCard } from '@/components/collection-suggestion';
 import { CategoryBadge } from '@/components/entry-badges';
 import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
@@ -34,6 +35,12 @@ export default function InboxPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyAll, setBusyAll] = useState(false);
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const loadCollections = useCallback(() => {
+    api.request<Collection[]>('/collections').then(setCollections, () => undefined);
+  }, [api]);
+  useEffect(loadCollections, [loadCollections]);
+  const trails = new Map(flattenTree(buildTree(collections)).map(({ node, trail }) => [node.id, trail.join(' › ')]));
 
   const load = useCallback(() => {
     api.request<{ items: InboxItemDto[]; automation: { level: AutomationLevel } }>(`/inbox?status=${tab}&limit=100`).then(
@@ -85,8 +92,14 @@ export default function InboxPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader title={t.nav.learningInbox} description={l.subtitle} />
       <CaptureCard
+        collections={collections}
         onReady={() => {
           setTab('pending');
+          load();
+        }}
+        onFiled={(message) => {
+          setNotice(message);
+          loadCollections();
           load();
         }}
       />
@@ -153,7 +166,7 @@ export default function InboxPage() {
               {title && <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{title} ({list.length})</h3>}
               <ul className="space-y-3">
                 {list.map((item) => (
-                  <li key={item.id}>{item.status === 'pending' ? <ItemCard item={item} onDone={done} onChange={replace} /> : <DecidedCard item={item} />}</li>
+                  <li key={item.id}>{item.status === 'pending' ? <ItemCard item={item} trails={trails} onDone={done} onChange={replace} /> : <DecidedCard item={item} />}</li>
                 ))}
               </ul>
             </div>
@@ -187,21 +200,16 @@ function DecidedCard({ item }: { item: InboxItemDto }) {
   );
 }
 
-function CaptureCard({ onReady }: { onReady: () => void }) {
+function CaptureCard({ collections, onReady, onFiled }: { collections: Collection[]; onReady: () => void; onFiled: (message: string) => void }) {
   const { api } = useAuth();
   const { t } = useI18n();
   const l = t.learn;
   const aiEnabled = useAiEnabled();
-  const [collections, setCollections] = useState<Collection[]>([]);
   const [capture, setCapture] = useState<CaptureDto | null>(null);
   const [reused, setReused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    api.request<Collection[]>('/collections').then(setCollections, () => undefined);
-  }, [api]);
 
   // Poll while the text is being read.
   useEffect(() => {
@@ -263,6 +271,16 @@ function CaptureCard({ onReady }: { onReady: () => void }) {
           {l.find}
         </Button>
       </form>
+      {capture?.status === 'ready' && capture.collectionSuggestion && !capture.collectionSuggestion.applied && (
+        <CollectionSuggestionCard
+          key={capture.id}
+          capture={{ ...capture, collectionSuggestion: capture.collectionSuggestion }}
+          onApplied={(c, message) => {
+            setCapture(c);
+            onFiled(message);
+          }}
+        />
+      )}
       <div role="status" aria-live="polite" className="mt-3 text-sm">
         {capture?.status === 'processing' && <p className="text-muted-foreground">{l.reading}</p>}
         {capture?.status === 'ready' && <p className="text-muted-foreground">{reused ? l.sameText : [l.found(capture.itemCount), capture.autoSaved ? l.autoSavedN(capture.autoSaved) : ''].filter(Boolean).join(' ')}</p>}
@@ -279,7 +297,7 @@ function CaptureCard({ onReady }: { onReady: () => void }) {
   );
 }
 
-function ItemCard({ item, onDone, onChange }: { item: InboxItemDto; onDone: (id: string, message: string) => void; onChange: (i: InboxItemDto, message?: string) => void }) {
+function ItemCard({ item, trails, onDone, onChange }: { item: InboxItemDto; trails: Map<string, string>; onDone: (id: string, message: string) => void; onChange: (i: InboxItemDto, message?: string) => void }) {
   const { api } = useAuth();
   const { t } = useI18n();
   const l = t.learn;
@@ -392,6 +410,19 @@ function ItemCard({ item, onDone, onChange }: { item: InboxItemDto; onDone: (id:
         </blockquote>
       )}
       {item.sourceTitle && <p className="mt-1 text-xs text-muted-foreground">{l.from(item.sourceTitle)}</p>}
+      {item.collectionIds.some((id) => trails.has(id)) && (
+        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <FolderTree className="size-3.5" aria-hidden />
+          <span className="sr-only">{t.collections.title}: </span>
+          {item.collectionIds
+            .filter((id) => trails.has(id))
+            .map((id) => (
+              <span key={id} dir="auto" className="rounded-full bg-surface-2 px-2 py-0.5 text-foreground">
+                {trails.get(id)}
+              </span>
+            ))}
+        </p>
+      )}
       {error && (
         <Alert tone="error" className="mt-3">
           {error}

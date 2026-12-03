@@ -168,14 +168,18 @@ export class AiService {
    * when the capture is submitted; this call is logged like every other and counts toward it.
    * Throws AiTransientError (retry), AiPermanentError, or AiInvalidOutputError.
    */
-  async extractItems(userId: string, text: string): Promise<{ items: ExtractedItem[]; rejected: number; mock: boolean }> {
+  async extractItems(
+    userId: string,
+    text: string,
+    context: { sourceTitle?: string | null; collections?: { id: string; name: string; parentId: string | null }[] } = {},
+  ): Promise<{ items: ExtractedItem[]; rejected: number; mock: boolean; collections: unknown }> {
     const prompt = extractionPrompt();
     const promptVersionId = await this.promptVersionId(prompt.key, prompt.version, prompt.system);
     const started = Date.now();
     const base = { userId, promptVersionId, provider: this.provider.name, purpose: 'capture.extract', input: { length: text.length } as Prisma.InputJsonValue };
     let completion: AiCompletion;
     try {
-      completion = await this.provider.complete({ system: prompt.system, user: extractionUserMessage(text), timeoutMs: this.env.AI_TIMEOUT_MS });
+      completion = await this.provider.complete({ system: prompt.system, user: extractionUserMessage(text, context), timeoutMs: this.env.AI_TIMEOUT_MS });
     } catch (e) {
       await this.prisma.aIRequest.create({ data: { ...base, latencyMs: Date.now() - started, model: this.provider.model ?? 'mock-1', status: 'FAILED', error: (e as Error).message.slice(0, 2000) } });
       throw e;
@@ -201,7 +205,9 @@ export class AiService {
       },
     });
     if (raw === null) throw new AiTransientError('The AI returned something unusable');
-    return { items: result.items, rejected: result.rejected, mock: this.provider.isMock };
+    // The collection suggestion (D-056) is validated by the caller against the learner's tree.
+    const collections = raw && typeof raw === 'object' && 'collections' in raw ? (raw as { collections: unknown }).collections : null;
+    return { items: result.items, rejected: result.rejected, mock: this.provider.isMock, collections };
   }
 
   /**
