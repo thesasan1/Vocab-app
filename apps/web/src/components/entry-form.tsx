@@ -22,6 +22,8 @@ export interface EntryFormSubmit {
   term: string;
   data: Record<string, unknown>;
   tags: string[];
+  /** Values the AI proposed for fields filled with AI Assist (D-053). */
+  aiValues?: Record<string, unknown>;
 }
 
 interface Props {
@@ -57,7 +59,13 @@ export function EntryForm({ mode, initial, defaultCategory = 'expressions', onSu
     const values: FormValues = {};
     for (const f of fields) values[f.name] = String(fd.get(`data.${f.name}`) ?? '');
     const term = String(fd.get('term') ?? '').trim();
-    const input: EntryFormSubmit = { category, term, data: toEntryData(category, values), tags: parseTags(String(fd.get('tags') ?? '')) };
+    const proposed: FormValues = {};
+    for (const f of fields) {
+      const v = form.querySelector<HTMLElement>(`[name="data.${f.name}"]`)?.dataset.aiValue;
+      if (v !== undefined) proposed[f.name] = v;
+    }
+    const aiValues = toEntryData(category, proposed);
+    const input: EntryFormSubmit = { category, term, data: toEntryData(category, values), tags: parseTags(String(fd.get('tags') ?? '')), ...(Object.keys(aiValues).length ? { aiValues } : {}) };
 
     setFormError(null);
     const v = validate(createEntrySchema, input, t);

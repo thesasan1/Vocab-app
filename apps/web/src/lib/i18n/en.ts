@@ -217,6 +217,17 @@ export const en = {
     correction: 'Correction recorded',
   } as Record<string, string>,
   reviewedWith: (outcome: string) => `Reviewed: ${outcome}`,
+  editedFields: (fields: string) => `Edited: ${fields}`,
+  listSeparator: ', ',
+  provenance: {
+    term: 'Term',
+    ai: 'AI',
+    aiEdited: 'AI, edited',
+    aiLabel: 'Written by AI',
+    aiEditedLabel: 'Written by AI, then edited by you',
+    showChanges: 'Show changes',
+    empty: '(empty)',
+  },
   outcomes: {
     remembered: 'Remembered',
     difficult: 'Difficult',

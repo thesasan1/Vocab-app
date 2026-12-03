@@ -46,8 +46,8 @@ export default function EditEntryPage() {
             mode="edit"
             initial={{ category: entry.category, term: entry.term, values: fromEntryData(entry.category, entry.data), tags: entry.tags }}
             cancelHref={`/notebook/${id}`}
-            onSubmit={async ({ term, data, tags }) => {
-              await api.request<Entry>(`/vocabulary/${id}`, { method: 'PATCH', body: { term, data, tags } });
+            onSubmit={async ({ term, data, tags, aiValues }) => {
+              await api.request<Entry>(`/vocabulary/${id}`, { method: 'PATCH', body: { term, data, tags, ...(aiValues ? { aiValues } : {}) } });
               router.push(`/notebook/${id}`);
             }}
           />

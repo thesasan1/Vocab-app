@@ -47,7 +47,7 @@ Legend: [x] done, [~] in progress, [ ] pending.
 - [x] Quick Add saves a draft to the inbox when fields are missing — D-052
 
 ### Phase 3: enrichment, provenance, duplicates
-- [ ] Field provenance and edit history; AI never overwrites user edits
+- [x] Field provenance and edit history; AI never overwrites user edits — D-053
 - [ ] Layered duplicate detection: normalized exact → punctuation/contraction/lemma variants → trigram similarity → AI judgement on the short list
 - [ ] Add-as-occurrence and merge flows; AI collection suggestions
 
@@ -72,6 +72,7 @@ Legend: [x] done, [~] in progress, [ ] pending.
 - `20261202001000_collections`: Collection, CollectionEntry, VocabularySource, VocabularyOccurrence.
 - `20261202002000_review_scope`: ReviewSession.scope, scopeKey.
 - `20261203003000_capture_inbox`: Job, Capture, InboxItem (+ enums).
+- `20261203005000_field_provenance`: VocabularyEntry.fieldSources, InboxItem.fieldSources (+ backfill of pending AI items).
 - `20261203004000_inbox_automation`: UserSettings.automationLevel, autoSaveConfidence; Capture.autoSaved; InboxItem.source, autoApproved.
 
 ## Test results

@@ -20,6 +20,8 @@ export interface Entry {
   category: CategorySlug;
   term: string;
   data: Record<string, unknown>;
+  /** Where each field came from (D-053); a missing field is the learner's own. */
+  fieldSources?: Record<string, 'user' | 'ai' | 'ai_edited'>;
   tags: string[];
   status: EntryStatusValue;
   collection: 'active' | 'archive';
@@ -175,7 +177,33 @@ export function eventLabel(type: string, data: unknown, t: Dict): string {
     const o = String((data as { outcome: unknown }).outcome).toLowerCase() as keyof Dict['outcomes'];
     return t.reviewedWith(t.outcomes[o] ?? o);
   }
+  if (type === 'entry_edited') {
+    const names = editedFields(data).map((c) => fieldLabel(c.field, t));
+    if (names.length) return t.editedFields(names.join(t.listSeparator));
+  }
   return t.events[type] ?? type.replace(/_/g, ' ');
+}
+
+export interface FieldChangeView {
+  field: string;
+  from: unknown;
+  to: unknown;
+}
+
+/** The field-level changes an edit event recorded (D-053); older events have none. */
+export function editedFields(data: unknown): FieldChangeView[] {
+  const c = data && typeof data === 'object' && 'changes' in data ? (data as { changes: unknown }).changes : null;
+  return Array.isArray(c) ? c.filter((x): x is FieldChangeView => !!x && typeof x === 'object' && typeof (x as FieldChangeView).field === 'string') : [];
+}
+
+export function fieldLabel(field: string, t: Dict): string {
+  return field === 'term' ? t.provenance.term : (t.fields[field] ?? field);
+}
+
+/** A stored value as one line of text. */
+export function valueText(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '';
+  return Array.isArray(v) ? v.map(String).join(', ') : String(v);
 }
 
 /** "Due today", "Overdue by 3 days", "Due in 2 days", "Due Dec 4". `today` is YYYY-MM-DD. */

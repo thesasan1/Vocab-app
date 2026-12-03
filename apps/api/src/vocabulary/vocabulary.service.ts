@@ -12,6 +12,11 @@ import {
   type CreateEntryArgs,
   type ListEntriesQuery,
   type UpdateEntryInput,
+  parseFieldSources,
+  sourcesOnCreate,
+  sourcesOnUpdate,
+  type FieldChange,
+  type FieldSources,
 } from '@vocab/shared';
 import { createHash } from 'node:crypto';
 import { seedCategories } from '../categories/categories.seed';
@@ -66,7 +71,9 @@ export class VocabularyService implements OnModuleInit {
     return CATEGORIES.map((c) => ({ ...c, fields: categoryFields(c.slug) }));
   }
 
-  async create(userId: string, input: CreateEntryArgs, now = new Date()) {
+  async create(userId: string, input: CreateEntryArgs & { fieldSources?: FieldSources }, now = new Date()) {
+    // The inbox passes the provenance it tracked; a direct save compares data with the AI proposals.
+    const fieldSources = input.fieldSources ? pick(input.fieldSources, input.data) : sourcesOnCreate(input.data as Record<string, unknown>, (input.aiValues ?? {}) as Record<string, unknown>);
     const termNormalized = normalizeTerm(input.term);
     const tags = unique(input.tags ?? []);
     const id = await this.prisma.$transaction(async (tx) => {
@@ -83,6 +90,7 @@ export class VocabularyService implements OnModuleInit {
           termNormalized,
           searchText: buildSearchText(input.term, input.data, tags),
           data: input.data as Prisma.InputJsonObject,
+          fieldSources: fieldSources as Prisma.InputJsonObject,
           dataSchemaVersion: category.schemaVersion,
           createdAt: now,
         },
@@ -142,6 +150,7 @@ export class VocabularyService implements OnModuleInit {
       if (!entry) throw notFound();
       const slug = entry.category.slug as CategorySlug;
       const changed: string[] = [];
+      const changes: FieldChange[] = [];
       const data: Prisma.VocabularyEntryUpdateInput = {};
 
       let term = entry.term;
@@ -154,6 +163,7 @@ export class VocabularyService implements OnModuleInit {
           await this.lockTerm(tx, userId, entry.categoryId, termNormalized);
           await this.assertNoDuplicate(tx, userId, entry.categoryId, termNormalized, entry.id);
         }
+        changes.push({ field: 'term', from: entry.term, to: input.term });
         term = input.term;
         Object.assign(data, { term, termNormalized });
         changed.push('term');
@@ -162,8 +172,14 @@ export class VocabularyService implements OnModuleInit {
       let entryData: unknown = entry.data;
       if (input.data !== undefined) {
         entryData = validateEntryData(slug, input.data);
-        data.data = entryData as Prisma.InputJsonObject;
-        changed.push('data');
+        // Provenance (D-053): edits never pass as AI output; a field the AI filled in this edit is `ai`.
+        const r = sourcesOnUpdate(entry.data as Record<string, unknown>, entryData as Record<string, unknown>, parseFieldSources(entry.fieldSources), (input.aiValues ?? {}) as Record<string, unknown>);
+        if (r.changes.length) {
+          data.data = entryData as Prisma.InputJsonObject;
+          data.fieldSources = r.sources as Prisma.InputJsonObject;
+          changes.push(...r.changes);
+          changed.push('data');
+        }
       }
 
       let tags = entry.tags.map((t) => t.tag.name);
@@ -178,7 +194,8 @@ export class VocabularyService implements OnModuleInit {
       if (changed.length === 0) return;
       data.searchText = buildSearchText(term, entryData, tags);
       await tx.vocabularyEntry.update({ where: { id }, data });
-      await tx.entryEvent.create({ data: { userId, entryId: id, type: 'ENTRY_EDITED', data: { fields: changed }, occurredAt: now } });
+      // The edit history keeps what each field was and became (append-only, D-053).
+      await tx.entryEvent.create({ data: { userId, entryId: id, type: 'ENTRY_EDITED', data: { fields: changed, changes } as unknown as Prisma.InputJsonObject, occurredAt: now } });
     });
     return this.get(userId, id, now);
   }
@@ -240,6 +257,7 @@ function toEntryDto(e: EntryRow, today: string) {
     category: e.category.slug,
     term: e.term,
     data: e.data,
+    fieldSources: parseFieldSources(e.fieldSources),
     tags: e.tags.map((t) => t.tag.name).sort(),
     status: e.status.toLowerCase(),
     collection: e.status === 'ARCHIVED' ? 'archive' : 'active',
@@ -267,4 +285,10 @@ const encodeCursor = (id: string) => Buffer.from(id).toString('base64url');
 function decodeCursor(c: string): string | undefined {
   const id = Buffer.from(c, 'base64url').toString();
   return /^[0-9a-f-]{36}$/i.test(id) ? id : undefined;
+}
+
+/** Keeps the sources of fields that still have a value. */
+function pick(sources: FieldSources, data: unknown): FieldSources {
+  const d = (data ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(sources).filter(([k]) => d[k] !== undefined && d[k] !== null && d[k] !== ''));
 }

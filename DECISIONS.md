@@ -384,3 +384,11 @@
 - **Confidence is field level:** `isConfident` requires both the category and the term scores at or above `autoSaveConfidence` (0.7 to 0.99, default 0.9). One weak field is enough to send an item to review.
 - **Regenerate:** an untouched item gets a fresh full set of AI fields; a learner-edited item (or a Quick Add draft) only gets its empty fields filled. AI never overwrites the learner. Uses the normal suggestion path (rate limit, plan quota, validation, logging).
 - **Quick Add drafts:** "Save to inbox for later" on the add form needs only the term. The typed values count as the learner's own (`userEdited`); above `assisted`, an `inbox.enrich` job fills the empty fields. A quota or rate-limit failure leaves the draft as typed.
+
+## D-053 — Field provenance and edit history
+- **Date:** 2026-12-03
+- `VocabularyEntry.fieldSources` and `InboxItem.fieldSources` (JSON) record where each field's value came from: `ai` (proposed by the AI, kept as is), `ai_edited` (proposed by the AI, then changed by the learner) or `user`. A field with no record is the learner's own, so entries saved before this keep reading as theirs.
+- The server decides, not the client: the add/edit form sends `aiValues` (what AI Assist proposed for the fields the learner accepted) and the server compares them with the saved values (shared `sourcesOnCreate` / `sourcesOnUpdate`, whitespace and empty lines ignored). An edit never turns a field into `ai` unless it equals an AI proposal made in that edit.
+- Inbox items extracted by AI start as `ai`; learner edits make fields `ai_edited`; Quick Add values are `user`; regenerate and background enrichment only mark the fields they filled. Approval carries the record into the entry.
+- **Edit history:** `ENTRY_EDITED` events (append-only) now store `changes: [{ field, from, to }]` for the term and every data field that changed. Saving identical data records nothing. The entry page shows "Edited: <fields>" with a "Show changes" list, and an AI / AI, edited badge beside AI fields.
+- Migration backfills pending, unedited captured inbox items as `ai`; nothing is deleted.

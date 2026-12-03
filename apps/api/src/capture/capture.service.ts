@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { Prisma, type Capture } from '@prisma/client';
-import { normalizeTerm, splitForManualReview, type CaptureTextInput, type ExtractedItem } from '@vocab/shared';
+import { normalizeTerm, sourcesOnCreate, splitForManualReview, type CaptureTextInput, type ExtractedItem } from '@vocab/shared';
 import { createHash } from 'node:crypto';
 import { AiService } from '../ai/ai.service';
 import { AiPermanentError } from '../ai/provider';
@@ -146,6 +146,7 @@ export class CaptureService implements OnModuleInit {
           category: i.category,
           term: i.term,
           data: i.data as Prisma.InputJsonObject,
+          fieldSources: sourcesOnCreate(i.data, i.data),
           sentence: i.sentence,
           confidence: i.confidence as Prisma.InputJsonObject,
           collectionIds: capture.collectionId ? [capture.collectionId] : [],

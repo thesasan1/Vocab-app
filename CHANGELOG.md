@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-03 (Field provenance)
+- Each field remembers whether it came from AI, AI then edited by you, or you (D-053); the entry page marks AI fields.
+- Edit history: the timeline says which fields changed and can show the old and new values.
+
 ### Added — 2026-12-03 (Inbox automation)
 - Settings → AI automation: AI assisted (default), Smart, or Highly automated, with a required confidence (D-052).
 - Smart groups confident items for one-tap approval; Highly automated saves them for you, and anything uncertain waits in the inbox.
