@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed — 2026-12-04 (Assistant experience)
+- Assistant replies now show formatting (bold, lists, headings, code) instead of raw `**` marks.
+- Sending a message no longer locks the input: your message appears at once, the box clears, and a typing indicator shows while the reply comes. The input grows with your text.
+- The assistant panel and page no longer scroll as a whole; only the conversation scrolls.
+- Ask the assistant to switch the theme or language, or to open a page ("take me to add a new word"), and it does it right away, with Undo (D-061).
+- `AI_PROVIDER=OpenRouter` (any letter case) is accepted in `.env`.
+
 ### Fixed — 2026-12-04 (AI setup)
 - `apps/api/.env` is now read when the API starts with `pnpm start`; before, keys put there were ignored and the mock AI answered. Values set in the environment (Docker, CI) still win.
 - AI failures now record the provider's own reason (wrong key, unknown model, no free endpoint, rate limit) in the log and the AI request history. The startup log says which AI and model are in use.

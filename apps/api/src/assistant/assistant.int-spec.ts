@@ -55,6 +55,22 @@ describe('Learning assistant (D-059)', () => {
     expect((await call('get', '/assistant/conversations').expect(200)).body.items[0].id).toBe(r.conversation.id);
   });
 
+  it('asks the app to switch theme or language or open a page, from a fixed list of pages (D-061)', async () => {
+    const { call, userId } = await signUp(app);
+    expect(card(await ask(call, 'switch to dark theme'), 'app')).toEqual({ type: 'app', kind: 'theme', theme: 'dark' });
+    expect(card(await ask(call, 'زبان برنامه رو فارسی کن', { language: 'fa' }), 'app')).toEqual({ type: 'app', kind: 'language', language: 'fa' });
+    const page = await ask(call, 'open the page to add a new word');
+    expect(card(page, 'app')).toEqual({ type: 'app', kind: 'page', page: 'add_entry', href: '/notebook/new' });
+    // Done at once, recorded, and nothing waits for confirmation.
+    const actions = await prisma.assistantAction.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } });
+    expect(actions.map((x) => [x.tool, x.status])).toEqual([
+      ['set_theme', 'EXECUTED'],
+      ['set_language', 'EXECUTED'],
+      ['open_page', 'EXECUTED'],
+    ]);
+    expect(cardsOf(page).some((c) => c.type === 'action')).toBe(false);
+  });
+
   it('proposes changes, runs them only on confirmation, once, and keeps an audit trail', async () => {
     const { call, userId } = await signUp(app);
     const business = (await call('post', '/collections').send({ name: 'Business English' }).expect(201)).body.id as string;

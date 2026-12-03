@@ -6,7 +6,8 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /** A modal on <dialog> (focus trap, Escape and inert background come free), for forms and pickers. */
-export function Dialog({ open, title, onClose, children, className, busy }: { open: boolean; title: string; onClose: () => void; children: ReactNode; className?: string; busy?: boolean }) {
+/** `fill`: the body is a fixed-height column whose child scrolls itself (a chat), so the dialog never scrolls as a whole. */
+export function Dialog({ open, title, onClose, children, className, busy, fill }: { open: boolean; title: string; onClose: () => void; children: ReactNode; className?: string; busy?: boolean; fill?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const t = useT();
@@ -24,11 +25,15 @@ export function Dialog({ open, title, onClose, children, className, busy }: { op
         e.preventDefault();
         if (!busy) onClose();
       }}
-      className={cn('m-auto max-h-[88dvh] w-[min(94vw,480px)] overflow-y-auto glass rounded-2xl border p-0 text-foreground shadow-card backdrop:bg-black/40 backdrop:backdrop-blur-[2px] open:animate-enter', className)}
+      className={cn(
+        'm-auto max-h-[88dvh] w-[min(94vw,480px)] glass rounded-2xl border p-0 text-foreground shadow-card backdrop:bg-black/40 backdrop:backdrop-blur-[2px] open:animate-enter',
+        fill ? 'h-[min(88dvh,680px)] overflow-hidden' : 'overflow-y-auto',
+        className,
+      )}
     >
       {open && (
-        <div className="p-5 sm:p-6">
-          <div className="mb-4 flex items-start justify-between gap-3">
+        <div className={cn('p-5 sm:p-6', fill && 'flex h-full min-h-0 flex-col')}>
+          <div className={cn('mb-4 flex items-start justify-between gap-3', fill && 'shrink-0')}>
             <h2 id={titleId} className="text-lg font-semibold">
               {title}
             </h2>

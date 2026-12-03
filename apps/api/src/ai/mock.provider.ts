@@ -144,6 +144,14 @@ function mockAssistant(p: MockAssistantInput): { reply: string; calls: { tool: s
     const target = collectionNamed(lower.slice(lower.lastIndexOf(' to ')));
     if (target) return { reply: say(`I can file it in ${target.path}.`, `می‌توانم آن را در ${target.path} بگذارم.`), calls: [{ tool: 'add_to_collection', args: { entryIds: [p.page.entryId], collectionId: target.id } }], followUp: false };
   }
+  // App actions (D-061).
+  const theme = /\b(dark)\b|تیره|تاریک/.test(lower) ? 'dark' : /\b(light)\b|روشن/.test(lower) ? 'light' : /\bsystem\b|سیستم/.test(lower) ? 'system' : null;
+  if (theme && /theme|mode|تم|حالت|پوسته/.test(lower)) return { reply: say(`Switched to the ${theme} theme.`, 'تم عوض شد.'), calls: [{ tool: 'set_theme', args: { theme } }], followUp: false };
+  const language = /\b(persian|farsi)\b|فارسی/.test(lower) ? 'fa' : /\benglish\b|انگلیسی/.test(lower) ? 'en' : null;
+  if (language && /language|زبان/.test(lower)) return { reply: language === 'fa' ? 'زبان برنامه فارسی شد.' : 'The app is now in English.', calls: [{ tool: 'set_language', args: { language } }], followUp: false };
+  if ((/\b(add|new)\b.*\b(word|entry|expression)\b/.test(lower) && /\b(page|form|myself|open|go)\b/.test(lower)) || /صفحه.*(افزودن|اضافه)|(افزودن|اضافه کردن) (لغت|واژه)/.test(lower)) return { reply: say('Opening the form to add a new word.', 'فرم افزودن واژهٔ تازه را باز می‌کنم.'), calls: [{ tool: 'open_page', args: { page: 'add_entry' } }], followUp: false };
+  if (/\b(open|go to)\b.*\bsettings\b|تنظیمات/.test(lower)) return { reply: say('Opening settings.', 'تنظیمات را باز می‌کنم.'), calls: [{ tool: 'open_page', args: { page: 'settings' } }], followUp: false };
+  if (/\bmarkdown demo\b/.test(lower)) return { reply: '### Tips\n- **put off** means *postpone*\n- use `put sth off`', calls: [], followUp: false };
   if (/recent mistakes|analy[sz]e|insight|تحلیل|اشتباه/.test(lower)) {
     return { reply: say('Here is how your recent reviews went.', 'مرورهای اخیرتان این‌طور بوده است.'), calls: [{ tool: 'review_insights', args: { days: 30 } }], followUp: /analy[sz]e|تحلیل/.test(lower) };
   }

@@ -56,7 +56,7 @@ function AssistantPage() {
         }
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
-        <Card className="p-4 sm:p-5">
+        <Card className="flex h-[calc(100dvh-17rem)] min-h-[420px] flex-col p-4 sm:p-5 lg:h-[calc(100dvh-12rem)]">
           <AssistantChat
             key={chatKey}
             conversationId={conversationId}

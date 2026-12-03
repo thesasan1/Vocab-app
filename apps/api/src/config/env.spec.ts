@@ -41,5 +41,6 @@ describe('loadEnv', () => {
     expect(loadEnv({ ...base, AI_PROVIDER: 'mock', OPENROUTER_API_KEY: 'k', OPENROUTER_MODEL: 'openrouter/free', AI_MODEL: 'm/n:free' })).toMatchObject({ AI_PROVIDER: 'openrouter', OPENROUTER_MODEL: 'm/n:free' });
     expect(loadEnv({ ...base, OPENROUTER_API_KEY: 'k', AI_MODEL: 'gpt-4o-mini' }).OPENROUTER_MODEL).toBe('openrouter/free');
     expect(loadEnv({ ...base, AI_PROVIDER: 'none', OPENROUTER_API_KEY: 'k' }).AI_PROVIDER).toBe('none');
+    expect(loadEnv({ ...base, AI_PROVIDER: 'OpenRouter', OPENROUTER_API_KEY: 'k' }).AI_PROVIDER).toBe('openrouter');
   });
 });

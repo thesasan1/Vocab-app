@@ -450,3 +450,10 @@
 - **update_entry {entryId, fields: meaningEn/meaningFa/example/context}** (change, confirmed): the card shows each field's **old → new** value; confirming is the learner's explicit authorization to replace what is there. Runs through `VocabularyService.update`, so the edit history records old and new (ENTRY_EDITED) and the new values carry AI provenance (D-053). Fields a category lacks are refused (`FIELD_NOT_APPLICABLE`); notes and pronunciation are never touched.
 - Prompt `assistant.chat` v2.
 
+## D-061 — Assistant replies in Markdown, a free input, and app actions (theme, language, pages)
+- **Date:** 2026-12-04
+- **Markdown:** the reply may use simple Markdown (bold, italic, inline code, lists, short headings, code blocks, links). The web reads it with its own small parser (`lib/markdown.ts`) into React elements — never HTML strings — so nothing the model writes can run in the page. Links are allowed only to the app's own pages and `http(s)` addresses. Prompt `assistant.chat` v3.
+- **Input:** the learner's message shows at once, the input is cleared and stays usable, and a typing indicator shows while the reply comes; on failure the message comes back into the input. The chat scrolls inside itself; the dialog and page no longer scroll as a whole.
+- **App tools** `open_page {page}`, `set_theme {light|dark|system}`, `set_language {en|fa}`: run on the learner's device as soon as the reply arrives, without a confirmation card, because they only change the view and are undone the same way (the card has Undo). They change nothing in the notebook, so D-059's confirmation rule for changes is unaffected. Pages come from the fixed list `ASSISTANT_PAGES` (e.g. `add_entry` → `/notebook/new`); the model never gives an address. Each is still recorded in `AssistantAction` as EXECUTED. Re-opening an old chat shows the cards but does not run them again.
+- `AI_PROVIDER` in `.env` is read case-insensitively ("OpenRouter" works).
+

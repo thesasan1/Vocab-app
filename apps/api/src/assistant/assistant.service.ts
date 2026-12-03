@@ -1,7 +1,9 @@
 import { BadRequestException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  ASSISTANT_APP_TOOLS,
   ASSISTANT_CHANGE_TOOLS,
+  ASSISTANT_PAGES,
   ASSISTANT_READ_TOOLS,
   normalizeTerm,
   type AssistantCall,
@@ -81,6 +83,9 @@ export class AssistantService {
         } else if (ASSISTANT_CHANGE_TOOLS.includes(call.tool)) {
           const summary = await this.describeChange(userId, call, tree);
           audit.push({ tool: call.tool, args: call.args, status: 'PROPOSED', summary });
+        } else if (ASSISTANT_APP_TOOLS.includes(call.tool)) {
+          cards.push(appCard(call));
+          audit.push({ tool: call.tool, args: call.args, status: 'EXECUTED' });
         } else {
           cards.push(this.link(call, tree));
           audit.push({ tool: call.tool, args: call.args, status: 'EXECUTED' });
@@ -469,4 +474,18 @@ function updateData(category: CategorySlug, f: AssistantToolArgs<'update_entry'>
   if (f.example) out.example = f.example;
   if (f.context && category === 'expressions') out.context = f.context;
   return out;
+}
+
+/** The app runs these on the learner's device when the reply arrives (D-061); the address comes from a fixed list. */
+function appCard(call: AssistantCall): AssistantCard {
+  switch (call.tool) {
+    case 'open_page':
+      return { type: 'app', kind: 'page', page: call.args.page, href: ASSISTANT_PAGES[call.args.page] };
+    case 'set_theme':
+      return { type: 'app', kind: 'theme', theme: call.args.theme };
+    case 'set_language':
+      return { type: 'app', kind: 'language', language: call.args.language };
+    default:
+      throw new BadRequestException({ code: 'ASSISTANT_TOOL', message: 'Not an app tool' });
+  }
 }

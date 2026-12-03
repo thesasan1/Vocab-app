@@ -38,13 +38,15 @@ export function AssistantLauncher() {
       >
         <Sparkles className="size-5" aria-hidden />
       </button>
-      <Dialog open={open} title={t.assistant.dialogTitle} onClose={() => setOpen(false)} className="w-[min(96vw,560px)]">
-        <div className="-mt-2 mb-3 flex justify-end">
+      <Dialog open={open} fill title={t.assistant.dialogTitle} onClose={() => setOpen(false)} className="w-[min(96vw,560px)]">
+        <div className="-mt-2 mb-2 flex shrink-0 justify-end">
           <Link href={conversationId ? `/assistant?c=${conversationId}` : '/assistant'} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
             <Maximize2 className="size-4" aria-hidden /> {t.assistant.openFull}
           </Link>
         </div>
-        <AssistantChat compact conversationId={conversationId} onConversation={setConversationId} context={context} />
+        <div className="min-h-0 flex-1">
+          <AssistantChat conversationId={conversationId} onConversation={setConversationId} context={context} />
+        </div>
       </Dialog>
     </>
   );

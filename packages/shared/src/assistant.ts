@@ -10,6 +10,26 @@ import { ENTRY_STATUSES } from './vocabulary.js';
  * learner confirms.
  */
 const uuid = z.uuid();
+
+/**
+ * App pages the assistant may open (D-061), with their addresses. The model names a page; the
+ * app maps it to a fixed address, so it can never send the learner anywhere else.
+ */
+export const ASSISTANT_PAGES = {
+  home: '/dashboard',
+  add_entry: '/notebook/new',
+  notebook: '/notebook',
+  review: '/review',
+  practice: '/practice',
+  collections: '/collections',
+  inbox: '/inbox',
+  analytics: '/analytics',
+  notifications: '/notifications',
+  settings: '/settings',
+  pricing: '/pricing',
+} as const;
+export type AssistantPage = keyof typeof ASSISTANT_PAGES;
+const PAGE_NAMES = Object.keys(ASSISTANT_PAGES) as [AssistantPage, ...AssistantPage[]];
 const name = z.string().trim().min(1).max(120);
 const shortText = (max: number) => z.string().trim().min(1).max(max);
 
@@ -76,6 +96,12 @@ export const assistantToolArgs = {
   open_review: z.object({ collectionId: uuid.optional(), category: z.enum(CATEGORY_SLUGS).optional(), focus: z.enum(REVIEW_FOCUSES).default('all') }).strict(),
   /** Link: open practice (quizzes, sentence writing) for a scope. */
   open_practice: z.object({ collectionId: uuid.optional(), category: z.enum(CATEGORY_SLUGS).optional() }).strict(),
+  /** App (D-061): open one of the app's pages. Runs at once; nothing in the notebook changes. */
+  open_page: z.object({ page: z.enum(PAGE_NAMES) }).strict(),
+  /** App (D-061): switch the colour theme on this device. Runs at once and is undone the same way. */
+  set_theme: z.object({ theme: z.enum(['light', 'dark', 'system']) }).strict(),
+  /** App (D-061): switch the interface language. Runs at once and is undone the same way. */
+  set_language: z.object({ language: z.enum(['en', 'fa']) }).strict(),
 } as const;
 
 export type AssistantTool = keyof typeof assistantToolArgs;
@@ -83,6 +109,7 @@ export const ASSISTANT_TOOLS = Object.keys(assistantToolArgs) as AssistantTool[]
 export const ASSISTANT_READ_TOOLS: AssistantTool[] = ['search_vocabulary', 'search_collections', 'learning_summary', 'difficult_items', 'review_insights', 'make_quiz'];
 export const ASSISTANT_CHANGE_TOOLS: AssistantTool[] = ['create_entry', 'add_to_collection', 'move_to_collection', 'remove_from_collection', 'update_entry', 'create_collection'];
 export const ASSISTANT_LINK_TOOLS: AssistantTool[] = ['open_review', 'open_practice'];
+export const ASSISTANT_APP_TOOLS: AssistantTool[] = ['open_page', 'set_theme', 'set_language'];
 export type AssistantToolArgs<T extends AssistantTool> = z.infer<(typeof assistantToolArgs)[T]>;
 export type AssistantCall = { [T in AssistantTool]: { tool: T; args: AssistantToolArgs<T> } }[AssistantTool];
 
@@ -166,4 +193,8 @@ export type AssistantCard =
     }
   | { type: 'quiz'; mode: string; questions: { entryId: string; mode: string; prompt: string; options: string[]; optionsFa: boolean }[] }
   | { type: 'action'; actionId: string; tool: AssistantTool; summary: string }
-  | { type: 'link'; kind: 'review' | 'practice'; collectionId?: string; collectionName?: string; category?: string; focus?: string };
+  | { type: 'link'; kind: 'review' | 'practice'; collectionId?: string; collectionName?: string; category?: string; focus?: string }
+  /** Something the app does right away when the reply arrives (D-061): open a page, switch theme or language. */
+  | { type: 'app'; kind: 'page'; page: AssistantPage; href: string }
+  | { type: 'app'; kind: 'theme'; theme: 'light' | 'dark' | 'system' }
+  | { type: 'app'; kind: 'language'; language: 'en' | 'fa' };
