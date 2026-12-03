@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assistantContextSchema, assistantMessageSchema, validateAssistantPlan } from './assistant.js';
+import { ASSISTANT_PAGES, assistantContextSchema, assistantMessageSchema, validateAssistantPlan } from './assistant.js';
 
 const id = '11111111-1111-4111-8111-111111111111';
 
@@ -53,5 +53,20 @@ describe('assistant tool layer (D-059)', () => {
     expect(plan.calls.map((c) => c.tool)).toEqual(['review_insights', 'update_entry']);
     expect(plan.calls[0]!.args).toEqual({ days: 30 });
     expect(plan.rejected).toHaveLength(4);
+  });
+
+  it('accepts only known pages, themes and languages for app tools (D-061)', () => {
+    const plan = validateAssistantPlan({
+      reply: 'ok',
+      calls: [
+        { tool: 'open_page', args: { page: 'add_entry' } },
+        { tool: 'open_page', args: { page: 'https://evil.example' } },
+        { tool: 'set_theme', args: { theme: 'neon' } },
+        { tool: 'set_language', args: { language: 'fa' } },
+      ],
+    })!;
+    expect(plan.calls.map((c) => c.tool)).toEqual(['open_page', 'set_language']);
+    expect(plan.rejected).toHaveLength(2);
+    expect(ASSISTANT_PAGES.add_entry).toBe('/notebook/new');
   });
 });

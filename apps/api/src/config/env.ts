@@ -94,6 +94,8 @@ export class InvalidEnvironmentError extends Error {}
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
   const cleaned: Record<string, string | undefined> = Object.fromEntries(Object.entries(source).map(([k, v]) => [k, v === '' ? undefined : v?.trim()]));
   // Setting only the OpenRouter key and a model name is enough: the provider and model follow from them.
+  // "OpenRouter" or "OPENROUTER" in a hand-written .env means the same provider.
+  if (cleaned.AI_PROVIDER) cleaned.AI_PROVIDER = cleaned.AI_PROVIDER.replace(/^["']|["']$/g, '').toLowerCase();
   // A real key beats the development mock (older .env files still say AI_PROVIDER=mock).
   if ((!cleaned.AI_PROVIDER || cleaned.AI_PROVIDER === 'mock') && cleaned.OPENROUTER_API_KEY) cleaned.AI_PROVIDER = 'openrouter';
   // The model may be written in AI_MODEL too; OpenRouter ids always contain "/", so an OpenAI name like gpt-4o-mini is ignored.

@@ -89,3 +89,33 @@ test('a quiz in the chat, insights, and an entry change confirmed with old and n
   }
   await expect(quiz.getByText(/of 4 correct\. Quizzes don’t change your review schedule\./)).toBeVisible();
 });
+
+test('the assistant shows Markdown, keeps the input free, and switches theme or opens pages (D-061)', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/assistant');
+  const main = page.locator('main');
+  const input = main.getByLabel('Message the assistant');
+
+  await input.fill('markdown demo');
+  await input.press('Enter');
+  // The message shows at once and the input is cleared and still usable while the reply comes.
+  await expect(main.getByRole('log').getByText('markdown demo')).toBeVisible();
+  await expect(input).toHaveValue('');
+  await expect(input).toBeEnabled();
+  const log = main.getByRole('log');
+  await expect(log.locator('strong', { hasText: 'put off' })).toBeVisible({ timeout: 15_000 });
+  await expect(log.getByRole('heading', { name: 'Tips' })).toBeVisible();
+  await expect(log.locator('code', { hasText: 'put sth off' })).toBeVisible();
+  await expect(log.getByText('**')).toHaveCount(0);
+
+  await input.fill('switch to dark theme');
+  await input.press('Enter');
+  await expect(main.getByTestId('assistant-app').getByText('Theme: Dark')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await main.getByTestId('assistant-app').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+
+  await input.fill('open the page to add a new word');
+  await input.press('Enter');
+  await expect(page).toHaveURL(/\/notebook\/new$/, { timeout: 15_000 });
+});

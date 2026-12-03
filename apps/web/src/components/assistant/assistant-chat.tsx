@@ -1,17 +1,47 @@
 'use client';
 
 import type { AssistantContext } from '@vocab/shared';
-import { ArrowUp, Check, Layers, MapPin, Sparkles, X } from 'lucide-react';
+import { ArrowUp, Check, Languages, Layers, MapPin, Moon, Navigation, Undo2, X } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { useTheme } from 'next-themes';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/lib/api';
 import { linkHref, type ActionCard, type Card, type ChatMessage, type SendResponse } from '@/lib/assistant';
 import { useAuth } from '@/lib/auth';
-import { useI18n } from '@/lib/i18n';
+import { LOCALE_META, useI18n, type Locale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { Markdown } from './markdown';
+
+/** `previous`: the theme or language before the card ran, kept on this device so Undo can go back. */
+type AppCard = Extract<Card, { type: 'app' }> & { previous?: string };
+
+/** Runs what an app card asks (D-061): switch theme or language, or open a page. Undo goes back the same way. */
+function useAppActions() {
+  const router = useRouter();
+  const { setTheme } = useTheme();
+  const { setLocale } = useI18n();
+  const { status, api } = useAuth();
+  const setLanguage = useCallback(
+    (l: Locale) => {
+      setLocale(l);
+      if (status === 'authenticated') void api.request('/me/settings', { method: 'PATCH', body: { interfaceLanguage: l } }).catch(() => undefined);
+    },
+    [api, setLocale, status],
+  );
+  const run = useCallback(
+    (card: AppCard) => {
+      if (card.kind === 'theme') setTheme(card.theme);
+      else if (card.kind === 'language') setLanguage(card.language);
+      else router.push(card.href);
+    },
+    [router, setLanguage, setTheme],
+  );
+  return { run, setTheme, setLanguage };
+}
 
 /**
  * The learning assistant's conversation (D-059), used full screen on /assistant and in the
@@ -22,12 +52,10 @@ export function AssistantChat({
   conversationId,
   onConversation,
   context,
-  compact,
 }: {
   conversationId: string | null;
   onConversation?: (id: string) => void;
   context?: AssistantContext;
-  compact?: boolean;
 }) {
   const { api } = useAuth();
   const { t, locale } = useI18n();
@@ -38,8 +66,10 @@ export function AssistantChat({
   const [error, setError] = useState<string | null>(null);
   const [mock, setMock] = useState(false);
   const loadedFor = useRef<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const { run } = useAppActions();
+  const { theme } = useTheme();
 
   useEffect(() => {
     if (!conversationId) {
@@ -55,15 +85,29 @@ export function AssistantChat({
     );
   }, [api, conversationId, t]);
 
+  // Keep the newest message in view, inside the chat only (the page itself never scrolls for it).
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end' });
+    const log = logRef.current;
+    if (log) log.scrollTo({ top: log.scrollHeight, behavior: messages.length > 1 ? 'smooth' : 'auto' });
   }, [messages.length, busy]);
+
+  // The input grows with the text, up to a few lines.
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [text]);
 
   const onPage = Boolean(context?.entryId || context?.collectionId);
 
   async function send(message: string) {
     const m = message.trim();
     if (!m || busy) return;
+    // The message shows at once and the input is free again; the reply follows (D-061).
+    const pending: ChatMessage = { id: `pending-${Date.now()}`, role: 'user', content: m, createdAt: new Date().toISOString(), cards: [] };
+    setMessages((prev) => [...prev, pending]);
+    setText('');
     setBusy(true);
     setError(null);
     try {
@@ -72,17 +116,23 @@ export function AssistantChat({
         body: { message: m, language: locale, ...(conversationId ? { conversationId } : {}), ...(context ? { context } : {}) },
       });
       setMock(r.mock);
-      setMessages((prev) => [...prev, ...r.messages]);
-      setText('');
+      // Note what each app card replaces before running it, for Undo (D-061).
+      const received = r.messages.map((x) => ({
+        ...x,
+        cards: x.cards.map((c) => (c.type === 'app' && c.kind !== 'page' ? { ...c, previous: c.kind === 'theme' ? theme : locale } : c)),
+      }));
+      setMessages((prev) => [...prev.filter((x) => x.id !== pending.id), ...received]);
       if (r.conversation.id !== conversationId) {
         loadedFor.current = r.conversation.id;
         onConversation?.(r.conversation.id);
       }
+      for (const c of received.flatMap((x) => x.cards)) if (c.type === 'app') run(c);
     } catch (e) {
+      setMessages((prev) => prev.filter((x) => x.id !== pending.id));
+      setText((cur) => cur || m);
       setError(errorMessage(e, t));
     } finally {
       setBusy(false);
-      inputRef.current?.focus();
     }
   }
 
@@ -103,8 +153,8 @@ export function AssistantChat({
   }
 
   return (
-    <div className={cn('flex min-h-0 flex-col', compact ? 'h-[min(70dvh,560px)]' : 'min-h-[60dvh]')}>
-      <div role="log" aria-label={a.dialogTitle} className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-2">
+    <div className="flex h-full min-h-0 flex-col">
+      <div ref={logRef} role="log" aria-label={a.dialogTitle} className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-1 pb-2">
         {messages.length === 0 && !busy && (
           <div className="py-2">
             <p className="text-sm font-medium text-muted-foreground">{a.tryThese}</p>
@@ -123,24 +173,30 @@ export function AssistantChat({
           <Message key={m.id} message={m} onAction={updateAction} />
         ))}
         {busy && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Sparkles className="size-4 animate-pulse" aria-hidden /> {a.thinking}
-          </p>
+          <div className="flex items-start" data-testid="assistant-typing">
+            <p className="sr-only">{a.thinking}</p>
+            <div aria-hidden className="flex items-center gap-1 rounded-2xl border bg-surface px-3.5 py-3">
+              {[0, 150, 300].map((d) => (
+                <span key={d} className="size-1.5 animate-bounce rounded-full bg-muted-foreground motion-reduce:animate-none" style={{ animationDelay: `${d}ms` }} />
+              ))}
+            </div>
+          </div>
         )}
-        <div ref={endRef} />
       </div>
 
       {error && <Alert tone="error" className="mb-2">{error}</Alert>}
 
-      <form onSubmit={onSubmit} className="mt-2 border-t pt-3">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          {onPage && (
-            <Badge tone="accent">
-              <MapPin className="size-3" aria-hidden /> <span title={a.onPageHint}>{a.onPage}</span>
-            </Badge>
-          )}
-          {mock && <Badge tone="warning">{a.mock}</Badge>}
-        </div>
+      <form onSubmit={onSubmit} className="mt-2 shrink-0 border-t pt-3">
+        {(onPage || mock) && (
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            {onPage && (
+              <Badge tone="accent">
+                <MapPin className="size-3" aria-hidden /> <span title={a.onPageHint}>{a.onPage}</span>
+              </Badge>
+            )}
+            {mock && <Badge tone="warning">{a.mock}</Badge>}
+          </div>
+        )}
         <div className="flex items-end gap-2">
           <label htmlFor="assistant-input" className="sr-only">
             {a.inputLabel}
@@ -151,14 +207,15 @@ export function AssistantChat({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
-            rows={compact ? 1 : 2}
+            rows={1}
             maxLength={2000}
             dir="auto"
+            enterKeyHint="send"
             placeholder={a.placeholder}
-            className="max-h-40 min-h-10 flex-1 resize-y rounded-xl border bg-surface px-3 py-2 text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="max-h-40 min-h-11 flex-1 resize-none overflow-y-auto rounded-2xl border bg-surface px-3.5 py-2.5 text-[15px] leading-6 text-foreground transition-[height] duration-150 placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           />
-          <Button type="submit" size="icon" loading={busy} disabled={!text.trim()} aria-label={a.send}>
-            {!busy && <ArrowUp aria-hidden />}
+          <Button type="submit" size="icon" className="size-11 shrink-0 rounded-2xl transition-opacity" disabled={!text.trim() || busy} aria-label={a.send}>
+            <ArrowUp aria-hidden />
           </Button>
         </div>
       </form>
@@ -172,8 +229,8 @@ function Message({ message, onAction }: { message: ChatMessage; onAction: (c: Ac
   return (
     <div className={cn('flex flex-col gap-2', mine ? 'items-end' : 'items-start')}>
       <p className="sr-only">{mine ? t.assistant.you : t.assistant.bot}:</p>
-      <div dir="auto" className={cn('max-w-[88%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[15px] leading-relaxed', mine ? 'bg-accent-soft text-foreground' : 'border bg-surface text-foreground')}>
-        {message.content}
+      <div dir="auto" className={cn('max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[15px] leading-relaxed animate-enter motion-reduce:animate-none', mine ? 'whitespace-pre-wrap bg-accent-soft text-foreground' : 'border bg-surface text-foreground')}>
+        {mine ? message.content : <Markdown text={message.content} />}
       </div>
       {message.cards.length > 0 && (
         <div className="w-full max-w-[94%] space-y-2">
@@ -295,7 +352,39 @@ function CardView({ card, onAction }: { card: Card; onAction: (c: ActionCard) =>
       return <QuizView card={card} />;
     case 'action':
       return <ActionView card={card} onChange={onAction} />;
+    case 'app':
+      return <AppView card={card} />;
   }
+}
+
+/** What an app action did (D-061), with Undo for theme and language and Open for a page. */
+function AppView({ card }: { card: AppCard }) {
+  const { t } = useI18n();
+  const { setTheme, setLanguage } = useAppActions();
+  const a = t.assistant.app;
+  const before = card.previous;
+  const Icon = card.kind === 'theme' ? Moon : card.kind === 'language' ? Languages : Navigation;
+  const label =
+    card.kind === 'theme' ? a.theme(t.common.themes[card.theme]) : card.kind === 'language' ? a.language(LOCALE_META[card.language].label) : a.opened(a.pages[card.page]);
+  const canUndo = (card.kind === 'theme' && before && before !== card.theme) || (card.kind === 'language' && before && before !== card.language);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-surface px-3.5 py-2.5 text-sm" data-testid="assistant-app">
+      <p className="flex items-center gap-2 font-medium">
+        <Icon className="size-4 text-muted-foreground" aria-hidden /> {label}
+      </p>
+      {card.kind === 'page' ? (
+        <Button asChild variant="ghost" size="sm">
+          <Link href={card.href}>{a.open}</Link>
+        </Button>
+      ) : (
+        canUndo && (
+          <Button variant="ghost" size="sm" onClick={() => (card.kind === 'theme' ? setTheme(before as string) : setLanguage(before as Locale))}>
+            <Undo2 aria-hidden /> {a.undo}
+          </Button>
+        )
+      )}
+    </div>
+  );
 }
 
 function InsightsView({ card }: { card: Extract<Card, { type: 'insights' }> }) {
