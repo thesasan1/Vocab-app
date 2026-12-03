@@ -126,7 +126,39 @@ test('imports a subtitle file into the Learning Inbox (D-057)', async ({ page })
   await expect(main.getByTestId('inbox-item').first().getByText('From Friends S01E05')).toBeVisible();
   await expect(main.getByTestId('inbox-item').first().getByText('We should put off the party.')).toBeVisible();
 
-  await main.getByLabel('Or import a file').setInputFiles({ name: 'report.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7') });
+  await main.getByLabel('Or import a file').setInputFiles({ name: 'slides.key', mimeType: 'application/octet-stream', buffer: Buffer.from('keynote') });
   await main.getByRole('button', { name: 'Find items' }).click();
-  await expect(main.getByText('This kind of file can’t be imported yet. Use TXT, SRT, VTT or CSV.')).toBeVisible();
+  await expect(main.getByText('This kind of file can’t be imported yet. Use TXT, SRT, VTT, CSV, PDF, DOCX or XLSX.')).toBeVisible();
+});
+
+/** A one-page PDF with a text layer, built by hand so the test needs no fixture file. */
+function onePagePdf(lines: string[]): Buffer {
+  const stream = `BT /F1 12 Tf 72 720 Td 16 TL ${lines.map((l) => `(${l}) Tj T*`).join(' ')} ET`;
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [4 0 R] /Count 1 >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+  ];
+  let out = '%PDF-1.4\n';
+  const offsets = objs.map((o, i) => {
+    const at = out.length;
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`;
+    return at;
+  });
+  const xref = out.length;
+  out += `xref\n0 6\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, 'latin1');
+}
+
+test('imports a PDF into the Learning Inbox (D-058)', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/inbox');
+  const main = page.locator('main');
+  await main.getByLabel('Or import a file').setInputFiles({ name: 'Lesson 7.pdf', mimeType: 'application/pdf', buffer: onePagePdf(['We should put off the meeting.', 'Someone has to break the ice.']) });
+  await main.getByRole('button', { name: 'Find items' }).click();
+  await expect(main.getByText('Found 2 items.')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByTestId('inbox-item').first().getByText('From Lesson 7')).toBeVisible();
+  await expect(main.getByTestId('inbox-item').first().getByText('We should put off the meeting.')).toBeVisible();
 });

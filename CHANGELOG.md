@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-03 (Document import)
+- Import PDF, Word (DOCX) and Excel (XLSX) files up to 10 MB into the Learning Inbox. Documents are read in an isolated worker with memory and time limits; password-protected files and scans without text get a clear message (D-058).
+- Files can now hold up to 200,000 characters of text, read in up to ten parts.
+
 ### Added — 2026-12-03 (File import)
 - Import a TXT, Markdown, SRT, WebVTT or CSV file (up to 1 MB) in the Learning Inbox. Subtitle timings and tags are removed, and the file name becomes the source, so collection suggestions work too (D-057).
 - Long files are read in parts with progress; you can stop and continue later, and parts already read are not sent to the AI again.
