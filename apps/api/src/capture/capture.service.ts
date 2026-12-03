@@ -5,6 +5,12 @@ import {
   importFormat,
   importText,
   IMPORT_FILE_MAX_BYTES,
+  IMPORT_DOCUMENT_MAX_BYTES,
+  isDocumentFormat,
+  docxText,
+  pdfText,
+  xlsxText,
+  type DocumentImportFormat,
   IMPORT_TEXT_MAX,
   titleFromFileName,
   type CaptureFileFields,
@@ -27,6 +33,7 @@ import { AiService } from '../ai/ai.service';
 import { AiPermanentError } from '../ai/provider';
 import { CollectionsService } from '../collections/collections.service';
 import { StorageService } from '../storage/storage.service';
+import { DocumentReader } from '../documents/document-reader';
 import { JobsService, PermanentJobError } from '../jobs/jobs.service';
 import { DuplicatesService } from '../vocabulary/duplicates.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -58,6 +65,17 @@ export function suggestionDto(c: Capture, tree: readonly TreeNode[]) {
   if (!existing.length && !create) return null;
   return { existing, create, preselected: (s.preselected ?? []).filter((id) => byId.has(id)), applied: !!c.collectionSuggestionAppliedAt };
 }
+
+const CONTENT_TYPES: Record<ImportFormat, string> = {
+  txt: 'text/plain',
+  md: 'text/markdown',
+  srt: 'text/plain',
+  vtt: 'text/vtt',
+  csv: 'text/csv',
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
 
 type UploadedText = { name: string; format: ImportFormat; body: Buffer; contentType: string };
 
@@ -117,6 +135,7 @@ export class CaptureService implements OnModuleInit {
     private readonly dupes: DuplicatesService,
     private readonly collections: CollectionsService,
     private readonly storage: StorageService,
+    private readonly documents: DocumentReader,
   ) {}
 
   /** The learner's collections, as the AI and the suggestion rules see them (D-056). */
@@ -229,10 +248,17 @@ export class CaptureService implements OnModuleInit {
     const name = upload.originalname.replace(/[\u0000-\u001f]/g, '').slice(-200) || 'file';
     const format = importFormat(name);
     if (!format) throw new UnsupportedMediaTypeException({ code: 'FILE_TYPE', message: 'This kind of file can’t be imported yet' });
-    if (upload.buffer.length > IMPORT_FILE_MAX_BYTES) throw new PayloadTooLargeException({ code: 'FILE_TOO_LARGE', message: 'The file is too large' });
-    const raw = decodeText(upload.buffer);
-    if (raw === null) throw new BadRequestException({ code: 'FILE_UNREADABLE', message: 'The file isn’t readable text' });
-    const text = importText(format, raw);
+    const document = isDocumentFormat(format);
+    if (upload.buffer.length > (document ? IMPORT_DOCUMENT_MAX_BYTES : IMPORT_FILE_MAX_BYTES)) throw new PayloadTooLargeException({ code: 'FILE_TOO_LARGE', message: 'The file is too large' });
+    let text: string;
+    if (document) {
+      text = await this.readDocument(format, upload.buffer);
+    } else {
+      const raw = decodeText(upload.buffer);
+      if (raw === null) throw new BadRequestException({ code: 'FILE_UNREADABLE', message: 'The file isn’t readable text' });
+      text = importText(format, raw);
+    }
+    if (!text.trim() && format === 'pdf') throw new BadRequestException({ code: 'FILE_NO_TEXT', message: 'This PDF has no text layer (a scan?)' });
     if (!text.trim()) throw new BadRequestException({ code: 'FILE_EMPTY', message: 'There is no text in this file' });
     if (text.length > IMPORT_TEXT_MAX) throw new PayloadTooLargeException({ code: 'FILE_TOO_LONG', message: 'The file has too much text' });
     const sourceTitle = fields.sourceTitle ?? (titleFromFileName(name) || undefined);
@@ -240,8 +266,23 @@ export class CaptureService implements OnModuleInit {
       name,
       format,
       body: upload.buffer,
-      contentType: format === 'csv' ? 'text/csv' : format === 'vtt' ? 'text/vtt' : 'text/plain',
+      contentType: CONTENT_TYPES[format],
     });
+  }
+
+  /** PDF, DOCX, XLSX (D-058): the file's signature must match its name, then it is read in an isolated worker. */
+  private async readDocument(format: DocumentImportFormat, body: Buffer): Promise<string> {
+    const signature = format === 'pdf' ? body.subarray(0, 1024).includes('%PDF-') : body.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+    if (!signature) throw new BadRequestException({ code: 'FILE_UNREADABLE', message: 'The file doesn’t match its type' });
+    const r = await this.documents.read(format, body);
+    if (!r.ok) {
+      if (r.code === 'FILE_TOO_LONG') throw new PayloadTooLargeException({ code: 'FILE_TOO_LONG', message: 'The file has too much text' });
+      if (r.code === 'FILE_ENCRYPTED') throw new BadRequestException({ code: 'FILE_ENCRYPTED', message: 'The file is password-protected' });
+      throw new BadRequestException({ code: 'FILE_UNREADABLE', message: 'The file couldn’t be read' });
+    }
+    if (r.format === 'pdf') return pdfText(r.pages);
+    if (r.format === 'docx') return docxText(r.xml);
+    return xlsxText(r.sharedStrings, r.sheets);
   }
 
   async get(userId: string, id: string) {

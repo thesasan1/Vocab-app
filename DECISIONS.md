@@ -423,3 +423,11 @@
 - **Long text is read in parts** of up to 20,000 characters (the paste limit, so a paste stays one part), one AI request and one job each. Items of each part are saved with the progress in one transaction; a part that already ran is skipped, and items found in an earlier part are not added again. Before each later part the plan/hourly AI limit is checked; at the limit the capture stops as failed with that code and **Continue** resumes from the next part, never re-sending finished parts.
 - **Stop**: `POST /capture/:id/cancel` stops a capture being read (`CANCELLED`); items found so far stay; retry continues it.
 - PDF, DOCX and XLSX need parsing libraries and come next; images and audio need the owner's vision/STT keys.
+
+## D-058 — Document import (PDF, DOCX, XLSX)
+- **Date:** 2026-12-03
+- `POST /capture/file` also takes **PDF, Word (DOCX) and Excel (XLSX)** files up to **10 MB** (text files stay at 1 MB). The file's signature must match its extension (`%PDF-`, or a zip header for DOCX/XLSX).
+- **Isolation:** untrusted documents are parsed in a **worker thread** with memory limits (256 MB old generation) and a **20 s timeout**; a hostile or broken file can only fail its own import. PDF: `unpdf` (bundled PDF.js, `isEvalSupported: false`, no font loading), at most 300 pages; password-protected files are refused (`FILE_ENCRYPTED`). DOCX/XLSX: `fflate` unzips only `word/document.xml`, `xl/sharedStrings.xml` and `xl/worksheets/sheetN.xml`, with limits on each part and on the total uncompressed size (zip bombs → `FILE_TOO_LONG`). Macros, embedded objects and other parts are never read.
+- XML to text happens in `@vocab/shared` (`docxText`: one line per paragraph; `xlsxText`: every sheet, text cells of a row joined with " — ", numbers skipped; `pdfText`: joins hyphenated line ends and drops page-number lines). A PDF without a text layer (a scan) gets `FILE_NO_TEXT`; image OCR comes with the vision provider.
+- Text kept from a file is raised to **200,000 characters** (ten parts); each part is one AI request, and reading pauses at the plan limit and continues later (D-057).
+- Licences: unpdf and fflate MIT, PDF.js Apache-2.0 (THIRD_PARTY_NOTICES.md).

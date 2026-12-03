@@ -54,7 +54,7 @@ Legend: [x] done, [~] in progress, [ ] pending.
 
 ### Phase 4: multi-modal input
 - [x] Storage abstraction; text file import (TXT, Markdown, CSV, SRT, VTT) read in parts, with progress, stop and resume — D-057
-- [ ] Document import (PDF, DOCX, XLSX)
+- [x] Document import (PDF, DOCX, XLSX) in an isolated worker — D-058
 - [ ] Image OCR (vision provider), voice (STT provider), Web Share Target, URL capture with SSRF protection
 
 ### Phase 5: AI assistant with a validated tool layer and audit log

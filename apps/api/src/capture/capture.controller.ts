@@ -4,7 +4,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   captureFileFieldsSchema,
   type CaptureFileFields,
-  IMPORT_FILE_MAX_BYTES,
+  IMPORT_DOCUMENT_MAX_BYTES,
   applyCollectionSuggestionSchema,
   type ApplyCollectionSuggestionInput,
   approveInboxItemSchema,
@@ -45,12 +45,12 @@ export class CaptureController {
   }
 
   /**
-   * Import a text file (D-057): multipart field `file` (TXT, Markdown, SRT, WebVTT, CSV; up to 1 MB),
+   * Import a text file (D-057): multipart field `file` (TXT, Markdown, SRT, WebVTT, CSV up to 1 MB; PDF, DOCX, XLSX up to 10 MB),
    * with optional `sourceTitle` and `collectionId`. Same responses as a paste.
    */
   @Post('file')
-  // No `dest`: multer keeps the upload in memory (at most 1 MB), nothing touches the disk unchecked.
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: IMPORT_FILE_MAX_BYTES, files: 1, fields: 5, fieldSize: 1000 } }))
+  // No `dest`: multer keeps the upload in memory (at most 10 MB), nothing touches the disk unchecked.
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: IMPORT_DOCUMENT_MAX_BYTES, files: 1, fields: 5, fieldSize: 1000 } }))
   async submitFile(
     @CurrentUser() u: AuthContext,
     @UploadedFile() file: { originalname: string; buffer: Buffer; mimetype: string } | undefined,

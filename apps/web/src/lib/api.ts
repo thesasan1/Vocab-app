@@ -203,6 +203,10 @@ export function errorMessage(err: unknown, t: Dict): string {
         return t.importFile.errors.unreadable;
       case 'FILE_REQUIRED':
         return t.importFile.errors.required;
+      case 'FILE_ENCRYPTED':
+        return t.importFile.errors.encrypted;
+      case 'FILE_NO_TEXT':
+        return t.importFile.errors.noText;
       case 'AI_UNAVAILABLE':
         return t.ai.unavailable;
       case 'AI_RATE_LIMITED':
