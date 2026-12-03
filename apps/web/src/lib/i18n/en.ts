@@ -602,6 +602,13 @@ export const en = {
     analytics: { subtitle: 'See how your vocabulary grows.', points: ['Retention by category and stage', 'Review streaks and consistency', 'Your most difficult items'] },
     notifications: { subtitle: 'Reminders that keep you on track.', points: ['Daily review reminders at your chosen time', 'Web push on supported devices', 'Quiet hours you control'] },
   },
+  suggestCollections: {
+    title: 'Suggested collections',
+    hint: 'Where these items could go. Nothing is filed until you choose.',
+    createNew: 'Create',
+    apply: 'Add to these collections',
+    applied: (n: number) => (n === 1 ? 'Filed 1 item.' : `Filed ${n.toLocaleString('en')} items.`),
+  },
   learn: {
     subtitle: 'Paste text and keep what’s worth learning. Nothing reaches your notebook until you approve it.',
     captureTitle: 'Capture text',

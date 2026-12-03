@@ -714,23 +714,26 @@ enum CaptureStatus {
 
 /// Something the learner pasted or shared, split into inbox items (D-051).
 model Capture {
-  id           String        @id @default(uuid()) @db.Uuid
-  userId       String        @db.Uuid
-  kind         String        @default("text")
-  status       CaptureStatus @default(PROCESSING)
+  id                            String        @id @default(uuid()) @db.Uuid
+  userId                        String        @db.Uuid
+  kind                          String        @default("text")
+  status                        CaptureStatus @default(PROCESSING)
   /// sha256 of the normalized text: the same paste twice returns the first capture.
-  contentHash  String
-  text         String
-  sourceTitle  String?
-  collectionId String?       @db.Uuid
-  itemCount    Int           @default(0)
+  contentHash                   String
+  text                          String
+  sourceTitle                   String?
+  collectionId                  String?       @db.Uuid
+  itemCount                     Int           @default(0)
   /// Items saved to the notebook without a tap (automation level "auto").
-  autoSaved    Int           @default(0)
+  autoSaved                     Int           @default(0)
   /// AI was off: items are raw lines for the learner to complete.
-  manual       Boolean       @default(false)
-  error        String?
-  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  manual                        Boolean       @default(false)
+  /// D-056: where this text could be filed ({existing, create}); advice until the learner applies it.
+  collectionSuggestion          Json?
+  collectionSuggestionAppliedAt DateTime?     @db.Timestamptz(3)
+  error                         String?
+  createdAt                     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt                     DateTime      @updatedAt @db.Timestamptz(3)
 
   user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   items InboxItem[]

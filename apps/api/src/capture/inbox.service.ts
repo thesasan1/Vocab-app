@@ -74,6 +74,8 @@ export class InboxService implements OnModuleInit {
    */
   async applyAutomation(capture: Capture, now = new Date()) {
     const { level, threshold } = await this.automation(capture.userId);
+    if (level === 'ASSISTED') return;
+    await this.preselectCollections(capture, threshold).catch((e: Error) => this.log.warn(`Collection preselect for ${capture.id} failed: ${e.message}`));
     if (level !== 'AUTO') return;
     const items = await this.prisma.inboxItem.findMany({ where: { captureId: capture.id, status: 'PENDING', duplicateOfId: null, category: { not: null } }, orderBy: { position: 'asc' } });
     let saved = 0;
@@ -89,6 +91,23 @@ export class InboxService implements OnModuleInit {
       }
     }
     if (saved) await this.prisma.capture.update({ where: { id: capture.id }, data: { autoSaved: saved } });
+  }
+
+  /**
+   * "smart" and "auto" (D-056): existing collections the suggestion is confident about are put
+   * on the pending items at once. New collections are never created here.
+   */
+  private async preselectCollections(capture: Capture, threshold: number) {
+    const s = capture.collectionSuggestion as { existing?: { collectionId: string; confidence: number }[] } | null;
+    const ids = (s?.existing ?? []).filter((e) => e.confidence >= threshold).map((e) => e.collectionId);
+    if (!ids.length) return;
+    const live = (await this.prisma.collection.findMany({ where: { userId: capture.userId, id: { in: ids } }, select: { id: true } })).map((c) => c.id);
+    if (!live.length) return;
+    const pending = await this.prisma.inboxItem.findMany({ where: { captureId: capture.id, status: 'PENDING' }, select: { id: true, collectionIds: true } });
+    await this.prisma.$transaction([
+      ...pending.map((p) => this.prisma.inboxItem.update({ where: { id: p.id }, data: { collectionIds: [...new Set([...p.collectionIds, ...live])] } })),
+      this.prisma.capture.update({ where: { id: capture.id }, data: { collectionSuggestion: { ...(s as object), preselected: live } as Prisma.InputJsonObject } }),
+    ]);
   }
 
   /** Quick Add "save for later" (D-052). Above "assisted", missing fields are filled in the background. */

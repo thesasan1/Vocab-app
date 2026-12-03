@@ -1,6 +1,8 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
+  applyCollectionSuggestionSchema,
+  type ApplyCollectionSuggestionInput,
   approveInboxItemSchema,
   batchInboxSchema,
   captureTextSchema,
@@ -46,6 +48,13 @@ export class CaptureController {
   @HttpCode(202)
   retry(@CurrentUser() u: AuthContext, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.capture.retry(u.userId, id);
+  }
+
+  /** File the capture's pending items into collections; `create` also makes the suggested new ones (D-056). */
+  @Post(':id/collections')
+  @HttpCode(200)
+  applyCollections(@CurrentUser() u: AuthContext, @Param('id', new ParseUUIDPipe()) id: string, @Body(new ZodValidationPipe(applyCollectionSuggestionSchema)) body: ApplyCollectionSuggestionInput) {
+    return this.capture.applySuggestion(u.userId, id, body);
   }
 }
 

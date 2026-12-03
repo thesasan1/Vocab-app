@@ -9,7 +9,16 @@ export interface CaptureDto {
   autoSaved: number;
   manual: boolean;
   error: string | null;
+  collectionSuggestion: CollectionSuggestionDto | null;
   createdAt: string;
+}
+
+/** Where a capture could be filed (D-056). */
+export interface CollectionSuggestionDto {
+  existing: { id: string; trail: string[]; confidence: number; reason: string }[];
+  create: { parentId: string | null; parentTrail: string[]; names: string[] } | null;
+  preselected: string[];
+  applied: boolean;
 }
 
 export interface InboxItemDto {

@@ -83,3 +83,29 @@ test('automation levels, regenerate, and Quick Add drafts (D-052)', async ({ pag
   await page.goto('/inbox');
   await expect(main.getByTestId('inbox-item').filter({ hasText: 'on the fence' }).getByText('Quick Add draft')).toBeVisible();
 });
+
+test('suggests collections for a capture and files the items only when asked (D-056)', async ({ page }) => {
+  await signUp(page);
+  const main = page.locator('main');
+  await page.goto('/inbox');
+  // A new series: the suggestion offers to create the whole chain
+  await main.getByLabel('Text to capture').fill(TEXT);
+  await main.getByLabel('Where it’s from (optional)').fill('Friends S01E03');
+  await main.getByRole('button', { name: 'Find items' }).click();
+  await expect(main.getByText('Found 3 items.')).toBeVisible({ timeout: 15_000 });
+  const card = main.getByTestId('collection-suggestion');
+  await expect(card.getByRole('heading', { name: 'Suggested collections' })).toBeVisible();
+  const createBox = card.getByRole('checkbox', { name: /Create Friends › Season 1 › Episode 3/ });
+  await expect(createBox).toBeChecked();
+  await card.getByRole('button', { name: 'Add to these collections' }).click();
+  await expect(main.getByText('Filed 3 items.')).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await expect(main.getByTestId('inbox-item').first().getByText('Friends › Season 1 › Episode 3')).toBeVisible();
+
+  // The next episode: the show and season exist, so only "Episode 4" is new
+  await main.getByLabel('Text to capture').fill("Joey: Let's hang out at the coffee house.");
+  await main.getByLabel('Where it’s from (optional)').fill('Friends S01E04');
+  await main.getByRole('button', { name: 'Find items' }).click();
+  await expect(card.getByRole('checkbox', { name: 'Friends › Season 1', exact: true })).toBeChecked();
+  await expect(card.getByRole('checkbox', { name: /Create Friends › Season 1 › Episode 4/ })).not.toBeChecked();
+});

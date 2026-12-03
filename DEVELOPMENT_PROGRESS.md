@@ -50,7 +50,7 @@ Legend: [x] done, [~] in progress, [ ] pending.
 - [x] Field provenance and edit history; AI never overwrites user edits — D-053
 - [x] Layered duplicate detection: normalized exact → punctuation/contraction/lemma variants → trigram similarity → AI judgement on the short list — D-054
 - [x] Add-as-occurrence and merge flows — D-055
-- [ ] AI collection suggestions
+- [x] AI collection suggestions (existing, nested, new chain from the source title; approval before creating) — D-056
 
 ### Phase 4: multi-modal input
 - [ ] Storage abstraction; file import (TXT, CSV, SRT, VTT, PDF, DOCX, XLSX)
