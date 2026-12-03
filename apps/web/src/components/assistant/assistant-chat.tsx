@@ -16,7 +16,8 @@ import { LOCALE_META, useI18n, type Locale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Markdown } from './markdown';
 
-type AppCard = Extract<Card, { type: 'app' }>;
+/** `previous`: the theme or language before the card ran, kept on this device so Undo can go back. */
+type AppCard = Extract<Card, { type: 'app' }> & { previous?: string };
 
 /** Runs what an app card asks (D-061): switch theme or language, or open a page. Undo goes back the same way. */
 function useAppActions() {
@@ -68,6 +69,7 @@ export function AssistantChat({
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { run } = useAppActions();
+  const { theme } = useTheme();
 
   useEffect(() => {
     if (!conversationId) {
@@ -114,12 +116,17 @@ export function AssistantChat({
         body: { message: m, language: locale, ...(conversationId ? { conversationId } : {}), ...(context ? { context } : {}) },
       });
       setMock(r.mock);
-      setMessages((prev) => [...prev.filter((x) => x.id !== pending.id), ...r.messages]);
+      // Note what each app card replaces before running it, for Undo (D-061).
+      const received = r.messages.map((x) => ({
+        ...x,
+        cards: x.cards.map((c) => (c.type === 'app' && c.kind !== 'page' ? { ...c, previous: c.kind === 'theme' ? theme : locale } : c)),
+      }));
+      setMessages((prev) => [...prev.filter((x) => x.id !== pending.id), ...received]);
       if (r.conversation.id !== conversationId) {
         loadedFor.current = r.conversation.id;
         onConversation?.(r.conversation.id);
       }
-      for (const c of r.messages.flatMap((x) => x.cards)) if (c.type === 'app') run(c);
+      for (const c of received.flatMap((x) => x.cards)) if (c.type === 'app') run(c);
     } catch (e) {
       setMessages((prev) => prev.filter((x) => x.id !== pending.id));
       setText((cur) => cur || m);
@@ -352,12 +359,10 @@ function CardView({ card, onAction }: { card: Card; onAction: (c: ActionCard) =>
 
 /** What an app action did (D-061), with Undo for theme and language and Open for a page. */
 function AppView({ card }: { card: AppCard }) {
-  const { t, locale } = useI18n();
-  const { theme } = useTheme();
+  const { t } = useI18n();
   const { setTheme, setLanguage } = useAppActions();
   const a = t.assistant.app;
-  // What it was before, so Undo can go back; read once, when the card first shows.
-  const [before] = useState(() => (card.kind === 'theme' ? theme : card.kind === 'language' ? locale : null));
+  const before = card.previous;
   const Icon = card.kind === 'theme' ? Moon : card.kind === 'language' ? Languages : Navigation;
   const label =
     card.kind === 'theme' ? a.theme(t.common.themes[card.theme]) : card.kind === 'language' ? a.language(LOCALE_META[card.language].label) : a.opened(a.pages[card.page]);
