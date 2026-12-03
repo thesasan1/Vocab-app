@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added — 2026-12-03 (Assistant tools)
+- The assistant can analyse your recent reviews (recall by category, items you keep missing, recent mistakes) and give advice, and build a short quiz from your notebook or a collection that you answer right in the chat. Quizzes don't change your review schedule (D-060).
+- It can also move entries between collections, take them out of a collection, and change an entry's meaning, example or context. The confirmation card shows the old and new value, and the change is kept in the entry's history.
+
 ### Added — 2026-12-03 (Learning assistant)
 - An AI learning assistant on every page and at `/assistant`: it explains words and grammar and works with your own notebook — finds entries (also ones you haven't reviewed for a while), shows your progress and hardest items, lists collections, and starts a review or practice. It can add an entry, file entries in a collection or create a collection, but only after you confirm. It knows which entry or collection you're looking at. Every action is recorded (D-059).
 

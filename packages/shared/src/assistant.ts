@@ -31,6 +31,18 @@ export const assistantToolArgs = {
   learning_summary: z.object({}).strict(),
   /** Read: the items most often forgotten or found difficult. */
   difficult_items: z.object({ limit: z.number().int().min(1).max(10).default(5) }).strict(),
+  /** Read (D-060): review outcomes over the last N days — recall by category, repeated misses, recent mistakes. */
+  review_insights: z.object({ days: z.number().int().min(7).max(90).default(30) }).strict(),
+  /** Read (D-060): a short multiple-choice quiz from the learner's own entries, answered in the chat. Never changes the schedule. */
+  make_quiz: z
+    .object({
+      mode: z.enum(['meaning_choice', 'complete_sentence', 'correct_version']).optional(),
+      count: z.number().int().min(3).max(10).default(5),
+      collectionId: uuid.optional(),
+      category: z.enum(CATEGORY_SLUGS).optional(),
+      focus: z.enum(['all', 'difficult', 'archive']).default('all'),
+    })
+    .strict(),
   /** Change (confirmed): a new notebook entry. */
   create_entry: z
     .object({
@@ -44,6 +56,20 @@ export const assistantToolArgs = {
     .strict(),
   /** Change (confirmed): file existing entries in a collection. */
   add_to_collection: z.object({ entryIds: z.array(uuid).min(1).max(50), collectionId: uuid }).strict(),
+  /** Change (confirmed, D-060): move entries from one collection to another. */
+  move_to_collection: z.object({ entryIds: z.array(uuid).min(1).max(50), fromCollectionId: uuid, toCollectionId: uuid }).strict().refine((a) => a.fromCollectionId !== a.toCollectionId),
+  /** Change (confirmed, D-060): take entries out of a collection (they stay in the notebook). */
+  remove_from_collection: z.object({ entryIds: z.array(uuid).min(1).max(50), collectionId: uuid }).strict(),
+  /** Change (confirmed, D-060): set an entry's meaning, example or context; the card shows old → new. */
+  update_entry: z
+    .object({
+      entryId: uuid,
+      fields: z
+        .object({ meaningEn: shortText(1000).optional(), meaningFa: shortText(1000).optional(), example: shortText(1000).optional(), context: shortText(1000).optional() })
+        .strict()
+        .refine((f) => Object.keys(f).length > 0),
+    })
+    .strict(),
   /** Change (confirmed): a new collection, optionally inside another. */
   create_collection: z.object({ name, parentId: uuid.optional() }).strict(),
   /** Link: open a review of a scope. Nothing changes until the learner reviews. */
@@ -54,8 +80,8 @@ export const assistantToolArgs = {
 
 export type AssistantTool = keyof typeof assistantToolArgs;
 export const ASSISTANT_TOOLS = Object.keys(assistantToolArgs) as AssistantTool[];
-export const ASSISTANT_READ_TOOLS: AssistantTool[] = ['search_vocabulary', 'search_collections', 'learning_summary', 'difficult_items'];
-export const ASSISTANT_CHANGE_TOOLS: AssistantTool[] = ['create_entry', 'add_to_collection', 'create_collection'];
+export const ASSISTANT_READ_TOOLS: AssistantTool[] = ['search_vocabulary', 'search_collections', 'learning_summary', 'difficult_items', 'review_insights', 'make_quiz'];
+export const ASSISTANT_CHANGE_TOOLS: AssistantTool[] = ['create_entry', 'add_to_collection', 'move_to_collection', 'remove_from_collection', 'update_entry', 'create_collection'];
 export const ASSISTANT_LINK_TOOLS: AssistantTool[] = ['open_review', 'open_practice'];
 export type AssistantToolArgs<T extends AssistantTool> = z.infer<(typeof assistantToolArgs)[T]>;
 export type AssistantCall = { [T in AssistantTool]: { tool: T; args: AssistantToolArgs<T> } }[AssistantTool];
@@ -129,5 +155,15 @@ export type AssistantCard =
   | { type: 'collections'; items: { id: string; name: string; path: string; entryCount: number }[] }
   | { type: 'summary'; streak: number; total: number; dueToday: number; reviews30: number; retention30: number | null }
   | { type: 'difficult'; items: { id: string; term: string; category: string; forgotten: number; difficult: number }[] }
+  | {
+      type: 'insights';
+      days: number;
+      reviews: number;
+      retention: number | null;
+      byCategory: { category: string; attempts: number; retention: number | null }[];
+      repeated: { id: string; term: string; misses: number }[];
+      recent: { id: string; term: string; outcome: string; on: string }[];
+    }
+  | { type: 'quiz'; mode: string; questions: { entryId: string; mode: string; prompt: string; options: string[]; optionsFa: boolean }[] }
   | { type: 'action'; actionId: string; tool: AssistantTool; summary: string }
   | { type: 'link'; kind: 'review' | 'practice'; collectionId?: string; collectionName?: string; category?: string; focus?: string };

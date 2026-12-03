@@ -60,7 +60,8 @@ Legend: [x] done, [~] in progress, [ ] pending.
 ### Phase 5: AI assistant with a validated tool layer and audit log
 - [x] Conversational assistant on every page (floating button with page context) and full-screen `/assistant` with recent chats — D-059
 - [x] Tool layer: search, collections, learning summary, difficult items, add entry, file in collection, create collection, review/practice links; confirmations for changes; AssistantAction audit trail — D-059
-- [ ] More tools: generate a quiz from a collection, weakness analysis over review history, move/merge/archive (with confirmation)
+- [x] More tools: review insights (weakness analysis), quizzes answered in the chat, move/remove between collections, update an entry with old → new confirmation — D-060
+- [ ] Later: merge and archive through the assistant (with confirmation), learning-session planning for tomorrow
 ### Phase 6: smart review (AI answer evaluation shown as advice; the user still picks Remembered/Difficult/Forgotten), new exercise types, weakness analysis
 ### Phase 7: notification snooze and daily cap, collection analytics, dashboard insights
 ### Phase 8: performance, security audit, accessibility, full regression

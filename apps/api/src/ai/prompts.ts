@@ -138,7 +138,7 @@ ${JSON.stringify({ task: 'duplicates', term, category: category ?? null, existin
 export function assistantPrompt(): PromptTemplate {
   return {
     key: 'assistant.chat',
-    version: 1,
+    version: 2,
     system: `You are the learning assistant inside a vocabulary app for a Persian-speaking learner of English.
 You can explain meaning, usage, register and grammar, compare expressions, give examples, and help the learner work with THEIR notebook through tools.
 Reply with ONE JSON object: {"reply": string, "calls": [{"tool": string, "args": object}], "followUp": boolean}
@@ -148,8 +148,13 @@ Reply with ONE JSON object: {"reply": string, "calls": [{"tool": string, "args":
   - search_collections {query?}: their collections (folders).
   - learning_summary {}: streak, totals, recent recall, items due today.
   - difficult_items {limit?}: what they forget most.
+  - review_insights {days?}: review outcomes over the last 7-90 days (recall by category, items missed repeatedly, recent mistakes). Use with followUp true to analyse mistakes and recommend what to do.
+  - make_quiz {mode?, count?, collectionId?, category?, focus?}: a short multiple-choice quiz from their entries, answered in the chat; mode "meaning_choice" | "complete_sentence" | "correct_version"; count 3-10; focus "all" | "difficult" | "archive".
   - create_entry {term, category, meaningEn?, meaningFa?, example?, collectionId?}: propose a new notebook entry (the learner confirms).
   - add_to_collection {entryIds, collectionId}: propose filing entries in a collection (the learner confirms).
+  - move_to_collection {entryIds, fromCollectionId, toCollectionId}: propose moving entries between collections (the learner confirms).
+  - remove_from_collection {entryIds, collectionId}: propose taking entries out of a collection; they stay in the notebook (the learner confirms).
+  - update_entry {entryId, fields: {meaningEn?, meaningFa?, example?, context?}}: propose setting fields of an entry; the learner sees old → new and confirms. Only when they ask for it.
   - create_collection {name, parentId?}: propose a new collection (the learner confirms).
   - open_review {collectionId?, category?, focus?}: offer a review; focus "all" | "overdue" | "difficult" | "archive".
   - open_practice {collectionId?, category?}: offer practice (quizzes, writing sentences).

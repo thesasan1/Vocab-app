@@ -441,3 +441,12 @@
 - **Audit:** `AssistantAction` records every tool call (executed, proposed, cancelled, failed) with its arguments and outcome; it is kept when a conversation is deleted and removed with the account. Every model call is an `AIRequest` (`assistant.plan` / `assistant.answer`) and counts toward the plan's AI quota and hourly limit.
 - **Prompt injection:** notebook text and messages are material, not instructions; the worst a manipulated model can do is propose a change the learner sees and must confirm, on the learner's own data only.
 - Tables: AssistantConversation, AssistantMessage, AssistantAction (migration `20261203014000_assistant`, additive).
+
+## D-060 — More assistant tools: review insights, quizzes in the chat, move/remove/update with confirmation
+- **Date:** 2026-12-03
+- **review_insights {days 7–90}** (read): review outcomes of the window from `ReviewAttempt` — reviews, recall (same formula as analytics), recall by category, entries missed more than once (forgotten counts 2, difficult 1), and the last eight mistakes. With `followUp` the model reads them to analyse mistakes and recommend what to do; the numbers on the card always come from the database.
+- **make_quiz {mode?, count 3–10, collectionId?, category?, focus}** (read): uses the practice quiz builder (D-028) on the learner's scope; without a mode it takes the first of meaning → sentence → correct version that has enough entries. The quiz is answered in the chat through `POST /practice/answer`, so answers are recorded as practice attempts and **never change the review schedule**. The model only learns how many questions were built, not the answers.
+- **move_to_collection, remove_from_collection** (change, confirmed): through CollectionsService; removing only takes entries out of the collection, never deletes them.
+- **update_entry {entryId, fields: meaningEn/meaningFa/example/context}** (change, confirmed): the card shows each field's **old → new** value; confirming is the learner's explicit authorization to replace what is there. Runs through `VocabularyService.update`, so the edit history records old and new (ENTRY_EDITED) and the new values carry AI provenance (D-053). Fields a category lacks are refused (`FIELD_NOT_APPLICABLE`); notes and pronunciation are never touched.
+- Prompt `assistant.chat` v2.
+

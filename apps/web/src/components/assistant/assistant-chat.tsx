@@ -289,9 +289,158 @@ function CardView({ card, onAction }: { card: Card; onAction: (c: ActionCard) =>
           </Link>
         </Button>
       );
+    case 'insights':
+      return <InsightsView card={card} />;
+    case 'quiz':
+      return <QuizView card={card} />;
     case 'action':
       return <ActionView card={card} onChange={onAction} />;
   }
+}
+
+function InsightsView({ card }: { card: Extract<Card, { type: 'insights' }> }) {
+  const { t, fmt } = useI18n();
+  const a = t.assistant.insights;
+  const box = 'rounded-2xl border bg-surface p-3.5 text-sm';
+  if (card.reviews === 0) return <p className={cn(box, 'text-muted-foreground')}>{a.none}</p>;
+  return (
+    <div className={box}>
+      <p className="font-medium">{a.title(card.days)}</p>
+      <dl className="mt-2 grid grid-cols-2 gap-3">
+        <div>
+          <dt className="text-xs text-muted-foreground">{a.reviews}</dt>
+          <dd className="text-lg font-semibold tabular-nums">{fmt.num(card.reviews)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">{a.recall}</dt>
+          <dd className="text-lg font-semibold tabular-nums">{card.retention === null ? '—' : `${fmt.num(card.retention)}%`}</dd>
+        </div>
+      </dl>
+      {card.byCategory.length > 1 && (
+        <ul className="mt-2 space-y-1">
+          {card.byCategory.map((c) => (
+            <li key={c.category} className="flex justify-between gap-2">
+              <span>{t.categories[c.category as keyof typeof t.categories]?.name ?? c.category}</span>
+              <span className="tabular-nums text-muted-foreground">{c.retention === null ? '—' : `${fmt.num(c.retention)}%`}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {card.repeated.length > 0 && (
+        <>
+          <p className="mt-3 text-xs font-medium text-muted-foreground">{a.repeated}</p>
+          <ul className="mt-1 flex flex-wrap gap-1.5">
+            {card.repeated.map((e) => (
+              <li key={e.id}>
+                <Link href={`/notebook/${e.id}`} dir="auto" className="inline-block rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-medium text-foreground underline-offset-4 hover:underline">
+                  {e.term}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {card.recent.length > 0 && (
+        <>
+          <p className="mt-3 text-xs font-medium text-muted-foreground">{a.recent}</p>
+          <ul className="mt-1 divide-y">
+            {card.recent.map((e, i) => (
+              <li key={`${e.id}-${i}`} className="flex items-baseline justify-between gap-2 py-1.5">
+                <Link href={`/notebook/${e.id}`} dir="auto" className="text-foreground underline-offset-4 hover:underline">
+                  {e.term}
+                </Link>
+                <span className="text-xs text-muted-foreground">
+                  {t.outcomes[e.outcome as 'difficult' | 'forgotten'] ?? e.outcome} · {fmt.day(e.on)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A quiz in the chat (D-060): answers are checked by the practice endpoint and never touch the schedule. */
+function QuizView({ card }: { card: Extract<Card, { type: 'quiz' }> }) {
+  const { api } = useAuth();
+  const { t } = useI18n();
+  const q = t.assistant.quiz;
+  const [answers, setAnswers] = useState<Record<number, { choice: string; correct: boolean; answer: string }>>({});
+  const [busy, setBusy] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const box = 'rounded-2xl border bg-surface p-3.5 text-sm';
+  if (card.questions.length === 0) return <p className={cn(box, 'text-muted-foreground')}>{q.empty}</p>;
+
+  async function choose(i: number, choice: string) {
+    const question = card.questions[i]!;
+    setBusy(i);
+    setError(null);
+    try {
+      const r = await api.request<{ correct: boolean; correctAnswer: string }>('/practice/answer', { method: 'POST', body: { entryId: question.entryId, mode: question.mode, choice } });
+      setAnswers((prev) => ({ ...prev, [i]: { choice, correct: r.correct, answer: r.correctAnswer } }));
+    } catch (e) {
+      setError(errorMessage(e, t));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const done = Object.keys(answers).length;
+  const right = Object.values(answers).filter((a) => a.correct).length;
+  const modeTitle = t.practice.modes[card.mode as keyof typeof t.practice.modes]?.title;
+  return (
+    <div className={box} data-testid="assistant-quiz">
+      {modeTitle && <p className="font-medium">{modeTitle}</p>}
+      <ol className="mt-2 space-y-4">
+        {card.questions.map((question, i) => {
+          const a = answers[i];
+          return (
+            <li key={`${question.entryId}-${i}`}>
+              <p className="text-xs text-muted-foreground">{q.question(i + 1, card.questions.length)}</p>
+              <p className="mt-0.5 font-medium" dir="auto">
+                {question.prompt}
+              </p>
+              <div className="mt-2 flex flex-col gap-1.5" role="group" aria-label={q.question(i + 1, card.questions.length)}>
+                {question.options.map((o) => {
+                  const picked = a?.choice === o;
+                  const isAnswer = a && a.answer === o;
+                  return (
+                    <button
+                      key={o}
+                      type="button"
+                      disabled={Boolean(a) || busy === i}
+                      onClick={() => void choose(i, o)}
+                      dir={question.optionsFa ? 'rtl' : 'auto'}
+                      aria-pressed={picked || undefined}
+                      className={cn(
+                        'rounded-xl border px-3 py-2 text-start text-foreground transition-colors hover:bg-surface-2 disabled:cursor-default',
+                        isAnswer && 'border-success bg-success-soft hover:bg-success-soft',
+                        picked && !a?.correct && 'border-danger bg-danger-soft hover:bg-danger-soft',
+                      )}
+                    >
+                      {o}
+                    </button>
+                  );
+                })}
+              </div>
+              {a && (
+                <p className="mt-1.5 text-xs font-medium text-foreground" dir="auto">
+                  {a.correct ? q.correct : q.answer(a.answer)}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {done === card.questions.length && <p className="mt-3 font-medium">{q.score(right, card.questions.length)}</p>}
+      {error && (
+        <Alert tone="error" className="mt-2">
+          {error}
+        </Alert>
+      )}
+    </div>
+  );
 }
 
 function ActionView({ card, onChange }: { card: ActionCard; onChange: (c: ActionCard) => void }) {

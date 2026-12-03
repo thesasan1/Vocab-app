@@ -37,4 +37,21 @@ describe('assistant tool layer (D-059)', () => {
     expect(assistantContextSchema.safeParse({ path: 'https://evil.example' }).success).toBe(false);
     expect(assistantMessageSchema.safeParse({ message: 'hi', userId: id }).success).toBe(false);
   });
+
+  it('validates the D-060 tools', () => {
+    const plan = validateAssistantPlan({
+      reply: 'ok',
+      calls: [
+        { tool: 'review_insights', args: {} },
+        { tool: 'make_quiz', args: { count: 50 } },
+        { tool: 'move_to_collection', args: { entryIds: [id], fromCollectionId: id, toCollectionId: id } },
+        { tool: 'update_entry', args: { entryId: id, fields: {} } },
+        { tool: 'update_entry', args: { entryId: id, fields: { notes: 'x' } } },
+        { tool: 'update_entry', args: { entryId: id, fields: { meaningFa: 'معنی' } } },
+      ],
+    })!;
+    expect(plan.calls.map((c) => c.tool)).toEqual(['review_insights', 'update_entry']);
+    expect(plan.calls[0]!.args).toEqual({ days: 30 });
+    expect(plan.rejected).toHaveLength(4);
+  });
 });

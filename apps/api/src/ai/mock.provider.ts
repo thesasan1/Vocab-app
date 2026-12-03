@@ -126,10 +126,28 @@ function mockAssistant(p: MockAssistantInput): { reply: string; calls: { tool: s
   if (/\b(new|create)\b.*\b(collection|folder)\b/.test(lower) && quoted) {
     return { reply: say(`Shall I create "${quoted}"?`, `«${quoted}» را بسازم؟`), calls: [{ tool: 'create_collection', args: { name: quoted, ...(p.page?.collectionId ? { parentId: p.page.collectionId } : {}) } }], followUp: false };
   }
+  const moveFrom = /\bmove\b.*\bfrom\b(.+)\bto\b(.+)/.exec(lower);
+  if (moveFrom && p.page?.entryId) {
+    const from = collectionNamed(moveFrom[1]!);
+    const to = collectionNamed(moveFrom[2]!);
+    if (from && to) return { reply: say(`I can move it to ${to.path}.`, `می‌توانم آن را به ${to.path} ببرم.`), calls: [{ tool: 'move_to_collection', args: { entryIds: [p.page.entryId], fromCollectionId: from.id, toCollectionId: to.id } }], followUp: false };
+  }
+  if (/\bremove\b.*\b(this|it)\b.*\bfrom\b/.test(lower) && p.page?.entryId) {
+    const c = collectionNamed(lower.slice(lower.lastIndexOf(' from ')));
+    if (c) return { reply: say(`I can take it out of ${c.path}.`, `می‌توانم آن را از ${c.path} بیرون بیاورم.`), calls: [{ tool: 'remove_from_collection', args: { entryIds: [p.page.entryId], collectionId: c.id } }], followUp: false };
+  }
+  if (/\b(set|change|update)\b.*\b(meaning|example|context)\b|معنی|مثال/.test(lower) && quoted && p.page?.entryId) {
+    const field = /example|مثال/.test(lower) ? 'example' : /context/.test(lower) ? 'context' : /[\u0600-\u06FF]/.test(quoted) ? 'meaningFa' : 'meaningEn';
+    return { reply: say('Here is the change for you to confirm.', 'این تغییر را تأیید کنید.'), calls: [{ tool: 'update_entry', args: { entryId: p.page.entryId, fields: { [field]: quoted } } }], followUp: false };
+  }
   if (/\b(move|put|file|add)\b.*\b(this|it)\b.*\bto\b/.test(lower) && p.page?.entryId) {
     const target = collectionNamed(lower.slice(lower.lastIndexOf(' to ')));
     if (target) return { reply: say(`I can file it in ${target.path}.`, `می‌توانم آن را در ${target.path} بگذارم.`), calls: [{ tool: 'add_to_collection', args: { entryIds: [p.page.entryId], collectionId: target.id } }], followUp: false };
   }
+  if (/recent mistakes|analy[sz]e|insight|تحلیل|اشتباه/.test(lower)) {
+    return { reply: say('Here is how your recent reviews went.', 'مرورهای اخیرتان این‌طور بوده است.'), calls: [{ tool: 'review_insights', args: { days: 30 } }], followUp: /analy[sz]e|تحلیل/.test(lower) };
+  }
+  if (/\b(quiz|test)\b|آزمون|کوییز/.test(lower)) return { reply: say('A quick quiz from your notebook:', 'یک آزمونک از دفترچهٔ شما:'), calls: [{ tool: 'make_quiz', args: { count: 5, ...scope } }], followUp: false };
   if (/difficult|hardest|mistakes|weak|سخت/.test(lower)) {
     return { reply: say('These are the items you find hardest.', 'این‌ها سخت‌ترین موارد شما هستند.'), calls: [{ tool: 'difficult_items', args: { limit: 5 } }], followUp: /analy[sz]e|why|تحلیل/.test(lower) };
   }
@@ -138,7 +156,7 @@ function mockAssistant(p: MockAssistantInput): { reply: string; calls: { tool: s
   if (days) return { reply: say(`Items you haven't reviewed for ${days} days.`, `مواردی که ${days} روز مرور نکرده‌اید.`), calls: [{ tool: 'search_vocabulary', args: { notReviewedDays: Number(days), limit: 20, ...scope } }], followUp: false };
   if (/progress|stats|streak|how am i|پیشرفت|آمار/.test(lower)) return { reply: say('Here is where you stand.', 'وضعیت شما این است.'), calls: [{ tool: 'learning_summary', args: {} }], followUp: false };
   if (/collections|folders|مجموعه/.test(lower)) return { reply: say('Your collections:', 'مجموعه‌های شما:'), calls: [{ tool: 'search_collections', args: quoted ? { query: quoted } : {} }], followUp: false };
-  if (/\b(quiz|test|practi[cs]e)\b|تمرین|آزمون/.test(lower)) return { reply: say('Ready when you are.', 'هر وقت آماده بودید.'), calls: [{ tool: 'open_practice', args: { ...scope } }], followUp: false };
+  if (/\bpracti[cs]e\b|تمرین/.test(lower)) return { reply: say('Ready when you are.', 'هر وقت آماده بودید.'), calls: [{ tool: 'open_practice', args: { ...scope } }], followUp: false };
   if (/\breview\b|مرور/.test(lower)) return { reply: say('Ready when you are.', 'هر وقت آماده بودید.'), calls: [{ tool: 'open_review', args: { ...scope, focus: /overdue/.test(lower) ? 'overdue' : 'all' } }], followUp: false };
   if (/^(find|show|search|list)\b|پیدا|نشان/.test(lower)) {
     const query = quoted ?? m.replace(/^(find|show|search|list)( me)?( all)?( my)?/i, '').replace(/\b(entries|items|words|expressions)\b/gi, '').trim();
