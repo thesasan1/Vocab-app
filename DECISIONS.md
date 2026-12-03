@@ -431,6 +431,7 @@
 - XML to text happens in `@vocab/shared` (`docxText`: one line per paragraph; `xlsxText`: every sheet, text cells of a row joined with " — ", numbers skipped; `pdfText`: joins hyphenated line ends and drops page-number lines). A PDF without a text layer (a scan) gets `FILE_NO_TEXT`; image OCR comes with the vision provider.
 - Text kept from a file is raised to **200,000 characters** (ten parts); each part is one AI request, and reading pauses at the plan limit and continues later (D-057).
 - Licences: unpdf and fflate MIT, PDF.js Apache-2.0 (THIRD_PARTY_NOTICES.md).
+
 ## D-059 — Learning assistant: validated tool layer, confirmations, audit trail
 - **Date:** 2026-12-03
 - **Everywhere:** a floating assistant button on every app page (hidden on `/assistant` and during review) opens the conversation in a dialog and sends the page as context (the entry or collection being viewed; ids are checked against the learner's data server-side). `/assistant` is the full-screen version with recent chats. The chat panel is loaded on first open, so pages don't pay for it.
