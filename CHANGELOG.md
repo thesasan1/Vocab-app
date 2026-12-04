@@ -7,7 +7,7 @@ All notable changes to this project are documented here.
 ### Changed — 2026-12-04 (Assistant experience)
 - Assistant replies now show formatting (bold, lists, headings, code) instead of raw `**` marks.
 - Sending a message no longer locks the input: your message appears at once, the box clears, and a typing indicator shows while the reply comes. The input grows with your text.
-- The assistant panel and page no longer scroll as a whole; only the conversation scrolls.
+- The assistant panel grows with the conversation up to the screen height and then scrolls the conversation only; it no longer has a second scroll that jumped to empty space. The assistant page scrolls with the page as before.
 - Ask the assistant to switch the theme or language, or to open a page ("take me to add a new word"), and it does it right away, with Undo (D-061).
 - `AI_PROVIDER=OpenRouter` (any letter case) is accepted in `.env`.
 
