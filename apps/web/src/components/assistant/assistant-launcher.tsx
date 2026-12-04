@@ -44,7 +44,7 @@ export function AssistantLauncher() {
             <Maximize2 className="size-4" aria-hidden /> {t.assistant.openFull}
           </Link>
         </div>
-        <div className="min-h-0 flex-1">
+        <div className="flex min-h-0 flex-auto flex-col">
           <AssistantChat conversationId={conversationId} onConversation={setConversationId} context={context} />
         </div>
       </Dialog>

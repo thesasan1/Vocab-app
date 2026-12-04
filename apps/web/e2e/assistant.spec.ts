@@ -39,6 +39,8 @@ test('the assistant opens on any page and knows the entry you are looking at (D-
   await dialog.getByLabel('Message the assistant').fill('what does this mean?');
   await dialog.getByRole('button', { name: 'Send' }).click();
   await expect(dialog.getByText('[Mock] "call it a day" is used in everyday speech.')).toBeVisible({ timeout: 15_000 });
+  // One scroll only: the panel itself never scrolls; the conversation does when it is long.
+  expect(await dialog.evaluate((d) => d.scrollTop === 0 && d.scrollHeight <= d.clientHeight + 1)).toBe(true);
 
   await dialog.getByLabel('Message the assistant').fill('start a review');
   await dialog.getByRole('button', { name: 'Send' }).click();

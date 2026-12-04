@@ -67,6 +67,7 @@ export function AssistantChat({
   const [mock, setMock] = useState(false);
   const loadedFor = useRef<string | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { run } = useAppActions();
   const { theme } = useTheme();
@@ -85,10 +86,15 @@ export function AssistantChat({
     );
   }, [api, conversationId, t]);
 
-  // Keep the newest message in view, inside the chat only (the page itself never scrolls for it).
+  // Keep the newest message in view. In the panel the conversation scrolls itself; on the
+  // assistant page it grows and the page scrolls. Never scroll anything else (that made the
+  // panel jump to empty space).
   useEffect(() => {
     const log = logRef.current;
-    if (log) log.scrollTo({ top: log.scrollHeight, behavior: messages.length > 1 ? 'smooth' : 'auto' });
+    if (!log) return;
+    const behavior = messages.length > 1 ? 'smooth' : 'auto';
+    if (log.scrollHeight > log.clientHeight + 1) log.scrollTo({ top: log.scrollHeight, behavior });
+    else endRef.current?.scrollIntoView({ block: 'nearest', behavior });
   }, [messages.length, busy]);
 
   // The input grows with the text, up to a few lines.
@@ -153,8 +159,8 @@ export function AssistantChat({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div ref={logRef} role="log" aria-label={a.dialogTitle} className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-1 pb-2">
+    <div className="flex min-h-0 flex-auto flex-col">
+      <div ref={logRef} role="log" aria-label={a.dialogTitle} className="-mx-1 min-h-0 flex-auto space-y-4 overflow-y-auto overscroll-contain px-1 pb-2">
         {messages.length === 0 && !busy && (
           <div className="py-2">
             <p className="text-sm font-medium text-muted-foreground">{a.tryThese}</p>
@@ -182,6 +188,7 @@ export function AssistantChat({
             </div>
           </div>
         )}
+        <div ref={endRef} aria-hidden />
       </div>
 
       {error && <Alert tone="error" className="mb-2">{error}</Alert>}
